@@ -1152,17 +1152,17 @@ body:has(#calque-partie .pave) #message { bottom: calc(104px + env(safe-area-ins
    Ces jetons remplacent les précédents ; tous les composants s'en servent.
    ================================================================ */
 :root {
-  --papier: #F5F3EC; --papier-2: #ECE9DF; --carte: #FFFEFA;
-  --encre: #22282A; --encre-2: #5B645F; --imprime: #2F6B4A;
-  --filet: #E7E3D8; --filet-fort: #CFCABB;
-  --action: #1F4A35; --sur-action: #FFFFFF; --action-fond: #E2EBE3; --action-texte: #1F4A35;
-  --sauge: #8FAE98; --sauge-fond: #DCE7DE; --or: #B88A2E; --or-fond: #F4ECD9;
+  --papier: #F5F4F0; --papier-2: #EAE8E1; --carte: #FFFFFF;
+  --encre: #15211B; --encre-2: #505E55; --imprime: #246746;
+  --filet: #E5E5DE; --filet-fort: #C8CDC3;
+  --action: #104B36; --sur-action: #FFFFFF; --action-fond: #D8EBCB; --action-texte: #104B36;
+  --sauge: #8FAE98; --sauge-fond: #E7F1DE; --or: #B88A2E; --or-fond: #F4ECD9;
   --stylo: #2B5876; --stylo-fond: #E2EBF1;
   --bon: #2F7A4F; --alerte: #9A5B0A; --critique: #B23A2F; --critique-fond: #F8E6E2;
   --g-plus: #2B6F92; --g-moins: #B4761F; --g-neutre: #8C958F;
-  --ombre: 0 1px 2px rgba(34, 40, 42, .04), 0 8px 24px rgba(34, 40, 42, .06);
+  --ombre: 0 1px 2px rgba(21, 33, 27, .05), 0 4px 12px rgba(21, 33, 27, .06);
   --ombre-forte: 0 18px 50px rgba(20, 28, 24, .22);
-  --rayon: 20px; --rayon-s: 14px;
+  --rayon: 18px; --rayon-s: 12px;
   --f-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
   --barre-h: 66px;
 }
@@ -1198,8 +1198,8 @@ h1 { font-size: 30px; }
 h2 { font-size: 21px; }
 h2 small.h2-compte { margin-left: 8px; font: 600 14px var(--f-texte); color: var(--encre-2); letter-spacing: 0; }
 .surtitre { color: var(--imprime); }
-.btn { border-radius: 999px; font-weight: 700; }
-.btn.principal { box-shadow: 0 6px 16px -6px rgba(31, 74, 53, .55); }
+.btn { border-radius: var(--rayon-s); font-weight: 700; }
+.btn.principal { box-shadow: 0 3px 8px rgba(16, 75, 54, .16); }
 .puce, .opt { border-radius: 999px; }
 .opt { min-height: 44px; }
 
@@ -1224,9 +1224,9 @@ h2 small.h2-compte { margin-left: 8px; font: 600 14px var(--f-texte); color: var
 .barre-item { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: 54px; padding: 4px 2px; border: 0; background: none; color: var(--encre-2); font: 700 11.5px/1.1 var(--f-texte); letter-spacing: .01em; }
 .barre-item .ico { width: 44px; height: 28px; padding: 3px 10px; border-radius: 999px; transition: background .2s, color .2s; }
 .barre-item[aria-current="page"] { color: var(--action-texte); }
-.barre-item[aria-current="page"] .ico { background: var(--action-fond); color: var(--action-texte); }
+.barre-item[aria-current="page"] .ico { background: var(--action); color: var(--sur-action); }
 /* UX03 : Jouer, au centre, est l'action principale ; sous-navigation des pages d'Analyses. */
-.barre-item.principal .ico { background: var(--action); color: var(--sur-action); }
+.barre-item.principal:not([aria-current="page"]) .ico { background: var(--action-fond); color: var(--action-texte); }
 .sous-nav { padding-bottom: 8px; }
 body.avec-barre #app { padding-bottom: calc(var(--barre-h) + 40px + env(safe-area-inset-bottom, 0px)); }
 body.avec-barre #message { bottom: calc(var(--barre-h) + 16px + env(safe-area-inset-bottom, 0px)); }
@@ -1263,7 +1263,7 @@ body.avec-barre:has(#calque-partie .pave) #message { bottom: calc(104px + env(sa
 .ic-droite { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .courbe-index { width: 140px; height: auto; }
 .courbe-index path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transform: scaleY(1); }
-.courbe-index circle { fill: var(--or); }
+.courbe-index circle { fill: var(--action); }
 .index-carte .courbe-index { color: #CFE3D4; }
 .ic-obj { display: flex; flex-direction: column; align-items: flex-end; padding: 8px 12px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .12); color: #FFFFFF; line-height: 1.15; }
 .ic-obj small { font-size: 12px; opacity: .8; }
@@ -1289,9 +1289,9 @@ main.entree { animation: entreeVue .22s ease-out; }
 .kpi-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
 @media (min-width: 900px) { .kpi-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .kpi { display: flex; flex-direction: column; padding: 14px; border-radius: var(--rayon-s); background: var(--carte); box-shadow: var(--ombre); }
-.kpi-t { margin: 0; font: 700 13px/1.2 var(--f-titre); letter-spacing: .07em; text-transform: uppercase; color: var(--encre-2); }
+.kpi-t { margin: 0; font: 700 13px/1.3 var(--f-texte); color: var(--encre-2); }
 .kpi-v { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
-.kpi-v .main { font: 800 30px/1 var(--f-display); color: var(--encre); letter-spacing: -.02em; }
+.kpi-v .main { font: 800 32px/1.1 var(--f-display); color: var(--encre); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .kpi > span { display: block; }
 .kpi > .kpi-v { display: flex; }
 .kpi-u { margin: 2px 0 6px; font-size: 13px; color: var(--encre-2); }
@@ -1664,10 +1664,10 @@ main.entree { animation: entreeVue .22s ease-out; }
 .mj-perf-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
 .mj-index { display: block; min-width: 0; padding: 12px; border: 0; border-radius: var(--rayon-s); background: var(--carte); box-shadow: var(--ombre); color: var(--encre); font: inherit; text-align: left; }
 .mj-index p { margin: 0 0 4px; }
-.mj-index .mj-val { font: 800 26px/1.1 var(--f-display); letter-spacing: -.02em; }
+.mj-index .mj-val { font: 800 32px/1.1 var(--f-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .mj-obj { cursor: pointer; }
-.mj-courbe { margin-top: 8px; }
-.mj-courbe .courbe-index { width: 100%; max-width: 260px; height: 56px; }
+.mj-courbe { margin-top: 10px; padding: 14px; background: var(--carte); border-radius: var(--rayon-s); box-shadow: var(--ombre); color: var(--action-texte); }
+.mj-courbe .courbe-index { display: block; width: 100%; height: auto; max-height: 100px; }
 .ens-prov { font: 600 12px/1.1 var(--f-texte); letter-spacing: .02em; text-transform: none; color: var(--encre-2); border: 1px solid var(--filet); border-radius: 999px; padding: 2px 6px; white-space: nowrap; }
 .kpi-lien { position: relative; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .kpi-lien > .ico { position: absolute; right: 10px; top: 14px; width: 16px; height: 16px; color: var(--encre-2); }
@@ -1735,8 +1735,26 @@ main.entree { animation: entreeVue .22s ease-out; }
 .section-tete .lien.detail { flex: none; min-height: 44px; white-space: nowrap; }
 /* V4-06 · accueil : une action dominante, une priorité. */
 .mj-action { width: 100%; justify-content: center; }
-.mon-jeu .mj-action { margin-top: 10px; }
-.mj-agir { padding-top: 4px; }
+/* V5-01 · Accueil : bannière compacte et action principale. Décor vectoriel local (hors ligne). */
+.mon-jeu {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: 210px; padding: 24px 18px 18px;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 5px;
+  border-radius: var(--rayon); background: #104B36; color: #FFFFFF;
+  background-image: linear-gradient(90deg, rgba(9,43,31,.96), rgba(9,43,31,.74) 55%, rgba(9,43,31,.28)), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20720%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sky%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23335d66%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f3d9a1%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22grass%22%20x2%3D%22.8%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%236e943d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23184a32%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url(%23sky)%22%20d%3D%22M0%200h720v300H0z%22%2F%3E%3Ccircle%20cx%3D%22550%22%20cy%3D%2272%22%20r%3D%2236%22%20fill%3D%22%23ffe4a3%22%20opacity%3D%22.8%22%2F%3E%3Cpath%20fill%3D%22%23416747%22%20d%3D%22M0%20115Q100%2056%20220%20129T460%20105T720%2086V300H0z%22%2F%3E%3Cpath%20fill%3D%22%23315c3c%22%20d%3D%22M0%20158Q130%2080%20265%20149T520%20130T720%20127V300H0z%22%2F%3E%3Cpath%20fill%3D%22url(%23grass)%22%20d%3D%22M0%20185Q160%20135%20360%20180T720%20153V300H0z%22%2F%3E%3Cpath%20fill%3D%22%239db86a%22%20d%3D%22M720%20190Q560%20150%20420%20184T265%20240Q350%20262%20720%20293z%22%2F%3E%3Cpath%20fill%3D%22%23c6c08b%22%20d%3D%22M650%20207q-65-22-94%204t50%2017z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f8f6df%22%20stroke-width%3D%222.5%22%20d%3D%22M574%20191v-66%22%2F%3E%3Cpath%20fill%3D%22%23eac660%22%20d%3D%22M574%20125l35%2013-35%2012z%22%2F%3E%3C%2Fsvg%3E");
+  background-size: cover; background-position: center; box-shadow: var(--ombre);
+}
+.mon-jeu h1 { margin: 0; color: #FFFFFF; font-size: clamp(26px, 6vw, 36px); overflow-wrap: anywhere; }
+.mon-jeu .mj-accroche { margin: 0; font-size: 15px; color: #F4F5EE; }
+.mon-jeu .mj-action { margin-top: 12px; min-height: 54px; background: #F8FAF5; color: #104B36; box-shadow: none; }
+.mon-jeu .mj-action:focus-visible { outline-color: #FFFFFF; }
+.mj-raccourcis { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+.mj-raccourcis .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 10px 6px; background: var(--carte); color: var(--action-texte); box-shadow: var(--ombre); }
+.mj-raccourcis .ico { flex: 0 0 22px; width: 22px; height: 22px; }
+.mj-index .surtitre { font: 700 13px/1.3 var(--f-texte); letter-spacing: 0; text-transform: none; }
+.mj-kpis .kpi { min-width: 0; }
+@media (min-width: 900px) { .mon-jeu { min-height: 250px; padding: 28px; } .mon-jeu .mj-action { max-width: 360px; } }
+
 .mj-priorite .carte-tb { position: relative; width: 100%; text-align: left; }
 /* V4-07 · Performance : cinq familles, puis les rubriques de la famille en pastilles plus discrètes. */
 .familles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
