@@ -131,7 +131,7 @@
     var niv = niveauSaisie(), expr = niv === 0, std = niv === 1;
     h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
       '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
-      '<p aria-live="polite"><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
+      '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
       '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
       '<div class="pv-duo"><div class="pv-putts" role="group" aria-label="Putts"><span>Putts</span>' +
       '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="-1" aria-label="Un putt de moins"' + (v[2] <= 0 ? " disabled" : "") + '>−</button>' +
@@ -154,9 +154,9 @@
       (v[3] ? '<p class="pv-evit-pen">' + t(pluriel(v[3], "pénalité") + " comptée" + (v[3] > 1 ? "s" : "")) + '</p>' : '') + '</div></div>';
 
     /* Coups : club et distance, qui nourrissent le sac */
-    if (niv === 2) h += '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? "Touche un coup pour le corriger." : "Club et distance : ton sac se met à jour tout seul.") + '</small></div>' +
-      (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + t(libCoup(c, i + 1)) + '</button></li>'; }).join("") + '</ol>' : '') +
-      '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
+    if (niv === 2) h += '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction, distance facultative") + '</small></div>' +
+      (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + '<span>' + t(libCoup(c, i + 1)) + '</span>' + icone("chevron") + '</button></li>'; }).join("") + '</ol>' : '') +
+      '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + '+ ' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
 
     /* Mode marqueur */
     if (p.joueurs && p.joueurs.length) {
@@ -203,8 +203,8 @@
   /* ---------- Panneau d'un coup ---------- */
   function coupPanneauHTML() {
     var p = etat.partie, C = ui.pvCoup, n = C.i < 0 ? coupsDuTrou(p, p.i).length + 1 : C.i + 1, club = CLUB[C.c], gps = gpsPossible();
-    var h = '<div class="pv-voile" aria-hidden="true"></div><div class="pv-panneau" role="dialog" aria-modal="true" aria-labelledby="pv-coup-titre">' +
-      '<h3 id="pv-coup-titre">' + t("Coup " + n + " · trou " + numeroTrou(p, p.i)) + '</h3>';
+    var h = '<div class="pv-voile" aria-hidden="true"></div><div class="pv-panneau coup" role="dialog" aria-modal="true" aria-labelledby="pv-coup-titre">' +
+      '<div class="pv-coup-entete"><h3 id="pv-coup-titre">' + t("Coup " + n + " · trou " + numeroTrou(p, p.i)) + '</h3><button class="fermer" type="button" data-a="pv-coup-annuler" aria-label="Fermer la saisie du coup">Fermer</button></div>';
     var plusH = '<p class="pv-etiq">Balle</p><div class="pv-choix" role="group" aria-label="Position de la balle">' + LIES.map(function (x) {
         return '<button type="button" data-a="pv-lie" data-v="' + x.id + '" aria-pressed="' + (C.p === x.id) + '">' + t(x.nom) + '</button>';
       }).join("") + '</div>' +
@@ -226,7 +226,7 @@
       h += poseurHTML({ ell: el, ctx: "coup", l: C.l, dd: C.d != null && el ? C.d - el.d : 0, titre: "À gauche ou à droite ?" });
     }
     var moyC = club && (C.a || "plein") === "plein" ? moyenneClub(mesuresTout(), C.c) : null;
-    h += '<div class="pv-dist"><label for="pv-dist">Distance mesurée, en mètres (facultatif)</label><div class="pv-dist-reglage">' +
+    h += '<div class="pv-dist"><label for="pv-dist">Distance (m) · facultative</label><div class="pv-dist-reglage">' +
       [-5, -1].map(function (d) { return '<button class="pv-pm petit" type="button" data-a="pv-dist" data-d="' + d + '" aria-label="' + at(Math.abs(d) + " mètre" + (d < -1 ? "s" : "") + " de moins") + '">' + d + '</button>'; }).join("") +
       '<input id="pv-dist" type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-i="pv-dist" value="' + (C.d || "") + '" placeholder="' + (moyC ? "moy. " + moyC : "m") + '" aria-describedby="pv-dist-aide">' +
       [1, 5].map(function (d) { return '<button class="pv-pm petit" type="button" data-a="pv-dist" data-d="' + d + '" aria-label="' + at(d + " mètre" + (d > 1 ? "s" : "") + " de plus") + '">+' + d + '</button>'; }).join("") + '</div></div>';
