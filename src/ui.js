@@ -897,18 +897,18 @@
   function donneesProfilHTML() {
     var h = '';
     /* V4-09 : Mes données = qualité (repliée), vérifier et corriger, sauvegarder et restaurer, effacer. */
-    h += '<section class="bloc" id="donnees"><h2>Mes données</h2><p id="statut-donnees">' + t(texteStatut()) + '</p>' +
+    h += '<section class="bloc profil-donnees" id="donnees"><h2>Mes données</h2><p id="statut-donnees">' + t(texteStatut()) + '</p>' +
       '<details class="aide-pli" id="qualite-donnees-pli"' + (ui.plis["qualite-donnees"] ? ' open' : '') + '><summary><span class="ico-info" aria-hidden="true">i</span>' + t("Qualité de mon carnet : mesuré, estimé, déclaré") + '</summary><div>' + qualiteGolfHTML() + '</div></details>' +
       '<p><button class="btn principal" type="button" data-a="md-ouvrir">Voir et corriger mes données</button></p><div class="ligne-btn">' +
       '<button class="btn" type="button" data-a="exporter-fichier">Télécharger mes données (.json)</button><label class="btn" for="importer-fichier">Restaurer un fichier<input id="importer-fichier" type="file" accept=".json,application/json" data-c="importer-fichier" class="vh"></label><button class="btn" type="button" data-a="exporter">Copier une sauvegarde</button><button class="btn" type="button" data-a="importer">Restaurer un texte</button></div>' +
-      '<p style="margin-top:14px"><button class="btn danger large" type="button" data-a="effacer">Tout effacer</button></p></section>';
+      '<details class="profil-danger"><summary>Effacer mes données</summary><p class="aide">Cette action supprime les données du carnet. Télécharge une sauvegarde au préalable.</p><button class="btn danger large" type="button" data-a="effacer">Tout effacer</button></details></section>';
 
     return h;
   }
   function aProposHTML() {
     var h = '';
-    h += '<section class="bloc"><h2>À propos</h2><p>Prototype. Les repères par palier sont des ordres de grandeur, à affiner avec les résultats des joueurs. Si un exercice provoque une douleur, arrête-le. Les coups gagnés sont une estimation à partir de quelques chiffres par trou. L’index estimé suit la méthode du World Handicap System sans la reproduire entièrement : il ne remplace pas ton index officiel. Les causes proposées pour un défaut sont les plus fréquentes : elles ne remplacent pas le regard d’un enseignant de golf sur ton swing. Graphiques : Chart.js, sous licence MIT.</p>' +
-      '<p class="aide">Vocabulaire : le pied avant est le plus proche de la cible, la main du haut est celle qui tient le haut du grip.</p></section>';
+    h += '<section class="bloc"><details class="profil-a-propos"><summary>À propos de l’application</summary><p>Prototype. Les repères par palier sont des ordres de grandeur, à affiner avec les résultats des joueurs. Si un exercice provoque une douleur, arrête-le. Les coups gagnés sont une estimation à partir de quelques chiffres par trou. L’index estimé suit la méthode du World Handicap System sans la reproduire entièrement : il ne remplace pas ton index officiel. Les causes proposées pour un défaut sont les plus fréquentes : elles ne remplacent pas le regard d’un enseignant de golf sur ton swing. Graphiques : Chart.js, sous licence MIT.</p>' +
+      '<p class="aide">Vocabulaire : le pied avant est le plus proche de la cible, la main du haut est celle qui tient le haut du grip.</p></details></section>';
     return h;
   }
   /* V4-05 : le coaching, facultatif, est rangé dans le profil. */
@@ -921,13 +921,13 @@
   VUES.profil = function () {
     var p = etat.profil, pal = PALIERS[palierDe(indexNiveau(p)) - 1], obj = OBJECTIFS.filter(function (o) { return o.id === p.objectif; })[0];
     var syms = symptomesOrdonnes(p).map(function (id) { return lat(SYM[id].t, p.lateralite); });
-    var h = '<section class="bloc premier"><p class="surtitre">Profil</p><h1>' + t(p.prenom || "Ton profil") + '</h1><dl class="fiche">' +
+    var h = '<section class="bloc premier profil-tete"><div class="profil-ident"><span class="profil-avatar" aria-hidden="true">' + t(p.prenom ? p.prenom.trim().slice(0, 1).toUpperCase() || "G" : "G") + '</span><div><p class="surtitre">Mon profil</p><h1>' + t(p.prenom || "Ton profil") + '</h1></div></div><dl class="fiche">' +
       '<dt>Index</dt><dd>' + t(indexDeclare(p) != null ? indexLib(p.index) : "non renseigné") + '</dd>' +
       '<dt>Jeu</dt><dd>' + (p.lateralite === "G" ? "Gaucher" : "Droitier") + '</dd>';
     /* Sans questionnaire (P02) : le profil se limite au carnet ; le programme est proposé, pas imposé. */
     if (p.questionnaire === false) {
-      h += '</dl><p class="aide">' + t("Pas encore de programme d'entraînement : il est facultatif. Le questionnaire (5 minutes) le règle sur ton niveau, tes défauts et ton temps.") + '</p>' +
-        '<div class="ligne-btn"><button class="btn large" type="button" data-a="ac-profil">Modifier mon prénom, ma main ou mon index</button><button class="btn" type="button" data-a="modifier">Créer mon programme</button></div></section>';
+      h += '</dl><p class="aide">' + t("Coaching facultatif · questionnaire de 5 minutes.") + '</p>' +
+        '<div class="ligne-btn"><button class="btn large" type="button" data-a="ac-profil">Modifier mon profil</button><button class="btn" type="button" data-a="modifier">Créer mon programme</button></div></section>';
       return h + indexViseHTML() + donneesProfilHTML() + coachingProfilHTML() + aProposHTML() + versionHTML();
     }
     h += '<dt>Palier</dt><dd>' + t(pal.n + " · " + pal.nom) + '</dd>' +
