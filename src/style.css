@@ -514,7 +514,7 @@ body:has(#calque-partie .pave) #message { bottom: calc(104px + env(safe-area-ins
 [id^="defaut-"] { scroll-margin-top: 62px; }
 
 /* ---------- Graphiques ---------- */
-.graphe-cj { position: relative; margin: 6px 0 8px; padding: 10px 10px 6px; }
+.graphe-cj { position: relative; margin: 8px 0; padding: 14px 12px 10px; border-radius: var(--rayon-s); background: var(--carte); }
 .graphe-cj canvas { display: block; }
 .graphe-repli { padding: 10px 12px; border-radius: var(--rayon-s); background: var(--papier-2); }
 .cle { width: 14px; height: 14px; flex: none; }
@@ -1491,30 +1491,30 @@ main.entree { animation: entreeVue .22s ease-out; }
 .pv-gir { margin: 2px 4px 0; }
 
 /* P05 : tableau de bord statistique */
-.filtres-stats { display: grid; gap: 8px; margin: 4px 0 6px; }
-.filtres-stats .fenetres { flex-wrap: wrap; }
+.filtres-stats { display: grid; gap: 8px; margin: 8px 0 6px; padding: 10px 12px; background: var(--carte); border-radius: var(--rayon-s); box-shadow: var(--ombre); }
+.filtres-stats .fenetres { flex-wrap: wrap; margin: 0; }
 .filtres-stats .champ { margin: 0; }
 .periode-libre summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 .case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
 .case input { width: 22px; height: 22px; accent-color: var(--action); }
-.stats-echantillon { margin-top: 6px; }
+.stats-echantillon { margin: 8px 2px 6px; font-size: 13px; line-height: 1.4; }
 .kpi-n { margin-top: auto; padding-top: 6px; font-size: 12.5px; color: var(--encre-2); border-top: 1px solid var(--filet); }
-.graphe-scores { margin: 8px 0 14px; padding: 12px; border-radius: var(--rayon-s); background: var(--carte); box-shadow: var(--ombre); }
+.graphe-scores { margin: 10px 0 16px; padding: 16px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
 .graphe-scores svg { display: block; width: 100%; height: auto; }
 .graphe-scores figcaption { margin-top: 6px; font-size: 13px; color: var(--encre-2); }
 .gs-par { stroke: var(--encre-2); stroke-width: 1; stroke-dasharray: 3 3; }
 .gs-lib { font-size: 9px; fill: var(--encre-2); }
 .gs-barre { fill: #C2703D; }
 .gs-barre.sous { fill: #2E9460; }
-.repartition { margin: 0 0 14px; padding: 12px; border-radius: var(--rayon-s); background: var(--carte); box-shadow: var(--ombre); }
+.repartition { margin: 0 0 14px; padding: 16px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
 .rep-titre { margin: 0 0 8px; font-weight: 700; }
 .rep-titre small { font-weight: 400; color: var(--encre-2); }
-.rep-barre { display: flex; gap: 2px; height: 30px; border-radius: 8px; overflow: hidden; }
+.rep-barre { display: flex; gap: 2px; height: 28px; border-radius: 8px; overflow: hidden; }
 .rep-barre span { display: flex; align-items: center; justify-content: center; min-width: 22px; font-size: 13px; font-weight: 700; color: #fff; }
 .rep-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font-size: 13px; color: var(--encre-2); }
 .rep-leg i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; }
 .rep-barre .g, .rep-leg .g { background: #3E6FB0; }
-.rep-barre .c, .rep-leg .c { background: #2E9460; }
+.rep-barre .c, .rep-leg .c { background: #23804D; }
 .rep-barre .k, .rep-leg .k { background: #9467BD; }
 .rep-barre .d, .rep-leg .d { background: #C2703D; }
 
@@ -1757,11 +1757,11 @@ main.entree { animation: entreeVue .22s ease-out; }
 
 .mj-priorite .carte-tb { position: relative; width: 100%; text-align: left; }
 /* V4-07 · Performance : cinq familles, puis les rubriques de la famille en pastilles plus discrètes. */
-.familles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
+.familles { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
 .familles::-webkit-scrollbar { display: none; }
 .familles .puce { flex: 0 0 auto; white-space: nowrap; }
 .familles + .rubriques { margin-top: 0; }
-.familles + .rubriques .puce { min-height: 38px; font-size: 14px; background: transparent; border: 1.5px solid var(--filet-fort); }
+.familles + .rubriques .puce { min-height: 44px; font-size: 14px; background: transparent; border: 1.5px solid var(--filet-fort); }
 .familles + .rubriques .puce[aria-pressed="true"] { border-color: var(--action); color: var(--action-texte); background: var(--sauge-fond); }
 .rb-ens-liste small { display: block; font-size: 12.5px; color: var(--encre-2); }
 /* V4-07 · Comprendre en place : questions et enseignements en accordéon, dans la page. */
@@ -1774,8 +1774,9 @@ main.entree { animation: entreeVue .22s ease-out; }
 .sac-tete .titre-ligne h1 { margin: 0; }
 .icone-btn { flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--filet-fort); background: var(--papier); color: var(--encre); }
 .icone-btn svg { width: 22px; height: 22px; }
-.sac-onglets { display: flex; margin-top: 12px; }
-.sac-onglets .opt { flex: 1 1 0; }
+.sac-onglets { display: flex; flex-wrap: wrap; margin-top: 12px; padding: 4px; background: var(--papier-2); border-radius: var(--rayon-s); }
+.sac-onglets .opt { flex: 1 1 auto; min-width: 0; border-radius: 9px; border-color: transparent; background: transparent; box-shadow: none; font-size: 14px; }
+.sac-onglets .opt[aria-pressed="true"] { background: var(--action); color: var(--sur-action); border-color: transparent; box-shadow: none; }
 .sac-chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sac-chiffres .kpi { padding: 12px 10px; }
 .sac-chiffres .kpi-t { letter-spacing: 0; font-size: 12px; overflow-wrap: anywhere; }
@@ -1809,7 +1810,8 @@ main.entree { animation: entreeVue .22s ease-out; }
 .club-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .club-nav .retour { margin: 0; }
 .club-page h1 { margin: 2px 0 2px; }
-.club-distance { margin-top: 10px; }
+.club-distance { margin-top: 10px; padding: 18px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
+.club-distance .aide { margin-bottom: 0; }
 .club-distance .mj-val { font-size: 44px; line-height: 1.05; margin: 0; }
 .club-dir3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; text-align: center; }
 .club-dir3 > div { padding: 12px 6px; border-radius: 12px; background: var(--papier); border: 1.5px solid var(--filet); }
@@ -1863,3 +1865,26 @@ main.entree { animation: entreeVue .22s ease-out; }
 .sac-putter-l { margin: 12px 0; }
 .marque-retire { display: inline-block; margin: 6px 0 0; padding: 2px 10px; border-radius: 999px; background: var(--filet); font-size: 13.5px; font-weight: 600; color: var(--encre-2); }
 .putter-page .fenetres { margin-bottom: 10px; }
+
+/* V5-04 · Liste de clubs : mêmes sources que l'étagement, illustrations SVG locales. */
+.club-liste { list-style: none; margin: 8px 0 12px; padding: 0 12px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
+.club-liste li + li { border-top: 1px solid var(--filet); }
+.club-liste-btn { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, auto) 14px; gap: 9px; align-items: center; width: 100%; min-height: 70px; padding: 8px 0; border: 0; background: none; color: var(--encre); text-align: left; }
+.club-visuel { display: grid; place-items: center; width: 46px; height: 48px; color: var(--action-texte); background: var(--papier); border-radius: 10px; }
+.club-visuel svg { width: 38px; height: 40px; }
+.club-liste-nom { min-width: 0; overflow-wrap: anywhere; }
+.club-liste-nom b { display: block; font-size: 16px; line-height: 1.3; }
+.club-liste-nom small { display: block; font-size: 12px; line-height: 1.35; color: var(--encre-2); }
+.club-liste-val { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; max-width: 8em; }
+.club-liste-btn > .ico { width: 14px; height: 14px; grid-column: 4; color: var(--encre-2); }
+.sac-etagement-pli { margin: 12px 0; padding: 0 14px 12px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
+.sac-etagement-pli > summary { min-height: 48px; padding: 12px 0 0; font-weight: 700; color: var(--action-texte); cursor: pointer; }
+.sac-etagement-pli:not([open]) { padding-bottom: 0; }
+@media (max-width: 360px) {
+  .club-liste { padding: 0 9px; }
+  .club-liste-btn { grid-template-columns: 36px minmax(0, 1fr) minmax(0, auto) 12px; gap: 6px; }
+  .club-visuel { width: 36px; }
+  .club-visuel svg { width: 30px; }
+  .club-liste-val { font-size: 13px; max-width: 6em; }
+  .sac-chiffres .kpi-v .main { font-size: 24px; }
+}
