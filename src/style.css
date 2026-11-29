@@ -334,7 +334,7 @@ details li { margin-bottom: 8px; }
 .feuille {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
   max-width: 600px; max-height: 92%; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--carte); border-radius: 22px 22px 0 0; box-shadow: var(--ombre-forte);
+  background: var(--carte); border-radius: 26px 26px 0 0; box-shadow: var(--ombre-forte);
   padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px));
 }
 .feuille::before { content: ""; display: block; width: 44px; height: 5px; margin: -6px auto 10px; border-radius: 3px; background: var(--filet-fort); }
@@ -367,7 +367,7 @@ details li { margin-bottom: 8px; }
 .dialogue {
   position: fixed; z-index: 31; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(520px, calc(100% - 32px)); max-height: 88%; overflow-y: auto;
-  background: var(--carte); border-radius: 20px; box-shadow: var(--ombre-forte); padding: 20px 18px 18px;
+  background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre-forte); padding: 24px 20px 20px;
 }
 .dialogue + .voile, .voile.haut { z-index: 30; }
 #message {
@@ -753,7 +753,7 @@ body:has(#calque-partie .pave) #message { bottom: calc(104px + env(safe-area-ins
 .cinq div:first-child { grid-column: 1 / -1; }
 .cinq dt { font-size: 13.5px; letter-spacing: .07em; color: var(--encre-2); }
 .cinq dd { margin: 2px 0 0; display: flex; align-items: baseline; gap: 8px; }
-.cinq .main { font-size: 42px; line-height: 1; }
+.cinq .main { font: 800 40px/1 var(--f-display); font-variant-numeric: tabular-nums; }
 .cinq small { font-size: 15px; color: var(--encre-2); }
 
 /* ---------- Défis ---------- */
@@ -943,13 +943,13 @@ body:has(#calque-partie .pave) #message { bottom: calc(104px + env(safe-area-ins
 
 /* ---------- Bilan express ---------- */
 .partie.express { gap: 12px; }
-.xp-score { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
-.xp-score .main { font-size: 64px; line-height: .9; color: var(--stylo); }
-.xp-score > span:not(.main) { font-size: 17px; color: var(--encre-2); }
+.xp-score { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; border-radius: var(--rayon); background: var(--action); color: var(--sur-action); }
+.xp-score .main { font: 800 72px/1 var(--f-display); color: inherit; font-variant-numeric: tabular-nums; }
+.xp-score > span:not(.main) { font-size: 16px; color: inherit; }
 .xp-score .tampon { position: static; }
 .xp-intro { margin: 4px 0 0; color: var(--encre-2); }
 .xp-points { list-style: none; counter-reset: xp; margin: 0; padding: 0; display: grid; gap: 10px; }
-.xp-points li { position: relative; padding: 12px 14px 12px 48px; border-radius: var(--rayon); background: var(--papier-2); counter-increment: xp; }
+.xp-points li { position: relative; padding: 14px 14px 14px 48px; border-radius: var(--rayon-s); background: var(--carte); border: 1px solid var(--filet); counter-increment: xp; }
 .xp-points li::before { content: counter(xp); position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--carte); font: 700 16px var(--f-titre); }
 .xp-points li.fort::before { background: var(--action); color: var(--sur-action); }
 .xp-points li.travail::before { background: var(--alerte); color: var(--papier); }
@@ -1702,8 +1702,8 @@ main.entree { animation: entreeVue .22s ease-out; }
 /* UX10 : chronologie du journal. */
 .chrono-liste { list-style: none; margin: 8px 0; padding: 0; }
 .chrono-mois h3 { margin: 16px 0 6px; font-size: .95rem; text-transform: capitalize; color: var(--encre-2); }
-.chrono-ev .ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--filet); background: none; color: var(--encre); font: inherit; text-align: left; }
-.chrono-ev .hist-date { flex: 0 0 4.5em; font-size: .8rem; color: var(--encre-2); }
+.chrono-ev .ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; border: 1px solid var(--filet); border-radius: var(--rayon-s); background: var(--carte); color: var(--encre); font: inherit; text-align: left; }
+.chrono-ev .hist-date { flex: 0 0 4.5em; font-size: .8rem; color: var(--action-texte); font-weight: 700; }
 .chrono-ev .quoi { flex: 1; min-width: 0; }
 .chrono-ev .quoi b, .chrono-ev .quoi small { display: block; }
 .chrono-ev .quoi small { color: var(--encre-2); }
@@ -1914,4 +1914,38 @@ main.entree { animation: entreeVue .22s ease-out; }
   .pv-dist-reglage { grid-template-columns: repeat(2,44px) minmax(0,1fr) repeat(2,44px); gap: 4px; }
   .pv-duo { grid-template-columns: 1fr; }
   .pv-penal { min-height: 64px; }
+}
+
+/* V5-06 · Écrans secondaires, profil et fin de partie. */
+.profil-tete.bloc.premier { padding: 20px 16px 16px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
+.profil-ident { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.profil-ident > div { min-width: 0; }
+.profil-ident h1 { margin: 0; overflow-wrap: anywhere; }
+.profil-ident .surtitre { margin-bottom: 3px; }
+.profil-avatar { flex: 0 0 58px; display: grid; place-items: center; height: 58px; border-radius: 50%; background: var(--action-fond); color: var(--action-texte); font: 800 25px var(--f-display); }
+.profil-tete .fiche { gap: 10px 12px; padding: 14px 0; border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
+.profil-tete .fiche dt { letter-spacing: 0; color: var(--encre-2); }
+.profil-tete .fiche dd { font-weight: 650; overflow-wrap: anywhere; }
+.profil-donnees .ligne-btn .btn { border: 1px solid var(--filet-fort); }
+.profil-danger, .profil-a-propos { margin-top: 12px; padding: 0 14px; background: var(--carte); border-radius: var(--rayon-s); border: 1px solid var(--filet); }
+.profil-danger[open], .profil-a-propos[open] { padding-bottom: 14px; }
+.profil-danger > summary, .profil-a-propos > summary { cursor: pointer; min-height: 48px; padding: 13px 0; font-weight: 650; }
+.profil-danger > summary { color: var(--critique); }
+.profil-a-propos > summary { color: var(--action-texte); }
+.chrono-ev { margin: 6px 0; }
+.chrono-ev .quoi { overflow-wrap: anywhere; }
+.chrono-marquants { padding: 14px; border-radius: var(--rayon); background: var(--sauge-fond); }
+.partie.bilan .cinq > div { background: var(--carte); border-radius: var(--rayon-s); border: 1px solid var(--filet); }
+.partie.bilan .cinq > div:first-child { padding: 22px; background: var(--action); color: var(--sur-action); border-color: transparent; }
+.partie.bilan .cinq > div:first-child dt, .partie.bilan .cinq > div:first-child small, .partie.bilan .cinq > div:first-child .main { color: inherit; }
+.partie.bilan .cinq > div:first-child .main { font-size: 64px; }
+.partie.bilan .cinq dd { flex-wrap: wrap; }
+.partie.bilan .cinq dt { letter-spacing: 0; }
+.partie.bilan .pt-nav .btn, .partie.express .pt-nav .btn { min-height: 58px; }
+.dialogue h2 { font-family: var(--f-display); margin-top: 0; }
+.dialogue .ligne-btn { margin-top: 16px; }
+.dialogue .ligne-btn .btn { min-height: 48px; }
+@media (max-width: 380px) {
+  .profil-tete .fiche { grid-template-columns: minmax(75px, auto) minmax(0, 1fr); }
+  .chrono-ev .ligne { gap: 8px; padding: 10px; }
 }
