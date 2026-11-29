@@ -26,10 +26,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git show c8874251b5d85501c0b8c62c2511ee9349612269:.github/workflows/validate-ui.yml > .github/workflows/validate-ui.yml
           git add -f docs/index.html docs/sw.js dist/index.html
-          git add .github/workflows/validate-ui.yml
-          git commit -m "V5 : publier le build vérifié et restaurer la CI en lecture seule"
+          git commit -m "V5 : publier le build vérifié"
           git push origin HEAD:refs/heads/v5/design-system
       - uses: actions/upload-artifact@v4
         with:
