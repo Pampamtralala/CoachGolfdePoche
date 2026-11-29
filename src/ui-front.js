@@ -274,7 +274,7 @@
   }
   /* UX12 : premiers pas, tant que le carnet n'a pas de quoi montrer des tendances. Chaque étape cochée dit ce qu'elle
      débloque ; la carte disparaît dès trois parties complètes (mesures et index restent proposés ailleurs). */
-  function premiersPasHTML() {
+  function premiersPasHTML(actionEnTete) {
     var parties = etat.parties, completes = tableauStats(partiesAnalyse()).parPartie.length;
         var idx = indexDeclare(etat.profil) != null;
     var E = [
@@ -285,19 +285,23 @@
     if (E[0].ok && E[1].ok) return '';
     return '<section class="bloc premiers-pas" id="premiers-pas"><h2>Premiers pas</h2><ol class="pp-etapes">' + E.map(function (x) {
       return '<li class="' + (x.ok ? "fait" : "") + '"><span class="pp-coche" aria-hidden="true">' + (x.ok ? "✓" : "") + '</span><span class="pp-quoi"><b>' + t(x.t) + (x.av && !x.ok ? " · " + x.av : "") + '</b>' +
-        (x.ok ? '<small>' + t(x.fait) + '</small>' : '') + '</span>' + (!x.ok && x.a ? '<button class="btn" type="button" data-a="' + x.a + '"' + (x.v ? ' data-v="' + x.v + '"' : '') + (x.s ? ' data-s="' + x.s + '"' : '') + '>' + t(x.b) + '</button>' : '') +
+        (x.ok ? '<small>' + t(x.fait) + '</small>' : '') + '</span>' + (!x.ok && x.a && !(actionEnTete && x.a === "partie-rapide") ? '<button class="btn" type="button" data-a="' + x.a + '"' + (x.v ? ' data-v="' + x.v + '"' : '') + (x.s ? ' data-s="' + x.s + '"' : '') + '>' + t(x.b) + '</button>' : '') +
         '<span class="vh">' + (x.ok ? "fait" : "à faire") + '</span></li>';
     }).join("") + '</ol></section>';
   }
   VUES.accueil = function () {
     var p = etat.profil, pt = etat.partie;
     var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + t(pt ? " Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : " Nouvelle partie") + '</button>';
-    /* Partie en cours : l'action dominante passe en tête. */
-    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Mon jeu · " + p.prenom : "Mon jeu") + '</h1>' + (pt ? action : '') + '</section>';
-    /* Carnet vide : les premiers pas portent les actions (partie, index) ; pas de cartes vides en double. */
+    /* V5 : la partie est accessible dès le haut de page, y compris au premier lancement. */
+    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1>' +
+      '<p class="mj-accroche">' + t(pt ? "Ta partie est en cours." : "Prêt pour ton prochain parcours ?") + '</p>' + action + '</section>';
+    h += '<div class="mj-raccourcis" role="group" aria-label="Accès rapides">' +
+      '<button class="btn" type="button" data-a="onglet" data-v="bilan">' + icone("stats") + ' Performance</button>' +
+      '<button class="btn" type="button" data-a="onglet" data-v="sac">' + icone("sac") + ' Mon sac</button></div>';
     var vide = !etat.parties.length;
-    h += premiersPasHTML() + (vide && indexDeclare(p) == null ? '' : performanceHTML()) + (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML());
-    if (!pt && !vide) h += '<section class="bloc mj-agir">' + action + '</section>';
+    /* Les repères réels précèdent l'accompagnement ; aucune donnée de démonstration. */
+    h += (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
+      (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML()) + premiersPasHTML(true);
     return h;
   };
 
