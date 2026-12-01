@@ -293,15 +293,12 @@
     var p = etat.profil, pt = etat.partie;
     var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + t(pt ? " Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : " Nouvelle partie") + '</button>';
     /* V5 : la partie est accessible dès le haut de page, y compris au premier lancement. */
-    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1>' +
-      '<p class="mj-accroche">' + t(pt ? "Ta partie est en cours." : "Prêt pour ton prochain parcours ?") + '</p>' + action + '</section>';
-    h += '<div class="mj-raccourcis" role="group" aria-label="Accès rapides">' +
-      '<button class="btn" type="button" data-a="onglet" data-v="bilan">' + icone("stats") + ' Performance</button>' +
-      '<button class="btn" type="button" data-a="onglet" data-v="sac">' + icone("sac") + ' Mon sac</button></div>';
+    /* Correctifs V5 : pas de raccourcis qui doublent la barre du bas, pas de phrase d'accroche (le bouton dit déjà
+       « Nouvelle partie » ou « Reprendre ma partie au trou … ») ; les premiers pas, tant qu'il y en a, viennent juste après. */
+    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1>' + action + '</section>';
     var vide = !etat.parties.length;
-    /* Les repères réels précèdent l'accompagnement ; aucune donnée de démonstration. */
-    h += (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
-      (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML()) + premiersPasHTML(true);
+    h += premiersPasHTML(true) + (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
+      (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML());
     return h;
   };
 

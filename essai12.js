@@ -56,7 +56,7 @@ function partie(g, pars) {
     /* Accueil (V4-06) : index, 4 KPI, une priorité, dernière partie, une action dominante. */
     r.accueil = (await page.textContent('.mon-jeu h1')).replace(/\s+/g, ' ').trim() + ' · ' + await page.$$eval('#vue .mj-action', l => l.map(b => b.textContent.trim()).join(' | '));
     r.cartes = await page.$$eval('#vue h2', l => l.map(x => x.textContent));
-    verifie(/^Mon jeu/.test(r.accueil) && /Nouvelle partie|Reprendre/.test(r.accueil) && r.cartes.includes('Dernière partie') && r.cartes.includes('Performance') && await page.locator('#mj-kpi .kpi').count() === 4, nom + ' accueil Mon jeu : ' + r.accueil + ' · ' + r.cartes.join(' | '));
+    verifie(/^(Mon jeu|Bonjour, )/.test(r.accueil) && /Nouvelle partie|Reprendre/.test(r.accueil) && r.cartes.includes('Dernière partie') && r.cartes.includes('Performance') && await page.locator('#mj-kpi .kpi').count() === 4, nom + ' accueil Mon jeu : ' + r.accueil + ' · ' + r.cartes.join(' | '));
     await vue('01-accueil');
     await page.evaluate(() => document.querySelector('#mj-kpi').scrollIntoView({ block: 'start' })); await page.waitForTimeout(80);
     await vue('02-tableau-de-bord');

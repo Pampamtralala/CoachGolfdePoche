@@ -39,7 +39,7 @@ const norm = s => s.replace(/[\s  ]+/g, ' ').trim();
     verifie(/^eta-vide ; Bois 5 ; — ; 0 ; Bois 5 : distance inconnue/.test(r.lignes[1]), nom + ' bois 5 : inconnu « — », sans point ni estimation : ' + r.lignes[1]);
     verifie(/Seulement 1 m avec le fer 8/.test(r.lignes[2]) && /Seulement 1 m avec le fer 7/.test(r.lignes[3]) && /alerte/.test(r.lignes[2]), nom + ' écart anormal fer 7 / fer 8 : ' + r.lignes[2] + ' / ' + r.lignes[3]);
     r.vigilance = await page.$$eval('#c-distances .liste-exos li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-    verifie(r.vigilance.length === 2 && /Fer 7 \/ Fer 8/.test(r.vigilance[0]) && /Putter/.test(r.vigilance[1]), nom + ' points de vigilance : ' + r.vigilance.join(' | '));
+    verifie(r.vigilance.length === 1 && /Fer 7 \/ Fer 8/.test(r.vigilance[0]) && await page.locator('#c-synthese .sac-putter [data-id="putter"]').count() === 1, nom + ' points de vigilance : ' + r.vigilance.join(' | '));
     await page.click('#c-synthese [data-a="sac-fiche-club"][data-id="f7"]'); await page.waitForSelector('#club-page');
     verifie(/Fer 7/.test(norm(await page.textContent('#club-page h1'))) && await page.locator('#feuille').count() === 0, nom + ' une ligne du graphique ouvre la page du club');
     await page.click('#club-page [data-a="club-retour"]'); await page.waitForSelector('#c-synthese');
