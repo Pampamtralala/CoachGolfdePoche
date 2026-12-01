@@ -1764,12 +1764,8 @@ main.entree { animation: entreeVue .22s ease-out; }
   background-size: cover; background-position: center; box-shadow: var(--ombre);
 }
 .mon-jeu h1 { margin: 0; color: #FFFFFF; font-size: clamp(26px, 6vw, 36px); overflow-wrap: anywhere; }
-.mon-jeu .mj-accroche { margin: 0; font-size: 15px; color: #F4F5EE; }
 .mon-jeu .mj-action { margin-top: 12px; min-height: 54px; background: #F8FAF5; color: #104B36; box-shadow: none; }
 .mon-jeu .mj-action:focus-visible { outline-color: #FFFFFF; }
-.mj-raccourcis { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
-.mj-raccourcis .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 10px 6px; background: var(--carte); color: var(--action-texte); box-shadow: var(--ombre); }
-.mj-raccourcis .ico { flex: 0 0 22px; width: 22px; height: 22px; }
 .mj-index .surtitre { font: 700 13px/1.3 var(--f-texte); letter-spacing: 0; text-transform: none; }
 .mj-kpis .kpi { min-width: 0; }
 @media (min-width: 900px) { .mon-jeu { min-height: 250px; padding: 28px; } .mon-jeu .mj-action { max-width: 360px; } }
@@ -1888,22 +1884,15 @@ main.entree { animation: entreeVue .22s ease-out; }
 /* V5-04 · Liste de clubs : mêmes sources que l'étagement, illustrations SVG locales. */
 .club-liste { list-style: none; margin: 8px 0 12px; padding: 0 12px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
 .club-liste li + li { border-top: 1px solid var(--filet); }
-.club-liste-btn { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, auto) 14px; gap: 9px; align-items: center; width: 100%; min-height: 70px; padding: 8px 0; border: 0; background: none; color: var(--encre); text-align: left; }
-.club-visuel { display: grid; place-items: center; width: 46px; height: 48px; color: var(--action-texte); background: var(--papier); border-radius: 10px; }
-.club-visuel svg { width: 38px; height: 40px; }
+.club-liste-btn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) 14px; gap: 9px; align-items: center; width: 100%; min-height: 54px; padding: 6px 0; border: 0; background: none; color: var(--encre); text-align: left; }
 .club-liste-nom { min-width: 0; overflow-wrap: anywhere; }
 .club-liste-nom b { display: block; font-size: 16px; line-height: 1.3; }
 .club-liste-nom small { display: block; font-size: 12px; line-height: 1.35; color: var(--encre-2); }
 .club-liste-val { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; max-width: 8em; }
-.club-liste-btn > .ico { width: 14px; height: 14px; grid-column: 4; color: var(--encre-2); }
-.sac-etagement-pli { margin: 12px 0; padding: 0 14px 12px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); }
-.sac-etagement-pli > summary { min-height: 48px; padding: 12px 0 0; font-weight: 700; color: var(--action-texte); cursor: pointer; }
-.sac-etagement-pli:not([open]) { padding-bottom: 0; }
+.club-liste-btn > .ico { width: 14px; height: 14px; grid-column: 3; color: var(--encre-2); }
 @media (max-width: 360px) {
   .club-liste { padding: 0 9px; }
-  .club-liste-btn { grid-template-columns: 36px minmax(0, 1fr) minmax(0, auto) 12px; gap: 6px; }
-  .club-visuel { width: 36px; }
-  .club-visuel svg { width: 30px; }
+  .club-liste-btn { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 12px; gap: 6px; }
   .club-liste-val { font-size: 13px; max-width: 6em; }
   .sac-chiffres .kpi-v .main { font-size: 24px; }
 }
@@ -1966,6 +1955,10 @@ main.entree { animation: entreeVue .22s ease-out; }
   .profil-tete .fiche { grid-template-columns: minmax(75px, auto) minmax(0, 1fr); }
   .chrono-ev .ligne { gap: 8px; padding: 10px; }
 }
+
+/* Correctifs V5 · liste des clubs repliée sous l'étagement, ligne du putter. */
+.sac-liste-pli .club-liste { box-shadow: none; padding: 0; background: none; }
+.club-liste.sac-putter { margin-top: 14px; }
 
 /* ---------- Accueil en paysage de golf ----------
    Jour en clair, soirée après 17 h, nuit en mode sombre. Les couleurs du dessin sont des variables. */
@@ -7763,7 +7756,7 @@ function filtrerChronologie(ev, f) {
   /* ---------- État et sauvegarde ---------- */
   var CLE = "coachgolf.v1";
   /* Date de fabrication de la page, écrite par le build : elle s'affiche dans le profil. */
-  var VERSION_APPLI = "2026-11-29T22:39:24.293Z";
+  var VERSION_APPLI = "2026-12-01T09:20:27.749Z";
   function etatNeuf() {
     return { v: 1, schemaDonnees: 2, profil: null, plan: null, fait: {}, scores: {}, cycle: 1, historique: [], maj: 0,
       carnet: { clubs: {}, references: {}, wedges: {}, sac: null, lofts: {}, wedgesPerso: [], series: [] }, defis: {}, parties: [], partie: null, parcours: [], detail: false, ecranClair: false, conditions: null };
@@ -13712,17 +13705,6 @@ function filtrerChronologie(ev, f) {
     return { id: id, k: k, v: v, fo: fo, lib: lib, note: note, alerte: !!al.length, dit: dit, n: M.n };
   }
   function nomEtagement(c) { return c.fam === "w" ? courtSac(c) : nomCourt(c); }
-  /* V5 : silhouettes 2D décoratives, autonomes et sans asset distant. */
-  function clubVisuelHTML(id) {
-    var c = CLUB[id], nom = c ? c.nom.toLowerCase() : "";
-    var type = id === "putter" ? "putter" : c && c.fam === "b" ? (/driver/.test(nom) ? "driver" : "bois") : "fer";
-    var tige = '<path d="M37 5 19 39" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>';
-    var tete = type === "driver" ? '<path d="M20 31C8 27 3 35 6 43c4 8 15 8 22 2 4-4 0-11-8-14Z" fill="currentColor"/><path d="M10 37c5-3 11-2 15 2" stroke="#fff" opacity=".65" fill="none"/>' :
-      type === "bois" ? '<path d="M19 32C10 30 5 35 7 42c3 7 14 8 20 1 4-5 0-9-8-11Z" fill="currentColor"/><path d="m11 37 12 3" stroke="#fff" opacity=".65"/>' :
-      type === "putter" ? '<rect x="4" y="38" width="31" height="9" rx="3" fill="currentColor"/><path d="M8 41h23" stroke="#fff" opacity=".65"/>' :
-      '<path d="m8 31 16 6 2 9H8l-4-5Z" fill="currentColor"/><path d="m9 35 13 5M8 39l15 4" stroke="#fff" opacity=".7"/>';
-    return '<span class="club-visuel" aria-hidden="true"><svg viewBox="0 0 48 52" focusable="false">' + tige + tete + '</svg></span>';
-  }
   function syntheseSacHTML() {
     var ids = sacActuel().filter(function (id) { return id !== "putter"; }), an = analyseSac();
     var L = ids.map(function (id) { return ligneEtagement(id, an); });
@@ -13739,15 +13721,20 @@ function filtrerChronologie(ev, f) {
     var liste = L.map(function (x) {
       var provenance = x.k === "obs" ? pluriel(x.n, "coup") + " · observé" : x.k === "peu" ? pluriel(x.n, "coup") + " · peu de données" : x.k === "ref" ? "Référence déclarée" : x.k === "herit" ? "Mesure héritée" : "Distance inconnue";
       return '<li><button class="club-liste-btn" type="button" data-a="sac-fiche-club" data-id="' + at(x.id) + '" aria-label="' + at(x.dit) + '">' +
-        clubVisuelHTML(x.id) + '<span class="club-liste-nom"><b>' + t(nomEtagement(CLUB[x.id])) + '</b><small>' + t(provenance) + '</small></span>' +
+        '<span class="club-liste-nom"><b>' + t(nomEtagement(CLUB[x.id])) + '</b><small>' + t(provenance) + '</small></span>' +
         '<span class="club-liste-val">' + t(x.lib) + '</span>' + icone("chevron") + '</button></li>';
     });
-    liste.push('<li><button class="club-liste-btn" type="button" data-a="sac-fiche-club" data-id="putter">' + clubVisuelHTML("putter") + '<span class="club-liste-nom"><b>Putter</b><small>Hors étagement</small></span>' + icone("chevron") + '</button></li>');
-    return '<section class="bloc" id="c-synthese">' + sectionTeteHTML("Mes clubs") + '<ul class="club-liste">' + liste.join("") + '</ul>' +
-      (L.length ? '<details class="sac-etagement-pli"><summary>Graphique d’étagement</summary>' + sectionTeteHTML("Étalonnage", { aide: '<p>' + t("Distances des coups joués sur le parcours, jamais estimées : le point est la distance typique, la barre la fourchette habituelle (à partir de " + MIN_OBS_DISTANCE + " coups). Un point creux signale un ou deux coups seulement ; un losange, ta distance de référence ; un cercle pointillé, une ancienne mesure héritée — ni l'une ni l'autre n'entre dans les moyennes. Le putter est hors étagement.") + '</p>', aideTitre: "Lire ce graphique" }) +
+    /* Correctifs V5 : l'étagement (la vue qui montre trous et doublons entre clubs) reste visible et cliquable ;
+       la liste par club, qui répète les mêmes distances avec leur provenance, est repliée ; le putter garde sa ligne. */
+    var putter = '<ul class="club-liste sac-putter"><li><button class="club-liste-btn" type="button" data-a="sac-fiche-club" data-id="putter"><span class="club-liste-nom"><b>Putter</b><small>Hors étagement · ton putting</small></span><span></span>' + icone("chevron") + '</button></li></ul>';
+    return '<section class="bloc" id="c-synthese">' +
+      (L.length ? sectionTeteHTML("Étalonnage", { aide: '<p>' + t("Distances des coups joués sur le parcours, jamais estimées : le point est la distance typique, la barre la fourchette habituelle (à partir de " + MIN_OBS_DISTANCE + " coups). Un point creux signale un ou deux coups seulement ; un losange, ta distance de référence ; un cercle pointillé, une ancienne mesure héritée — ni l'une ni l'autre n'entre dans les moyennes. Le putter est hors étagement.") + '</p>', aideTitre: "Lire ce graphique" }) +
       '<ol class="etagement">' + rangs + '</ol>' +
       '<div class="eta-ligne eta-axe" aria-hidden="true"><span></span><span class="eta-axe-piste">' + graduations.map(function (g) { return '<span style="left:' + X(g) + '">' + g + '</span>'; }).join("") + '</span><span>m</span></div>' +
-      '<p class="eta-legende" aria-hidden="true"><span class="eta-point k-obs"></span>' + t("Distance typique") + '<span class="eta-plage-leg"></span>' + t("Fourchette") + '<span class="eta-point k-ref"></span>' + t("Référence") + '</p></details>' : "") + '</section>';
+      '<p class="eta-legende" aria-hidden="true"><span class="eta-point k-obs"></span>' + t("Distance typique") + '<span class="eta-plage-leg"></span>' + t("Fourchette") + '<span class="eta-point k-ref"></span>' + t("Référence") + '</p>' +
+        '<details class="aide-pli sac-liste-pli"><summary><span class="ico-info" aria-hidden="true">i</span>' + t("Liste des clubs et provenance des distances") + '</summary><div><ul class="club-liste">' + liste.join("") + '</ul></div></details>'
+        : sectionTeteHTML("Mes clubs") + '<p class="aide">' + t("Aucun club dans le sac pour l'instant : ajoute-les depuis la configuration (icône en haut de la page).") + '</p>') +
+      putter + '</section>';
   }
   /* Points de vigilance : seulement les écarts anormaux (trou, redondance, ordre), chacun vers la fiche du club ;
      le putter (hors étagement) ; tous les écarts restent consultables, repliés. */
@@ -14951,15 +14938,12 @@ function filtrerChronologie(ev, f) {
     var p = etat.profil, pt = etat.partie;
     var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + t(pt ? " Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : " Nouvelle partie") + '</button>';
     /* V5 : la partie est accessible dès le haut de page, y compris au premier lancement. */
-    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1>' +
-      '<p class="mj-accroche">' + t(pt ? "Ta partie est en cours." : "Prêt pour ton prochain parcours ?") + '</p>' + action + '</section>';
-    h += '<div class="mj-raccourcis" role="group" aria-label="Accès rapides">' +
-      '<button class="btn" type="button" data-a="onglet" data-v="bilan">' + icone("stats") + ' Performance</button>' +
-      '<button class="btn" type="button" data-a="onglet" data-v="sac">' + icone("sac") + ' Mon sac</button></div>';
+    /* Correctifs V5 : pas de raccourcis qui doublent la barre du bas, pas de phrase d'accroche (le bouton dit déjà
+       « Nouvelle partie » ou « Reprendre ma partie au trou … ») ; les premiers pas, tant qu'il y en a, viennent juste après. */
+    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1>' + action + '</section>';
     var vide = !etat.parties.length;
-    /* Les repères réels précèdent l'accompagnement ; aucune donnée de démonstration. */
-    h += (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
-      (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML()) + premiersPasHTML(true);
+    h += premiersPasHTML(true) + (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
+      (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML());
     return h;
   };
 

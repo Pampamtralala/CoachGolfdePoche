@@ -293,7 +293,7 @@ const valeursGraphe = (page, sel) => page.$eval(sel, c => c.getAttribute('aria-l
   await page.click('[data-a="exporter"]');
   const code = await page.inputValue('#d-code');
   await page.click('.dialogue [data-a="fermer-dialogue"]');
-  await page.click('[data-a="effacer"]'); await page.click('[data-a="ok-effacer"]');
+  await page.click('.profil-danger > summary'); await page.click('[data-a="effacer"]'); await page.click('[data-a="ok-effacer"]');   /* V5 : action repliée */
   await page.click('[data-a="importer"]'); await page.fill('#d-code', code); await page.click('[data-a="ok-importer"]');
   verifie(sansVolatil(await lire()) === sansVolatil(plein), 'export puis restauration : état identique');
   res.tailleSauvegardeKo = +(code.length / 1024).toFixed(1);

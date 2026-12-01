@@ -41,7 +41,7 @@ const norm = s => s.replace(/[\s  ]+/g, ' ').trim();
     /* Accueil : le carnet, une partie tout de suite */
     r.accueil = norm(await page.textContent('#vue, main'));
     r.ident = norm(await page.textContent('.tete .ident').catch(() => ''));
-    verifie(await page.locator('[data-a="partie-rapide"]').count() && /Mon jeu · Benjamin/.test(r.accueil), nom + ' accueil carnet avec « Nouvelle partie »');
+    verifie(await page.locator('[data-a="partie-rapide"]').count() && /Bonjour, Benjamin/.test(r.accueil), nom + ' accueil carnet avec « Nouvelle partie »');
     verifie(!/index/i.test(r.ident) && !/54/.test(r.ident), nom + ' en-tête sans faux index : ' + r.ident);
     await page.screenshot({ path: `${D}/${nom}-02-carnet.png` });
     await page.click('[data-a="partie-rapide"]');

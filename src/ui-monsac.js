@@ -30,17 +30,6 @@
     return { id: id, k: k, v: v, fo: fo, lib: lib, note: note, alerte: !!al.length, dit: dit, n: M.n };
   }
   function nomEtagement(c) { return c.fam === "w" ? courtSac(c) : nomCourt(c); }
-  /* V5 : silhouettes 2D décoratives, autonomes et sans asset distant. */
-  function clubVisuelHTML(id) {
-    var c = CLUB[id], nom = c ? c.nom.toLowerCase() : "";
-    var type = id === "putter" ? "putter" : c && c.fam === "b" ? (/driver/.test(nom) ? "driver" : "bois") : "fer";
-    var tige = '<path d="M37 5 19 39" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>';
-    var tete = type === "driver" ? '<path d="M20 31C8 27 3 35 6 43c4 8 15 8 22 2 4-4 0-11-8-14Z" fill="currentColor"/><path d="M10 37c5-3 11-2 15 2" stroke="#fff" opacity=".65" fill="none"/>' :
-      type === "bois" ? '<path d="M19 32C10 30 5 35 7 42c3 7 14 8 20 1 4-5 0-9-8-11Z" fill="currentColor"/><path d="m11 37 12 3" stroke="#fff" opacity=".65"/>' :
-      type === "putter" ? '<rect x="4" y="38" width="31" height="9" rx="3" fill="currentColor"/><path d="M8 41h23" stroke="#fff" opacity=".65"/>' :
-      '<path d="m8 31 16 6 2 9H8l-4-5Z" fill="currentColor"/><path d="m9 35 13 5M8 39l15 4" stroke="#fff" opacity=".7"/>';
-    return '<span class="club-visuel" aria-hidden="true"><svg viewBox="0 0 48 52" focusable="false">' + tige + tete + '</svg></span>';
-  }
   function syntheseSacHTML() {
     var ids = sacActuel().filter(function (id) { return id !== "putter"; }), an = analyseSac();
     var L = ids.map(function (id) { return ligneEtagement(id, an); });
@@ -57,15 +46,20 @@
     var liste = L.map(function (x) {
       var provenance = x.k === "obs" ? pluriel(x.n, "coup") + " · observé" : x.k === "peu" ? pluriel(x.n, "coup") + " · peu de données" : x.k === "ref" ? "Référence déclarée" : x.k === "herit" ? "Mesure héritée" : "Distance inconnue";
       return '<li><button class="club-liste-btn" type="button" data-a="sac-fiche-club" data-id="' + at(x.id) + '" aria-label="' + at(x.dit) + '">' +
-        clubVisuelHTML(x.id) + '<span class="club-liste-nom"><b>' + t(nomEtagement(CLUB[x.id])) + '</b><small>' + t(provenance) + '</small></span>' +
+        '<span class="club-liste-nom"><b>' + t(nomEtagement(CLUB[x.id])) + '</b><small>' + t(provenance) + '</small></span>' +
         '<span class="club-liste-val">' + t(x.lib) + '</span>' + icone("chevron") + '</button></li>';
     });
-    liste.push('<li><button class="club-liste-btn" type="button" data-a="sac-fiche-club" data-id="putter">' + clubVisuelHTML("putter") + '<span class="club-liste-nom"><b>Putter</b><small>Hors étagement</small></span>' + icone("chevron") + '</button></li>');
-    return '<section class="bloc" id="c-synthese">' + sectionTeteHTML("Mes clubs") + '<ul class="club-liste">' + liste.join("") + '</ul>' +
-      (L.length ? '<details class="sac-etagement-pli"><summary>Graphique d’étagement</summary>' + sectionTeteHTML("Étalonnage", { aide: '<p>' + t("Distances des coups joués sur le parcours, jamais estimées : le point est la distance typique, la barre la fourchette habituelle (à partir de " + MIN_OBS_DISTANCE + " coups). Un point creux signale un ou deux coups seulement ; un losange, ta distance de référence ; un cercle pointillé, une ancienne mesure héritée — ni l'une ni l'autre n'entre dans les moyennes. Le putter est hors étagement.") + '</p>', aideTitre: "Lire ce graphique" }) +
+    /* Correctifs V5 : l'étagement (la vue qui montre trous et doublons entre clubs) reste visible et cliquable ;
+       la liste par club, qui répète les mêmes distances avec leur provenance, est repliée ; le putter garde sa ligne. */
+    var putter = '<ul class="club-liste sac-putter"><li><button class="club-liste-btn" type="button" data-a="sac-fiche-club" data-id="putter"><span class="club-liste-nom"><b>Putter</b><small>Hors étagement · ton putting</small></span><span></span>' + icone("chevron") + '</button></li></ul>';
+    return '<section class="bloc" id="c-synthese">' +
+      (L.length ? sectionTeteHTML("Étalonnage", { aide: '<p>' + t("Distances des coups joués sur le parcours, jamais estimées : le point est la distance typique, la barre la fourchette habituelle (à partir de " + MIN_OBS_DISTANCE + " coups). Un point creux signale un ou deux coups seulement ; un losange, ta distance de référence ; un cercle pointillé, une ancienne mesure héritée — ni l'une ni l'autre n'entre dans les moyennes. Le putter est hors étagement.") + '</p>', aideTitre: "Lire ce graphique" }) +
       '<ol class="etagement">' + rangs + '</ol>' +
       '<div class="eta-ligne eta-axe" aria-hidden="true"><span></span><span class="eta-axe-piste">' + graduations.map(function (g) { return '<span style="left:' + X(g) + '">' + g + '</span>'; }).join("") + '</span><span>m</span></div>' +
-      '<p class="eta-legende" aria-hidden="true"><span class="eta-point k-obs"></span>' + t("Distance typique") + '<span class="eta-plage-leg"></span>' + t("Fourchette") + '<span class="eta-point k-ref"></span>' + t("Référence") + '</p></details>' : "") + '</section>';
+      '<p class="eta-legende" aria-hidden="true"><span class="eta-point k-obs"></span>' + t("Distance typique") + '<span class="eta-plage-leg"></span>' + t("Fourchette") + '<span class="eta-point k-ref"></span>' + t("Référence") + '</p>' +
+        '<details class="aide-pli sac-liste-pli"><summary><span class="ico-info" aria-hidden="true">i</span>' + t("Liste des clubs et provenance des distances") + '</summary><div><ul class="club-liste">' + liste.join("") + '</ul></div></details>'
+        : sectionTeteHTML("Mes clubs") + '<p class="aide">' + t("Aucun club dans le sac pour l'instant : ajoute-les depuis la configuration (icône en haut de la page).") + '</p>') +
+      putter + '</section>';
   }
   /* Points de vigilance : seulement les écarts anormaux (trou, redondance, ordre), chacun vers la fiche du club ;
      le putter (hors étagement) ; tous les écarts restent consultables, repliés. */

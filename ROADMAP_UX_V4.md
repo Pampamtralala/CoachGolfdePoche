@@ -35,7 +35,7 @@ Base : branche `app` au commit `bb64f5d` (roadmap V3, UX01 à UX14, entièrement
 | S06 | Classements et comparateur | P1 | S04, S05 | En revue | ux4/s06-classements |
 | S07 | Matrice de wedges (cellules, références ≠ observations) | P1 | S01, S02 | En revue | ux4/s07-wedges |
 | S08 | Putter et configuration | P1 | S02 | En revue | ux4/s08-putter |
-| S09 | Identité visuelle (clair, sombre, plein soleil) | P2 | tout le reste | À faire | — |
+| S09 | Identité visuelle (clair, sombre, plein soleil) | P2 | tout le reste | En revue | V5 (#48) + ux4/s09-v5-correctifs |
 
 Ordre retenu : 01 → S01 → 02 → 03 → 04 → 05 → 06 → 07 → S02 → S03 → S04 → S05 → 08 → 09 → S06 → S07 → S08 → S09.
 S01 passe avant 03 : on ne retire les séries qu'une fois leurs données archivées et les sources distinguées.
@@ -456,3 +456,23 @@ _09 fusionné dans `app` le 28/11 (PR #44)._
   référence, mesures héritées, cases de wedge) et ouvre leur page, marquée « Hors du sac · historique gardé ».
 - Vérifications : `npm test`, `test-startup.js`, essais 3 à 42 verts ; **nouvel `essai42.js`** (putter, compteur,
   références, limite de 14, retrait sans perte, changement de loft, clubs retirés).
+
+_S06, S07 et S08 fusionnés dans `app` le 28/11 (PR #45, #46, #47)._
+
+### S09 — Identité visuelle : refonte V5 et correctifs (01/12/2026)
+
+- **Refonte V5** (PR #48, fusionnée le 29/11, hors journal) : jetons CSS, boutons, KPI, barre de navigation ; bandeau
+  d'accueil vectoriel local ; Performance, Sac, partie, profil, chronologie, bilans et dialogues restylés ; thème
+  sombre harmonisé. Moteurs, stockage et calculs inchangés. Elle tient lieu de premier passage de S09.
+- **Correctifs après relecture** (branche `ux4/s09-v5-correctifs`) :
+  - **Accueil** : les raccourcis « Performance » et « Mon sac », qui doublaient la barre du bas, et la phrase d'accroche
+    sont retirés ; les premiers pas reviennent juste sous le bandeau tant qu'il en reste.
+  - **Sac › Distances** : le graphique d'étagement redevient visible et cliquable (c'est lui qui montre trous et
+    doublons) ; la liste par club, qui répétait les mêmes distances avec leur provenance, est repliée sous le graphique ;
+    les silhouettes décoratives, identiques pour tous les fers et wedges, sont retirées ; le putter garde sa ligne.
+  - **Dépôt** : `dist/index.html` (exclu par `.gitignore`, 1,4 Mo, modifié à chaque build) n'est plus suivi ;
+    `docs/` reste la version publiée.
+  - **Essais** : 3, 4 (« Tout effacer » désormais replié), 12, 24 (« Bonjour, … »), 33 et 42 (putter hors des
+    points de vigilance), 37 (action de partie dans le bandeau) adaptés aux changements voulus de V5.
+- Vérifications : `npm test`, `test-startup.js`, essais 3 à 42 verts ; captures 390 px clair et sombre.
+- Reste pour S09 : essai plein soleil (contrastes), remplacement du bandeau provisoire si souhaité.

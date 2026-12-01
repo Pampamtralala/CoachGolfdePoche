@@ -26,7 +26,7 @@ const norm = s => s.replace(/[\s  ]+/g, ' ').trim();
     /* Premiers pas, rien de fait */
     r.etapes = await page.$$eval('#premiers-pas li', l => l.map(x => (x.classList.contains('fait') ? '✓ ' : '· ') + x.querySelector('b').textContent));
     verifie(r.etapes.length === 3 && r.etapes.every(x => x.startsWith('·')) && /facultatif/.test(r.etapes[2]), nom + ' premiers pas : ' + r.etapes.join(' | '));
-    verifie(await page.locator('#premiers-pas [data-a="partie-rapide"]').count() >= 1 && await page.locator('[data-a="serie-ouvrir"]').count() === 0, nom + ' chaque étape propose son action (plus de série)');
+    verifie(await page.locator('.mon-jeu [data-a="partie-rapide"]').count() === 1 && await page.locator('#premiers-pas [data-a="partie-rapide"]').count() === 0 && await page.locator('[data-a="serie-ouvrir"]').count() === 0, nom + ' chaque étape propose son action (plus de série)');
     /* États vides */
     verifie(await page.locator('#mj-kpi, #mj-perf').count() === 0 && await page.locator('#premiers-pas').count() === 1, nom + ' Accueil vide : les premiers pas seuls, sans carte vide');
     await page.click('#barre [data-v="sac"]');

@@ -22,7 +22,7 @@ const verifie = (c, m) => { if (!c) ko.push(m); };
     await page.reload(); await page.waitForSelector('.tete');
     await page.click('#barre [data-v="sac"]');
     /* Putter */
-    await page.click('#c-distances [data-a="sac-fiche-club"][data-id="putter"]');
+    await page.click('#c-synthese .sac-putter [data-a="sac-fiche-club"][data-id="putter"]');
     r.putter = (await page.textContent('#club-page')).replace(/\s+/g, ' ');
     r.kpis = await page.$$eval('#club-page .putt-kpis .kpi, #club-page .putt-kpis > *', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
     verifie(/Putts\s*\d+,\d|Putts\s*\d+ par 18 trous/.test(r.putter) && /Un putt/.test(r.putter) && /Trois putts et \+/.test(r.putter) && /36 trous/.test(r.putter), nom + ' putter : putting de la période : ' + r.putter.slice(0, 300));
