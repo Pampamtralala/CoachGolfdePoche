@@ -5,13 +5,13 @@
 
   /* ---------- Données d'un club ---------- */
   /* Coups pleins du parcours notés avec une direction (V4-03 : les séries archivées n'y entrent plus). */
-  function pointsClub(id) {
+  function pointsClub(id, volsSeuls) {
     var l = [];
     var pts = etat.partie ? partiesAnalyse().concat([etat.partie]) : partiesAnalyse();
     pts.forEach(function (pt) {
       (pt.coups || []).forEach(function (cs, k) {
         (cs || []).forEach(function (c) {
-          if (c && c.c === id && (!c.a || c.a === "plein") && coupPlein(c) && c.d != null && c.l != null) l.push({ d: c.d, l: c.l, src: "parcours", date: pt.d, trou: numeroTrou(pt, k) });
+          if (c && c.c === id && (!volsSeuls || volUtilisable(c)) && (!c.a || c.a === "plein") && coupPlein(c) && c.d != null && c.l != null) l.push({ d: c.d, l: c.l, src: "parcours", date: pt.d, trou: numeroTrou(pt, k) });
         });
       });
     });

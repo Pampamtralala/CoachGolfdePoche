@@ -163,6 +163,24 @@ function genreOSM(tags) {
    Rend { carte, bilan } ou null s'il n'y a aucun green dans les données.
    carte = { src, nom, maj, o: [lat, lon], trous: [null | { g, l, par, b, e, f, d }], libres: [green…] }
    où chaque forme est une liste plate d'entiers (décimètres autour de l'origine). */
+function numeroOSM(tags) {
+  var ref = String(tags.ref || "").trim();
+  return /^0*[1-9][0-9]?$/.test(ref) && +ref <= CARTE_MAX_TROUS ? +ref : 0;
+}
+/* Un long bras d'eau peut traverser le trou avec tous ses sommets loin de l'axe. */
+function procheTrace(axe, poly, seuil) {
+  if (axe.some(function (q) { return pointDansPoly(q, poly) || distLigne(q, poly, true) <= seuil; })) return true;
+  function cote(a, b, q) { return (b[0]-a[0])*(q[1]-a[1]) - (b[1]-a[1])*(q[0]-a[0]); }
+  return poly.some(function (p, j) {
+    if (distLigne(p, axe, false) <= seuil) return true;
+    var q = poly[(j+1) % poly.length];
+    for (var i = 1; i < axe.length; i++) {
+      var a = axe[i-1], b = axe[i];
+      if (cote(a,b,p)*cote(a,b,q) < 0 && cote(p,q,a)*cote(p,q,b) < 0) return true;
+    }
+    return false;
+  });
+}
 function construireCarte(data, src, maj) {
   var objets = lireOSM(data).map(function (x) { return { genre: genreOSM(x.tags), tags: x.tags, ll: x.pts, ferme: x.ferme }; }).filter(function (x) { return x.genre; });
   var greensLL = objets.filter(function (x) { return x.genre === "green" && x.ferme && x.ll.length >= 4; });
@@ -178,21 +196,21 @@ function construireCarte(data, src, maj) {
     x.pts = x.ll.map(function (q) { return projeter(o, q[0], q[1]); });
     if (x.ferme) x.pts = x.pts.slice(0, -1);
   });
-  var greens = greensLL.map(function (x) { return { pts: x.pts, c: centrePoly(x.pts), pris: false }; });
+  var greens = greensLL.map(function (x) { return { pts: x.pts, c: centrePoly(x.pts), num: numeroOSM(x.tags), pris: false }; });
   /* Un drapeau posé sur un green dessiné n'apporte rien de plus. */
-  var pins = pinsLL.map(function (x) { return { q: x.pts[0], pris: false }; }).filter(function (p) {
+  var pins = pinsLL.map(function (x) { return { q: x.pts[0], num: numeroOSM(x.tags), pris: false }; }).filter(function (p) {
     return !greens.some(function (g) { return pointDansPoly(p.q, g.pts) || distLigne(p.q, g.pts, true) < 5; });
   });
-  var presPin = function (q) { var b = null; pins.forEach(function (p) { if (p.pris) return; var d = dist2(q, p.q); if (!b || d < b.d) b = { p: p, d: d }; }); return b; };
+  var presPin = function (q, num) { var b = null; pins.forEach(function (p) { if (p.pris || (p.num && p.num !== num)) return; var d = dist2(q, p.q); if (!b || d < b.d) b = { p: p, d: d }; }); return b; };
   var nom = "";
   objets.forEach(function (x) { if (x.genre === "golf" && !nom && typeof x.tags.name === "string") nom = x.tags.name.slice(0, 60); });
   /* Tracés des trous : du départ vers le green, numérotés par ref. */
   var trous = [], doublons = 0;
   objets.filter(function (x) { return x.genre === "trou" && !x.ferme && x.pts.length >= 2; }).forEach(function (x) {
-    var num = parseInt(x.tags.ref, 10);
-    if (!(num >= 1 && num <= CARTE_MAX_TROUS) || String(x.tags.ref).trim() !== String(num)) return;
+    var num = numeroOSM(x.tags);
+    if (!num) return;
     if (trous[num - 1]) { doublons++; return; }
-    var pts = x.pts, pres = function (q) { var b = null; greens.forEach(function (g) { var d = pointDansPoly(q, g.pts) ? 0 : distLigne(q, g.pts, true); if (!b || d < b.d) b = { g: g, d: d }; }); return b; };
+    var pts = x.pts, pres = function (q) { var b = null; greens.forEach(function (g) { if (g.pris || (g.num && g.num !== num)) return; var d = pointDansPoly(q, g.pts) ? 0 : distLigne(q, g.pts, true); if (!b || d < b.d) b = { g: g, d: d }; }); return b; };
     var fin = pres(pts[pts.length - 1]), deb = pres(pts[0]);
     /* Tracé dessiné à l'envers : le green est du côté du premier point. */
     if (deb && fin && deb.d < fin.d && deb.d <= CARTE_GREEN_MAX && fin.d > CARTE_GREEN_MAX) { pts = pts.slice().reverse(); fin = deb; }
@@ -203,9 +221,9 @@ function construireCarte(data, src, maj) {
     trous[num - 1] = t;
   });
   /* Trous sans green dessiné : green estimé autour du drapeau, ou au bout du tracé. */
-  trous.forEach(function (t) {
+  trous.forEach(function (t, i) {
     if (!t || t.g) return;
-    var pts = t.l, fin = presPin(pts[pts.length - 1]), deb = presPin(pts[0]);
+    var pts = t.l, fin = presPin(pts[pts.length - 1], i+1), deb = presPin(pts[0], i+1);
     if (deb && (!fin || deb.d < fin.d) && deb.d <= CARTE_GREEN_MAX && (!fin || fin.d > CARTE_GREEN_MAX)) { pts = t.l = pts.slice().reverse(); fin = deb; }
     var c = pts[pts.length - 1];
     if (fin && fin.d <= CARTE_GREEN_MAX) { fin.p.pris = true; c = fin.p.q; }
@@ -214,6 +232,13 @@ function construireCarte(data, src, maj) {
     var g = greenEstime(c, av ? Math.atan2(c[1] - av[1], c[0] - av[0]) : Math.PI / 2);
     t.g = { pts: g, c: c, pris: true }; t.est = true;
   });
+  /* Un numéro unique sur le green ou le drapeau suffit même sans tracé. */
+  var traces = trous.filter(Boolean).length, sansTrace = greens.concat(pins).filter(function (g) { return g.num && !g.pris && !trous[g.num-1]; });
+  sansTrace.forEach(function (g) {
+    if (sansTrace.some(function (autre) { return autre !== g && autre.num === g.num; })) return;
+    g.pris = true;
+    trous[g.num-1] = { g: g.q ? { pts: greenEstime(g.q, Math.PI/2), c: g.q } : g, est: !!g.q };
+  });
   var formes = { b: [], e: [], f: [], d: [] };
   objets.forEach(function (x) { if (formes[x.genre] && x.ferme && x.pts.length >= 3) formes[x.genre].push({ pts: x.pts, c: centrePoly(x.pts) }); });
   var tol = { b: 0.4, e: 1, f: 1, d: 0.4 };
@@ -221,12 +246,8 @@ function construireCarte(data, src, maj) {
     var c = t.g ? t.g.c : null, axe = t.l ? (c ? t.l.concat([c]) : t.l) : null, r = { b: [], e: [], f: [], d: [] };
     Object.keys(formes).forEach(function (k) {
       formes[k].forEach(function (f) {
-        var pres;
-        if (axe) {
-          var d = Infinity;
-          f.pts.forEach(function (q) { d = Math.min(d, distLigne(q, axe, false)); });
-          pres = d <= CARTE_SEUILS[k] || axe.some(function (q) { return pointDansPoly(q, f.pts); });
-        } else pres = c && f.pts.some(function (q) { return dist2(q, c) <= CARTE_AUTOUR; });
+        var pres = axe ? procheTrace(axe, f.pts, CARTE_SEUILS[k]) :
+          c && (pointDansPoly(c, f.pts) || distLigne(c, f.pts, true) <= CARTE_AUTOUR);
         if (pres) r[k].push(aPlat(simplifier(f.pts.concat([f.pts[0]]), tol[k]).slice(0, -1)));
       });
     });
@@ -247,7 +268,7 @@ function construireCarte(data, src, maj) {
   pins.forEach(function (p) { if (!p.pris) restes.push({ pts: greenEstime(p.q, Math.PI / 2), c: p.q, est: true }); });
   restes.slice(0, 30).forEach(function (g) { carte.libres.push(encoderLibre(g)); });
   var estimes = carte.trous.filter(function (t) { return t && t.est; }).length;
-  var bilan = { nom: nom, greens: greens.length, estimes: estimes, drapeaux: pinsLL.length, numerotes: carte.trous.filter(Boolean).length, libres: carte.libres.length, traces: trous.filter(Boolean).length,
+  var bilan = { nom: nom, greens: greens.length, estimes: estimes, drapeaux: pinsLL.length, numerotes: carte.trous.filter(Boolean).length, libres: carte.libres.length, traces: traces,
     bunkers: formes.b.length, eaux: formes.e.length, fairways: formes.f.length, doublons: doublons, pars: trous.map(function (t) { return t ? t.par : 0; }), hcp: trous.map(function (t) { return t ? t.hcp : 0; }) };
   return { carte: carte, bilan: bilan };
 }
@@ -294,6 +315,55 @@ function poserReleve(carte, num, entree, fond) {
   return true;
 }
 
+/* Les données locales sont en décimètres depuis l’origine propre à chaque carte.
+   Refuser une mise à jour incohérente avant toute modification. */
+function fusionCarte(anc, nouv) {
+  function convertir(q) {
+    var ll = deprojeter(anc.o, q[0], q[1]);
+    return projeter(nouv.o, ll[0], ll[1]);
+  }
+  function forme(l) { return aPlat(dePlat(l).map(convertir)); }
+  if (dist2(projeter(nouv.o, anc.o[0], anc.o[1]), [0,0]) > 4000) return false;
+  var commun = 0;
+  if (anc.trous.some(function (tr, i) {
+    var cible = trouCarte(nouv, i);
+    if (!tr || !cible) return false;
+    commun++;
+    return dist2(convertir(centrePoly(dePlat(tr.g))), centrePoly(dePlat(cible.g))) > 80;
+  })) return false;
+  if (!commun && anc.trous.some(Boolean) && dist2(projeter(nouv.o, anc.o[0], anc.o[1]), [0,0]) > 1500) return false;
+  anc.trous.forEach(function (tr, i) {
+    if (!tr) return;
+    var t = trouCarte(nouv, i), absent = !t;
+    if (!t) {
+      while (nouv.trous.length <= i) nouv.trous.push(null);
+      t = nouv.trous[i] = { g: forme(tr.g), par: tr.par, l: null, b: [], e: [], f: [], d: [] };
+      if (tr.est) t.est = 1;
+    }
+    if (!t.l && tr.l) t.l = forme(tr.l);
+    ["b","e","f","d"].forEach(function (k) { if (!t[k].length && tr[k]) t[k] = tr[k].map(forme); });
+    ["ap","ad"].forEach(function (k) {
+      if (!tr[k]) return;
+      t[k] = [];
+      pointsAppris(tr[k]).forEach(function (q, j) { t[k].push.apply(t[k], aPlat([convertir(q)]).concat(tr[k][3*j+2])); });
+    });
+    if (tr.rel) {
+      var pts = dePlat(tr.rel).map(convertir);
+      poserReleve(nouv, i+1, pts[0], pts[1]);
+    } else if (!tr.est && (t.est || absent)) {
+      t.g = forme(tr.g); delete t.est;
+      if (tr.app) t.app = tr.app;
+    }
+  });
+  return true;
+}
+/* Un saut hors de portée d’une voiturette attend un second point concordant. */
+function sautGPS(avant, fix) {
+  if (!avant || !fix || fix.t - avant.t > 10000) return false;
+  var q = projeter(avant.ll, fix.ll[0], fix.ll[1]);
+  return dist2(q, [0,0]) > avant.pr + fix.pr + 10 + Math.max(0, fix.t - avant.t) * 0.012;
+}
+
 /* ---------- Précision du GPS ----------
    Points GPS bruts : [{ ll: [lat, lon], pr: précision en m, t: ms }].
    lisserGPS : la position affichée. À l'arrêt, les points des 6 dernières secondes qui s'accordent avec le dernier
@@ -307,6 +377,24 @@ function lireFixGPS(p, maintenant, ageMax) {
   if (!c || !carteNb(c.latitude) || !carteNb(c.longitude) || Math.abs(c.latitude) > 90 || Math.abs(c.longitude) > 180 ||
       !carteNb(c.accuracy) || c.accuracy <= 0 || !carteNb(t) || t > maintenant + 1000 || maintenant - t > ageMax) return null;
   return { ll: [c.latitude, c.longitude], pr: Math.ceil(c.accuracy), t: Math.min(t, maintenant) };
+}
+
+/* Trois mesures brutes réellement espacées. La moyenne réduit la dérive
+   aléatoire, sans réduire artificiellement la précision du récepteur. */
+function positionStableGPS(hist, now) {
+  var l = [], fin = hist && hist[hist.length-1];
+  if (!fin || fin.pr > 12 || now - fin.t > 5000) return null;
+  for (var i = hist.length-1; i >= 0; i--) {
+    var p = hist[i];
+    if (now-p.t > 5000) break;
+    if (p.pr > 12 || (l.length && l[l.length-1].t - p.t < 500)) continue;
+    if (dist2(projeter(fin.ll, p.ll[0], p.ll[1]), [0,0]) > 7) continue;
+    l.push(p);
+  }
+  if (l.length < 3 || fin.t - l[l.length-1].t < 1200) return null;
+  var m = moyenneGPS(l);
+  if (m.n < 3 || dist2(projeter(m.ll, fin.ll[0], fin.ll[1]), [0,0]) > 5) return null;
+  return { ll: m.ll, pr: Math.max.apply(null, l.map(function (p) { return p.pr; })), n: m.n, t: fin.t };
 }
 
 function lisserGPS(hist, maintenant) {
@@ -351,6 +439,53 @@ function moyenneGPS(pts) {
 
 /* ---------- Depuis la balle : dangers devant, cône de dispersion ----------
    pos : la balle ; cible : où le joueur vise (milieu du green ou point touché). Repère local en mètres, nord en haut. */
+/* Rejouer les distances de vol avec leurs écarts latéraux signés.
+   Les résultats décrivent les coups projetés, sans modéliser le roulement. */
+function volUtilisable(c) {
+  return !!c && !c.dm && c.source !== "gps" && c.distanceType === "carry" &&
+    carteNb(c.d) && c.d > 0 && c.d <= 400 && carteNb(c.l) && Math.abs(c.l) <= Math.min(60, c.d);
+}
+function bilanVisee(pos, cible, tr, points) {
+  if (!pos || !cible || !tr || dist2(pos,cible) < 25 || points.length < 10) return null;
+  var eau = (tr.e || []).map(dePlat), sable = (tr.b || []).map(dePlat), pistes = (tr.f || []).map(dePlat);
+  var green = dePlat(tr.g), axe = axeTir(pos, cible);
+  function dedans(q, formes) { return formes.some(function (p) { return pointDansPoly(q, p); }); }
+  function zone(q) {
+    if (dedans(q,eau)) return "eau";
+    if (dedans(q,sable)) return "sable";
+    if (!tr.est && pointDansPoly(q,green)) return "green";
+    return dedans(q,pistes) ? "piste" : "autre";
+  }
+  function simuler(ecart) {
+    var but = [cible[0]+axe.d[0]*ecart, cible[1]+axe.d[1]*ecart], a = axeTir(pos,but);
+    var r = { n: points.length, eau: 0, sable: 0, green: 0, piste: 0, autre: 0,
+      q: but, ecart: ecart, eauConnue: !!eau.length, sableConnu: !!sable.length };
+    points.forEach(function (p) {
+      var avance = Math.sqrt(Math.max(0, p.d*p.d - p.l*p.l));
+      var atterri = [pos[0]+a.u[0]*avance+a.d[0]*p.l, pos[1]+a.u[1]*avance+a.d[1]*p.l];
+      r[zone(atterri)]++;
+    });
+    r.danger = r.eau+r.sable;
+    r.jouable = r.green+r.piste;
+    return r;
+  }
+  var base = simuler(0), meilleur = base;
+  if (!base.danger || (!pistes.length && tr.est)) return base;
+  /* Préférer le plus petit décalage à gain égal. Ne jamais troquer
+     du bunker contre de l'eau ni viser une zone inconnue. */
+  for (var m = 2; m <= Math.min(20, axe.L*0.2); m += 2) {
+    [-m,m].forEach(function (dx) {
+      var r = simuler(dx);
+      if (r.danger >= base.danger || r.eau > base.eau || r.green < base.green ||
+          r.jouable <= base.jouable || ["piste","green"].indexOf(zone(r.q)) < 0) return;
+      if (r.danger + r.eau < meilleur.danger + meilleur.eau ||
+          (r.danger + r.eau === meilleur.danger + meilleur.eau && r.jouable > meilleur.jouable)) meilleur = r;
+    });
+  }
+  if (meilleur !== base) base.conseil = meilleur;
+  return base;
+}
+
 function axeTir(pos, cible) {
   var ax = cible[0] - pos[0], ay = cible[1] - pos[1], L = Math.sqrt(ax * ax + ay * ay) || 1;
   return { u: [ax / L, ay / L], d: [ay / L, -ax / L], L: L };   /* u : vers la cible ; d : vers la droite */
@@ -656,7 +791,7 @@ function assainirCarte(c) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
+  module.exports = { volUtilisable, bilanVisee, positionStableGPS, fusionCarte, sautGPS, procheTrace, projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
     construireCarte, numeroterGreen, greenReleve, carteVide, poserReleve, distancesGreen, trouCarte, distancesTrou, longueurTrouCarte, repereTrou, versVue, depuisVue, cadreGPS, cibleGPS,
     motsNom, motifNom, requeteNom, requeteAutour, requeteGolf, lireGolfs, assainirForme, assainirCarte, CARTE_MAX_TROUS,
     greenEstime, urlRechercheGolf, urlGolfsAutour, lireNominatim, urlCarteOSM, tuileXY, tuileLL, urlTuile, photoPossible, zoomPhoto, tuilesPour, tuilesParcours, noterFinTrou, noterDepart, ellipseNuage, joursDistincts, CARTE_APPRIS, axeTir, dangersDepuis, coneTir, lireFixGPS, lisserGPS, moyenneGPS };

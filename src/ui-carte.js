@@ -32,8 +32,8 @@
       try { navigator.geolocation.clearWatch(POS.veille); } catch (e) { /* rien */ }
       POS.veille = null;
     }
-    clearTimeout(POS.minuteur);
-    POS.demande = null; POS.ll = null; POS.t = 0; POS.hist = []; POS.pr = null; POS.erreur = "";
+    clearTimeout(POS.minuteur); clearTimeout(POS.relance);
+    POS.suspect = null; POS.demande = null; POS.ll = null; POS.t = 0; POS.hist = []; POS.pr = null; POS.erreur = "";
   }
   function erreurGPS(e) {
     if (e && e.code === 1) { GPS.refuse = true; arreterSuivi(); }
@@ -44,12 +44,12 @@
     if (!suiviVoulu()) { arreterSuivi(); return; }
     if (POS.veille != null) return;
     try {
-      POS.veille = navigator.geolocation.watchPosition(surPosition, erreurGPS, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
+      POS.veille = navigator.geolocation.watchPosition(surPosition, erreurGPS, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
     } catch (e) { POS.veille = null; erreurGPS(e); }
   }
   /* Certains téléphones ne notifient le suivi que lorsque le joueur se déplace. */
   function demanderFixGPS() {
-    if (!suiviVoulu() || POS.demande || POS.main) return;
+    if (!suiviVoulu() || POS.demande || (POS.main && !POS.abonnes.length)) return;
     var demande = POS.demande = {};
     function terminer(p, err) {
       if (POS.demande !== demande) return;
@@ -62,25 +62,52 @@
         { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
     } catch (e) { terminer(null, e); }
   }
+  /* Relance bornée pour les appareils qui cessent de signaler la position à l’arrêt. */
+  function affinerGPS(force) {
+    clearTimeout(POS.relance);
+    var fin = Date.now() + 12000;
+    function verifier() {
+      if (!suiviVoulu() || (POS.main && !POS.abonnes.length) || Date.now() >= fin ||
+          !(force || ui.carteSuivi || ui.carteVolet === "coup" || ui.carteVolet === "strategie" || POS.abonnes.length)) return;
+      if (!POS.abonnes.length && POS.ll && positionStableGPS(POS.hist, Date.now())) return;
+      demanderFixGPS();
+      POS.relance = setTimeout(verifier, 1100);
+    }
+    verifier();
+  }
   function actualiserAgeGPS() {
     clearTimeout(POS.minuteur);
     if (!POS.ll) return;
     var age = Date.now() - POS.t;
-    if (age >= 5000 && age < 9000 && (ui.carteSuivi || ui.carteVolet === "coup")) demanderFixGPS();
-    if (age < GPS_DUREE) POS.minuteur = setTimeout(actualiserAgeGPS, (age < 5000 ? 5000 : age < 9000 ? 9000 : GPS_DUREE) - age + 5);
+    if (age >= 5000 && age < 9000 && (ui.carteSuivi || ui.carteVolet === "coup" || ui.carteVolet === "strategie")) affinerGPS();
+    if (age < GPS_DUREE) {
+      var delai = (age < 5000 ? 5000 : age < 9000 ? 9000 : GPS_DUREE) - age;
+      /* Réévaluer le bouton dès que les trois points sortent de la fenêtre. */
+      if (age < 5000 && positionStableGPS(POS.hist, Date.now())) delai = Math.min(500, delai);
+      POS.minuteur = setTimeout(actualiserAgeGPS, delai + 5);
+    }
     majCarteDirect();
   }
   function surPosition(p) {
     if (!suiviVoulu()) return;
     var now = Date.now(), fix = lireFixGPS(p, now, 10000);
     if (!fix || (POS.hist.length && fix.t <= POS.hist[POS.hist.length - 1].t)) return;
-    POS.abonnes.slice().forEach(function (f) { f(fix); });
+    if (sautGPS(POS.hist[POS.hist.length-1], fix)) {
+      if (!POS.suspect || fix.t - POS.suspect.t > 5000 || sautGPS(POS.suspect, fix)) {
+        POS.suspect = fix; POS.ll = null; POS.erreur = "Vérification GPS…"; majCarteDirect(); return;
+      }
+      if (fix.t <= POS.suspect.t) return;
+      POS.hist = [POS.suspect];
+    }
+    POS.suspect = null;
     POS.hist.push(fix);
-    POS.hist = POS.hist.filter(function (x) { return now - x.t <= 10000; }).slice(-12);
+    POS.hist = POS.hist.filter(function (x) { return now - x.t <= 10000; }).slice(-120);
     var L = lisserGPS(POS.hist, now);
     if (!L) return;
     /* Lisser les coordonnées, jamais la précision annoncée par le récepteur. */
-    POS.ll = L.ll; POS.pr = fix.pr; POS.t = L.t; POS.erreur = "";
+    var stable = positionStableGPS(POS.hist, now);
+    POS.ll = stable ? stable.ll : L.ll; POS.pr = stable ? stable.pr : fix.pr; POS.t = L.t; POS.erreur = "";
+    POS.abonnes.slice().forEach(function (f) { f(fix); });
     actualiserAgeGPS();
   }
   document.addEventListener("visibilitychange", function () { majSuivi(); majCarteDirect(); });
@@ -95,24 +122,31 @@
       if (fini) return; fini = true;
       if (tm) clearTimeout(tm);
       POS.abonnes = POS.abonnes.filter(function (f) { return f !== recevoir; });
+      if (o.stable) {
+        var stable = positionStableGPS(pts, Date.now());
+        if (!stable || !suiviVoulu() || POS.suspect) { fin(null, null, err || "instable"); return; }
+        fin(stable.ll, stable.pr, null); return;
+      }
       if (!pts.length) { fin(null, null, err); return; }
-      /* Moyenne des meilleurs points, points aberrants écartés. */
       var M = moyenneGPS(pts);
       fin(M.ll, Math.min.apply(null, pts.map(function (q) { return q.pr; })), null);
     };
     var debut = Date.now();
     var recevoir = function (fix) {
       if (fini || !fix || fix.t < debut - (o.age || 0) || pts.some(function (q) { return q.t === fix.t; })) return;
-      pts.push(fix);
-      if (pts.filter(function (q) { return q.pr <= prMax; }).length >= N) terminer();
+      pts.push(fix); pts.sort(function (a,b) { return a.t-b.t; });
+      if (pts.filter(function (q) { return q.pr <= prMax; }).length >= N && (!o.stable || positionStableGPS(pts, Date.now()))) terminer();
     };
-    if (o.age && POS.ll) recevoir({ ll: POS.ll.slice(), pr: POS.pr, t: POS.t });
+    if (o.stable && POS.ll) POS.hist.slice().reverse().forEach(recevoir);
+    else if (o.age && POS.ll) recevoir({ ll: POS.ll.slice(), pr: POS.pr, t: POS.t });
     if (fini) return;
     POS.abonnes.push(recevoir);
     tm = setTimeout(terminer, o.attente || 12000);
+    if (o.stable) { affinerGPS(); return; }
     try {
       navigator.geolocation.getCurrentPosition(function (p) {
-        recevoir(lireFixGPS(p, Date.now(), o.attente || 12000));
+        var fix = lireFixGPS(p, Date.now(), o.attente || 12000);
+        if (!sautGPS(POS.hist[POS.hist.length-1], fix)) recevoir(fix);
       }, function (e) {
         err = e;
         if (e && e.code === 1) { pts = []; erreurGPS(e); terminer(); }
@@ -124,8 +158,9 @@
   function jourDuJour() { return Math.floor(Date.now() / 864e5); }
   function apprendreFinTrou() {
     var x = ctxCarte();
-    if (!x || !x.carte || !x.trou || POS.main || !POS.ll || Date.now() - POS.t > 10000 || POS.pr > 12) return;
-    var r = noterFinTrou(x.carte, x.h, projeter(x.carte.o, POS.ll[0], POS.ll[1]), jourDuJour());
+    var stable = POS.ll && positionStableGPS(POS.hist, Date.now());
+    if (!x || !x.carte || !x.trou || POS.main || !stable) return;
+    var r = noterFinTrou(x.carte, x.h, projeter(x.carte.o, stable.ll[0], stable.ll[1]), jourDuJour());
     if (!r) return;
     poserCarte(x.pc.id, x.carte);
     if (r === "appris") message("Green du trou " + (x.h + 1) + " affiné d'après tes parties : les distances sont plus justes.");
@@ -175,6 +210,11 @@
     if (gpsPossible()) return POS.ll ? "Hors du trou" : "Recherche GPS…";
     return "GPS indisponible";
   }
+  ACTIONS["gps-precision"] = function () {
+    if (POS.main) { message("Balle placée à la main. Utilise Recentrer pour revenir au GPS."); return; }
+    GPS.refuse = false; majSuivi(); affinerGPS(true);
+    message(positionStableGPS(POS.hist, Date.now()) && POS.ll ? "Position stable. Précision annoncée ± " + POS.pr + " m." : "Reste immobile pendant la vérification du GPS.");
+  };
   function emfAria(x, pos, d) {
     return (d ? "Green" + (x.trou && x.trou.est ? " estimé" : "") + " : entrée à " + d.entree + " mètres, milieu à " + d.milieu + ", fond à " + d.fond + ". " : "") + emfEtat(x, pos, d) + ". Ouvrir la carte du trou";
   }
@@ -368,7 +408,7 @@
   ACTIONS["carte-mode"] = function (el) { ui.carteMode = el.getAttribute("data-v") === "mesure" ? "mesure" : "position"; ui.carteVolet = null; ui.carteDessin = null; majCartePanneau(); };
   /* Retour à la position GPS après avoir posé la balle à la main. */
   ACTIONS["carte-gps"] = function () { POS.main = null; ui.carteMode = null; ui.carteZoom = "auto"; ui.carteMesure = null; ui.carteVolet = null; ui.carteDessin = null;
-    GPS.refuse = false; majSuivi(); demanderFixGPS(); majCartePanneau(); };
+    GPS.refuse = false; majSuivi(); demanderFixGPS(); affinerGPS(true); majCartePanneau(); };
   /* Club du cône : plus long, plus court, ou choisi par l'appli d'après la distance. */
   ACTIONS["carte-club"] = function (el) {
     var x = ctxCarte(), cn = coneCourant(x, positionJoueur(x)), l = clubsCone();
@@ -429,10 +469,17 @@
       }
       if (ui.pvPanneau === "carte") { rendrePartie(); focusPartie(ui.releve ? sel : "#carte-fermer"); }
     };
-    /* Trois points GPS (celui de l'instant du toucher, puis les suivants), moyennés : jamais une position de plus de 2 secondes. */
+    /* Viser cinq points. Après dix secondes, exiger au moins trois positions concordantes. */
     R.attente = k; R.msg = "";
     if (ui.pvPanneau === "carte") { rendrePartie(); focusPartie(sel); }
-    positionFraiche(function (ll, pr) { R.attente = null; poser(ll, pr); }, { age: 2000, n: 5, prMax: 8, attente: 10000 });
+    positionFraiche(function (ll, pr, err) {
+      R.attente = null;
+      if (err === "instable" && ui.releve === R && !GPS.refuse) {
+        R.msg = "GPS instable. Reste immobile et réessaie pour obtenir trois positions à ± 12 m ou mieux.";
+        majCartePanneau(); return;
+      }
+      poser(ll, pr);
+    }, { stable: true, age: 2000, n: 5, prMax: 8, attente: 10000 });
   };
   ACTIONS["sjc-carte"] = function () { var s = etatSjc(); s.brut = null; rePanneau('[data-a="sjc-brut"][data-d="1"]'); };
 
@@ -455,7 +502,7 @@
     var n = pc ? pc.pars.length : c.trous.length, ok = 0, est = 0, app = 0;
     for (var i = 0; i < n; i++) { var tr = trouCarte(c, i); if (tr) { ok++; if (tr.est) est++; if (tr.app) app++; } }
     return { n: n, ok: ok, est: est, libres: c.libres.length, texte: (c.src === "releve" ? "Relevé sur place" : c.src === "fichier" ? "Fichier importé" : "OpenStreetMap") + " : " + ok + " green" + (ok > 1 ? "s" : "") + " sur " + n + (c.maj ? ", le " + dateCourte(c.maj).replace(/\.$/, "") : "") + "." +
-      (est ? " " + (est === ok ? "Tous estimés" : est + " estimé" + (est > 1 ? "s" : "")) + " d'après les drapeaux : le milieu correspond au drapeau, l'entrée et le fond sont approchés." : "") +
+      (est ? " " + (est === ok ? "Tous estimés" : est + " estimé" + (est > 1 ? "s" : "")) + " à partir du drapeau ou du tracé. Les bords sont approximatifs." : "") +
       (app ? " " + pluriel(app, "green") + " appris au fil de tes parties." : "") +
       (est ? " Chaque partie jouée avec le GPS les affine : après " + CARTE_APPRIS.jours + " parties, un green estimé devient un green appris." : "") };
   }
@@ -483,7 +530,7 @@
   function carteRechercheHTML(pc) {
     var R = ui.carteRech || {}, h = "";
     if (dansCadre()) {
-      return '<p>' + t("Ici, dans claude.ai, la page n'a pas le droit de télécharger la carte. Elle se télécharge depuis la version installée de l'appli. Tu peux aussi importer un fichier exporté d'OpenStreetMap.") + '</p>';
+      return '<p>' + t("Dans cet aperçu, la page n'a pas le droit de télécharger la carte. Elle se télécharge depuis la version installée de l'appli. Tu peux aussi importer un fichier exporté d'OpenStreetMap.") + '</p>';
     }
     h += '<form class="carte-form" data-f="carte-chercher" novalidate><label for="carte-q">Nom du golf</label><div class="serie-saisie"><input id="carte-q" type="text" maxlength="40" autocomplete="off" enterkeyhint="search" value="' + at(R.q != null ? R.q : pc ? pc.nom : "") + '">' +
       '<button class="btn principal" type="submit">Chercher</button></div></form>' +
@@ -495,6 +542,7 @@
     else if (R.etat) h += '<p class="erreur" role="alert">' + t(R.etat === "court" ? "Donne au moins trois lettres du nom du golf, par exemple « Jonchère »."
       : R.etat === "vide" ? "Aucun golf trouvé sous ce nom. Essaie un seul mot du nom, ou la recherche autour de toi une fois sur place."
       : R.etat === "sansgreen" ? "Ce golf est sur OpenStreetMap, mais ni ses greens ni ses trous n'y sont dessinés. Tu peux relever les greens toi-même sur place, deux touchers par green."
+      : R.etat === "incompatible" ? "La position des greens ne correspond pas à ta carte. Vérifie le parcours et sa numérotation. Ta carte est conservée."
       : R.etat === "plein" ? "Tu as déjà 20 parcours. Supprimes-en un pour ajouter celui-ci."
       : R.etat === "place" ? "Le téléphone n'a plus de place pour enregistrer la carte."
       : R.etat === "fichier" ? "Ce fichier n'est pas un export OpenStreetMap lisible (JSON ou GeoJSON)."
@@ -508,15 +556,25 @@
       '<section class="feuille" role="dialog" aria-modal="true" aria-labelledby="f-titre" id="feuille">' +
       '<header><p class="surtitre">Carte GPS</p><h2 id="f-titre">' + t(pc ? pc.nom : "Ajouter mon golf") + '</h2><button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>';
     if (c) {
-      var rs = resumeCarte(c, pc);
-      h += '<p class="carte-resume">' + t(rs.texte) + '</p>' + (R.etat === "ok" ? '<p class="carte-ok" role="status">' + t("Carte enregistrée : les distances s'affichent sur le pavé pendant la partie.") + '</p>' : '') + carteApercuHTML(c) + photosHorsLigneHTML(pc, c);
+      var rs = resumeCarte(c, pc), manquants = [], estimes = [], obstacles = 0;
+      pc.pars.forEach(function (_, i) {
+        var tr = trouCarte(c, i);
+        if (!tr) { manquants.push(i+1); return; }
+        if (tr.est) estimes.push(i+1);
+        if (tr.b.length || tr.e.length) obstacles++;
+      });
+      h += '<p class="carte-resume">' + t(rs.texte) + '</p>' + (R.etat === "ok" ? '<p class="carte-ok" role="status">' + t("Carte enregistrée : les distances s'affichent sur le pavé pendant la partie.") + '</p>' : '') + carteApercuHTML(c);
+      h += '<div class="cg-couverture"><b>Couverture du parcours</b>' +
+        (manquants.length ? '<p>Green absent · ' + manquants.join(", ") + '</p>' : '') +
+        (estimes.length ? '<p>Green estimé · ' + estimes.join(", ") + '</p>' : '') +
+        '<p>Trous avec eau ou bunker cartographié · ' + obstacles + ' sur ' + rs.n + '.</p><small>La carte peut omettre des obstacles.</small></div>' + photosHorsLigneHTML(pc, c);
       if (rs.libres) {
         h += '<p class="aide">' + t(rs.ok < rs.n ? "Des greens n'ont pas de numéro. Touche un green marqué « ? », puis choisis son trou." : pluriel(rs.libres, "green") + " sans numéro (putting green, autre parcours) : rien à faire.") + '</p>';
         if (ui.carteNum != null && c.libres[ui.carteNum]) h += '<div class="carte-numeros" role="group" aria-label="Numéro du trou de ce green">' + pc.pars.map(function (v, i) {
           return '<button type="button" data-a="carte-num-ok" data-v="' + (i + 1) + '"' + (trouCarte(c, i) ? ' class="pris"' : '') + '>' + (i + 1) + '</button>';
         }).join("") + '</div>';
       }
-      if (rs.est && gpsPossible()) h += '<p class="aide">' + t("Pour des distances exactes, relève un green estimé pendant la partie : carte du trou, puis « Je suis à l'entrée » et « Je suis au fond ».") + '</p>';
+      if (rs.est && gpsPossible()) h += '<p class="aide">' + t("Pour affiner les distances, relève un green estimé pendant la partie : carte du trou, puis « Je suis à l'entrée » et « Je suis au fond ».") + '</p>';
     } else if (pc) h += '<p>' + t("Ce parcours n'a pas encore de carte. Avec elle, le pavé affiche la distance à l'entrée, au milieu et au fond du green.") + '</p>';
     else h += '<p>' + t("Cherche ton golf : l'appli crée le parcours et télécharge ses greens. La carte reste ensuite dans le téléphone, même sans réseau.") + '</p>';
     h += '<h3 class="titre-bloc">' + t(c ? "Mettre à jour depuis OpenStreetMap" : "Trouver le golf sur OpenStreetMap") + '</h3>' + carteRechercheHTML(pc) +
@@ -566,17 +624,22 @@
   ACTIONS["carte-nouveau"] = function (el) { ouvrirCarteFeuille("nouveau", el); };
   /* Recherche : Nominatim d'abord (rapide), Overpass en secours. s = { urls, pres, req }. */
   function chercherGolfs(s, q) {
-    ui.carteRech = { etat: "cherche", q: q }; majFeuilleCarte();
-    var essai = function (i) {
+    var req = ui.carteRech = { etat: "cherche", q: q }; majFeuilleCarte();
+    function essai(i) {
+      if (ui.carteRech !== req) return Promise.resolve([]);
       return chargerJSON(s.urls[i], 12000).then(function (d) {
         var l = lireNominatim(d, s.pres);
-        /* Nominatim demande au plus une requête par seconde. */
         return l.length || i + 1 >= s.urls.length ? l : attendre(1100).then(function () { return essai(i + 1); });
       });
-    };
-    essai(0).then(null, function () { return overpass(s.req).then(function (d) { return lireGolfs(d); }); })
-      .then(function (l) { ui.carteRech = l.length ? { etat: "liste", l: l, q: q } : { etat: "vide", q: q }; }, function () { ui.carteRech = { etat: "erreur", q: q }; })
-      .then(function () { if (ui.carteRech.q === q) majFeuilleCarte(ui.carteRech.etat === "liste" ? '[data-a="carte-choisir"]' : "#carte-q"); });
+    }
+    function secours() {
+      if (ui.carteRech === req) return overpass(s.req).then(function (d) { return lireGolfs(d); });
+    }
+    essai(0).then(function (l) { return l.length ? l : secours(); }, secours).then(function (l) {
+      if (ui.carteRech !== req) return;
+      ui.carteRech = l.length ? { etat: "liste", l: l, q: q } : { etat: "vide", q: q };
+      majFeuilleCarte(l.length ? '[data-a="carte-choisir"]' : "#carte-q");
+    }, function () { if (ui.carteRech === req) { ui.carteRech = { etat: "erreur", q: q }; majFeuilleCarte("#carte-q"); } });
   }
   FORMULAIRES["carte-chercher"] = function () {
     var inp = document.getElementById("carte-q"), q = texteCourt(inp ? inp.value : "", 40), u = urlRechercheGolf(q);
@@ -586,23 +649,33 @@
   };
   ACTIONS["carte-autour"] = function () {
     var inp = document.getElementById("carte-q"), q = inp ? inp.value : "";
-    ui.carteRech = { etat: "cherche", q: q }; majFeuilleCarte();
+    var req = ui.carteRech = { etat: "cherche", q: q }; majFeuilleCarte();
     prendrePosition(function (ll) {
+      if (ui.carteRech !== req) return;
       if (!ll) { ui.carteRech = { etat: "position", q: q }; majFeuilleCarte("#carte-q"); return; }
       chercherGolfs({ urls: [urlGolfsAutour(ll[0], ll[1])], pres: ll, req: requeteAutour(ll[0], ll[1]) }, q);
     });
   };
   ACTIONS["carte-choisir"] = function (el) {
     var R = ui.carteRech, g = R && R.l ? R.l[parseInt(el.getAttribute("data-v"), 10)] : null; if (!g) return;
-    ui.carteRech = { etat: "charge", nom: g.nom, q: R.q }; majFeuilleCarte();
-    /* L'API d'OpenStreetMap d'abord, Overpass en secours. */
-    var lire = function (data) { var r = construireCarte(data, "osm", auj()); if (!r && !(data && data.elements && data.elements.length)) throw new Error("vide"); return r; };
-    chargerJSON(urlCarteOSM(g.bornes), 20000).then(lire).then(null, function () { return overpass(requeteGolf(g.bornes)).then(lire); })
-      .then(function (r) { installerCarte(r, g.nom); }, function () { ui.carteRech = { etat: "erreur", q: R.q }; majFeuilleCarte("#carte-q"); });
+    var req = ui.carteRech = { etat: "charge", nom: g.nom, q: R.q }; majFeuilleCarte();
+    function lire(data) { return construireCarte(data, "osm", auj()); }
+    function secours() {
+      if (ui.carteRech === req) return overpass(requeteGolf(g.bornes)).then(lire);
+    }
+    chargerJSON(urlCarteOSM(g.bornes), 20000).then(lire).then(function (r) {
+      if (!r) return secours();
+      if (r.bilan.numerotes >= 9 || ui.carteRech !== req) return r;
+      return secours().then(function (autre) {
+        return autre && autre.bilan.numerotes > r.bilan.numerotes ? autre : r;
+      }, function () { return r; });
+    }, secours).then(function (r) {
+      if (ui.carteRech === req) installerCarte(r, g.nom);
+    }, function () { if (ui.carteRech === req) { ui.carteRech = { etat: "erreur", q: R.q }; majFeuilleCarte("#carte-q"); } });
   };
   function creerParcoursCarte(r, nom) {
     if (etat.parcours.length >= 20) return null;
-    var num = 1, pars = [], n = r.bilan.numerotes > 9 || r.bilan.traces > 9 || r.bilan.greens > 13 ? 18 : 9;
+    var num = 1, pars = [], n = r.carte.trous.length > 9 || r.bilan.numerotes > 9 || r.bilan.traces > 9 || r.bilan.greens > 13 ? 18 : 9;
     etat.parcours.forEach(function (x) { num = Math.max(num, parseInt(x.id.slice(1), 10) + 1); });
     for (var i = 0; i < n; i++) pars.push(0);
     var pc = { id: "p" + num, nom: texteCourt(nom || r.bilan.nom, 40) || "Mon golf", pars: pars, sss: null, slope: null };
@@ -614,25 +687,32 @@
     if (!r) { ui.carteRech = { etat: "sansgreen", q: q }; majFeuilleCarte("#carte-q"); return; }
     var pc = f.carte === "nouveau" ? creerParcoursCarte(r, nom) : parcoursDe(f.carte);
     if (!pc) { ui.carteRech = { etat: "plein", q: q }; majFeuilleCarte("#carte-q"); return; }
-    /* Les greens déjà relevés sur place restent, là où la nouvelle carte n'en a pas. */
     var anc = carteDe(pc.id);
-    if (anc) anc.trous.forEach(function (tr, i) { if (tr && tr.rel && !trouCarte(r.carte, i)) { while (r.carte.trous.length <= i) r.carte.trous.push(null); r.carte.trous[i] = tr; } });
+    if (anc && !fusionCarte(anc, r.carte)) {
+      ui.carteRech = { etat: "incompatible", q: q }; majFeuilleCarte("#carte-q"); return;
+    }
+    if (!poserCarte(pc.id, r.carte)) {
+      if (anc) cartesStock()[pc.id] = anc; else delete cartesStock()[pc.id];
+      if (f.carte === "nouveau") etat.parcours.pop();
+      ui.carteRech = { etat: "place", q: q }; majFeuilleCarte("#carte-q"); return;
+    }
     r.bilan.pars.forEach(function (par, i) { if (par >= 3 && par <= 5 && i < pc.pars.length && !pc.pars[i]) pc.pars[i] = par; });
     /* Handicap des trous : repris d'OpenStreetMap s'il y est complet et que le parcours n'en a pas. */
     var hcO = r.bilan.hcp.slice(0, pc.pars.length);
     if (!(pc.hcp && pc.hcp.some(function (v) { return v > 0; })) && hcO.length === pc.pars.length && lireHcp(hcO.join(" "), pc.pars.length)) pc.hcp = hcO;
-    var ok = poserCarte(pc.id, r.carte);
     sauver();
-    ui.feuille = { carte: pc.id }; ui.carteNum = null; ui.carteRech = { etat: ok ? "ok" : "place", q: q };
+    ui.feuille = { carte: pc.id }; ui.carteNum = null; ui.carteRech = { etat: "ok", q: q };
     rendre(); rendreFeuille(); rendrePartie();
     var b = document.getElementById("f-fermer"); if (b) b.focus({ preventScroll: true });
   }
   CHANGEMENTS["carte-fichier"] = function (el) {
     var fic = el.files && el.files[0]; if (!fic) return;
-    var ko = function () { ui.carteRech = { etat: "fichier" }; majFeuilleCarte(".carte-fichier"); };
+    var req = ui.carteRech = { etat: "charge", nom: fic.name };
+    var ko = function () { if (ui.carteRech !== req) return; ui.carteRech = { etat: "fichier" }; majFeuilleCarte(".carte-fichier"); };
     if (fic.size > 12e6 || typeof FileReader !== "function") { ko(); return; }
     var lect = new FileReader();
     lect.onload = function () {
+      if (ui.carteRech !== req) return;
       var data = null; try { data = JSON.parse(String(lect.result)); } catch (e) { /* pas du JSON */ }
       if (!data || typeof data !== "object") { ko(); return; }
       installerCarte(construireCarte(data, "fichier", auj()), fic.name.replace(/\.[a-z]+$/i, "").replace(/[_-]+/g, " "));
@@ -652,8 +732,9 @@
   };
   ACTIONS["carte-vide"] = function (el) {
     var pc = parcoursDe(el.getAttribute("data-id")); if (!pc || carteDe(pc.id)) return;
-    ui.carteRech = { etat: "cherche" }; majFeuilleCarte();
+    var req = ui.carteRech = { etat: "cherche" }; majFeuilleCarte();
     prendrePosition(function (ll) {
+      if (ui.carteRech !== req) return;
       if (!ll) { ui.carteRech = { etat: "position" }; majFeuilleCarte(); return; }
       poserCarte(pc.id, carteVide(ll[0], ll[1], auj()));
       ui.carteRech = null; majFeuilleCarte("#f-fermer"); rendrePartie();

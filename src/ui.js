@@ -1024,6 +1024,7 @@
     var b = document.getElementById("f-fermer"); if (b) b.focus();
   }
   function fermerFeuille() {
+    if (ui.feuille && ui.feuille.carte) ui.carteRech = null;
     if (ui.feuilleRetour) {
       var r = ui.feuilleRetour; ui.feuilleRetour = null;
       ui.feuille = r.feuille; ui.retourFocus = r.focus; ui.feuilleVue = false; rendreFeuille();

@@ -271,5 +271,60 @@ const T = D.trous().map(t => Object.assign({}, t, { dep: P(t.dep), green: P(t.gr
   }
 }
 
+/* Acquisition GPS et intégrité des cartes lors des mises à jour. */
+{
+  const now=35000, fix=(x,age,pr=5)=>({ll:C.deprojeter(D.O,x,0),t:now-age,pr});
+  const l=[fix(-2,2400),fix(1,1200),fix(0,0)];
+  const stable=C.positionStableGPS(l,now);
+  ok(stable && stable.n===3 && stable.pr===5,'3 lectures distinctes, précision conservée');
+  proche(C.projeter(D.O,...stable.ll)[0],-1/3,0.12,'position lissée');
+  ok(!C.positionStableGPS(l.slice(1),now),'deux mesures ne suffisent pas');
+  ok(!C.positionStableGPS([l[2],l[2],l[2]],now),'doublons de géolocalisation');
+  ok(!C.positionStableGPS(l,now+5100),'expiration des positions');
+  ok(!C.positionStableGPS(l.concat(fix(1,0,20)),now),'précision dégradée');
+  ok(!C.positionStableGPS(l.concat(fix(60,0)),now),'saut de position');
+  ok(C.sautGPS(l[1],fix(100,0)) && !C.sautGPS(l[1],fix(5,0)),'saut ou déplacement ordinaire');
+  ok(!C.sautGPS(fix(0,13000),fix(250,0)),'reprise après interruption');
+  const anc=C.carteVide(...D.O), nouv=C.carteVide(...C.deprojeter(D.O,170,-90));
+  C.poserReleve(anc,1,[-5,10],[3,40]); C.poserReleve(anc,2,[10,20],[10,40]);
+  anc.trous[0].ap=[100,200,1000,130,220,1002];
+  C.poserReleve(nouv,1,[-174,101],[-166,130]); delete nouv.trous[0].rel;
+  nouv.trous[0].b=[[3,1,6,6,4,9]];
+  const avant=JSON.stringify(anc);
+  ok(C.fusionCarte(anc,nouv) && JSON.stringify(anc)===avant,'fusion sans modifier la source');
+  ok(nouv.trous[0].b.length===1 && nouv.trous[1].rel,'obstacles et trou manquant conservés');
+  const ll=C.deprojeter(nouv.o,...C.dePlat(nouv.trous[0].rel)[0]);
+  proche(C.dist2(C.projeter(anc.o,...ll),[-5,10]),0,0.15,'relevé reprojeté entre deux origines');
+  ok(nouv.trous[0].ap[2]===1000 && nouv.trous[0].ap[5]===1002,'jours des mesures conservés');
+  const autre=C.carteVide(...D.O); C.poserReleve(autre,1,[200,300],[200,320]);
+  ok(!C.fusionCarte(anc,autre),'refus de fusion de trous incompatibles');
+  ok(C.procheTrace([[0,0],[0,300]],[[-140,120],[140,120],[140,130],[-140,130]],60),'eau transversale sans sommet proche');
+  ok(!C.procheTrace([[0,0],[0,300]],[[120,120],[140,120],[140,130],[120,130]],60),'polygone distant exclu');
+  const pin={type:'node',id:10,lat:46,lon:2,tags:{golf:'pin',ref:'03'}};
+  const r=C.construireCarte({elements:[pin]});
+  ok(r.carte.trous[2].est && r.bilan.traces===0,'drapeau numéroté sans tracé');
+  ok(!C.construireCarte({elements:[pin,{...pin,id:11}]}).bilan.numerotes,'numéro ambigu laissé libre');
+  ok(!C.construireCarte({elements:[{...pin,tags:{golf:'pin',ref:'1b'}}]}).bilan.numerotes,'numéro alphanumérique ignoré');
+}
+{
+  const c={d:150,l:0,distanceType:'carry'};
+  ok(C.volUtilisable(c),'direction dans l’axe acceptée');
+  for(const exclu of [{l:null},{l:NaN},{d:0},{d:20,l:30},{source:'gps'},{dm:1},{distanceType:'total'},{distanceType:'inconnu'}]){
+    ok(!C.volUtilisable({...c,...exclu}),'coup hors échantillon '+JSON.stringify(exclu));
+  }
+  const rectangle=(a,b,y,z)=>C.aPlat([[a,y],[b,y],[b,z],[a,z]]);
+  const tr={g:rectangle(-12,12,270,300),b:[rectangle(8,24,140,165)],e:[rectangle(10,25,140,165)],f:[rectangle(-24,7,130,170)]};
+  const l=Array.from({length:10},(_,i)=>({...c,l:i<4?12:i<6?9:0}));
+  const bilan=(t,pts)=>C.bilanVisee([0,0],[0,150],t,pts);
+  ok(!bilan(tr,l.slice(1)),'pas de projection avant dix coups');
+  const b=bilan(tr,l);
+  ok(b.eau===4 && b.sable===2 && b.danger===6 && b.piste===4,'pas de double compte des obstacles superposés');
+  ok(b.conseil.ecart<0 && b.conseil.danger===0 && b.conseil.jouable===10,'décalage vers le fairway à gauche');
+  ok(!bilan({...tr,f:[]},l).conseil,'pas de suggestion vers une zone non cartographiée');
+  const vide=bilan({g:tr.g},l);
+  ok(!vide.eauConnue && !vide.sableConnu && !vide.conseil,'obstacles absents de la carte');
+  ok(C.bilanVisee([0,0],[150,0],{...tr,e:[rectangle(140,165,-15,-10)]},l).eau===4,'axe de jeu vers l’est');
+}
+
 console.log(n + ' vérifications · ' + ko + ' échec' + (ko > 1 ? 's' : ''));
 process.exit(ko ? 1 : 0);

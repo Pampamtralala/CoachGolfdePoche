@@ -2250,7 +2250,7 @@ main.entree { animation: entreeVue .22s ease-out; }
 .cg-titre .cg-btn .ico { width: 30px; height: 30px; }
 .cg-titre h3 { font: 800 1.34rem/1.1 var(--f-titre); margin: 0; color: white; white-space: nowrap; letter-spacing: -.025em; }
 .cg-titre h3 span { font-size: 1rem; font-weight: 550; margin-left: 6px; }
-#cg-signal { margin-left: auto; line-height: 1.15; font-weight: 650; font-size: .88rem; max-width: 48%; text-align: right; }
+#cg-signal { background: transparent; padding: 3px 0; border: 0; color: white; font-family: inherit; min-height: 44px; margin-left: auto; line-height: 1.15; font-weight: 650; font-size: .88rem; max-width: 48%; text-align: right; }
 #cg-signal span:before { content: ""; display: inline-block; vertical-align: 1px; margin-right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--citron); }
 #cg-signal .faible:before { background: #ffc256; }
 .cg-haut .emf-grand { padding: 2px 6px 0; background: transparent; grid-template-columns: 1fr 1.4fr 1fr; align-items: start; }
@@ -2331,3 +2331,19 @@ main.entree { animation: entreeVue .22s ease-out; }
   #cg-bas { padding-block: 0 calc(7px + env(safe-area-inset-bottom,0px)); }
   .cg-ligne { padding-bottom: 0; }
 }
+
+/* Couverture et comparaison des coups sur la carte */
+.cg-couverture { padding: 14px; margin-block: 12px; background: var(--surface, #edf3ef); border-radius: 15px; }
+.cg-couverture p { margin: 4px 0; }
+.cg-gps .cg-comparer { width: 100%; margin: 0 0 8px; min-height: 41px; font-size: .94rem; }
+.cg-gps .cg-comparer .ico { width: 16px; height: 16px; }
+.cg-option { border: 1px solid #d5e0da; border-radius: 18px; padding: 0 13px 10px; color: #14392e; }
+.cg-option.actif { background: #f2f8f3; border-color: #589378; }
+.cg-option .cg-btn:first-child { padding: 8px 0; background: transparent; justify-content: space-between; text-align: left; }
+.cg-option small { font-size: .84rem; color: #416155; }
+.cg-option p { margin: 0; font-size: .9rem; }
+.cg-option .cg-repartition { font-size: .81rem; color: #415e54; }
+.cg-option .cg-go { margin-top: 9px; font-size: .92rem; }
+.cg-barre { border-radius: 6px; height: 6px; background: #dce5e1; display: flex; margin: 8px 0; overflow: hidden; }
+.cg-barre i { background: #2382bc; }
+.cg-barre i + i { background: #c78932; }
