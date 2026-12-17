@@ -30,6 +30,13 @@
   };
   function icone(nom) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONES[nom] + '</svg>'; }
 
+  function logoGolfHTML() {
+    return '<svg class="logo-golf" viewBox="0 0 36 36" aria-hidden="true" focusable="false">' +
+      '<circle cx="18" cy="18" r="18" fill="#104b36"/><path d="M4 23Q16 17 32 23Q18 40 4 23" fill="#a9db81"/>' +
+      '<ellipse cx="16" cy="24" rx="4" ry="1.2" fill="#104b36"/><path d="M16 24V7" stroke="white" stroke-width="1.8"/>' +
+      '<path d="M16 7L28 11L16 15Z" fill="white"/><circle cx="24" cy="23" r="1.6" fill="white"/></svg>';
+  }
+
   /* ---------- Mise en page large ---------- */
   var requeteLarge = null;
   try { requeteLarge = window.matchMedia("(min-width: 900px)"); } catch (e) { requeteLarge = null; }
@@ -212,7 +219,7 @@
   var FENETRE_ACCUEIL = 10;
   /* 1 · Index : déclaré (officiel) en grand ; estimé seulement s'il n'y a pas d'index déclaré ; objectif ; courbe. */
   function performanceHTML() {
-    var p = etat.profil, idx = indexDeclare(p), obj = indexVise(), ev = evolutionIndex(), courbe = courbeIndexHTML(null, 160, 44);
+    var p = etat.profil, idx = indexDeclare(p), obj = indexVise(), ev = evolutionIndex(), courbe = courbeIndexHTML(null, 280, 50);
     var est = idx == null && etat.parties.length ? indexEstime(partiesAnalyse(), function (pt) { return parcoursDe(pt.pc); }, idx) : null;
     var principal = idx != null ? { lib: "Index déclaré", v: indexLib(idx), ctx: ev ? (ev.ecart < 0 ? "▼ " + indexLib(-ev.ecart) : ev.ecart > 0 ? "▲ " + indexLib(ev.ecart) : "stable") + " depuis le " + dateCourte(ev.depuis) : "" }
       : est && est.v != null ? { lib: "Index estimé", v: indexLib(est.v), ctx: "barème WHS, " + pluriel(est.n, "partie") + " · pas ton index officiel" }
@@ -220,9 +227,9 @@
     var h = '<section class="bloc mj-perf" id="mj-perf"><div class="mj-perf-grille">' +
       '<div class="mj-index"><p class="surtitre">' + t(principal.lib) + '</p><p class="mj-val main">' + t(principal.v) + '</p>' + (principal.ctx ? '<p class="aide">' + t(principal.ctx) + '</p>' : '') +
       (idx == null ? '<button class="lien" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index">Renseigner mon index</button>' : '') + '</div>' +
-      '<button class="mj-index mj-obj" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index"><p class="surtitre">Objectif</p><p class="mj-val main">' + t(idx == null && p.indexVise == null ? "–" : obj === 0 ? "Scratch" : String(obj).replace(".", ",")) + '</p>' +
+      '<button class="mj-index mj-obj" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index"><p class="surtitre">Objectif ' + icone("chevron") + '</p><p class="mj-val main">' + t(idx == null && p.indexVise == null ? "–" : obj === 0 ? "Scratch" : String(obj).replace(".", ",")) + '</p>' +
       (idx != null && idx > obj ? '<p class="aide">' + t("Encore " + indexLib(Math.round((idx - obj) * 10) / 10) + " à gagner") + '</p>' : '') + '</button></div>' +
-      (courbe ? '<div class="mj-courbe">' + courbe + '<p class="aide">' + t("Historique d'index déclaré") + '</p></div>' : '') + '</section>';
+      (courbe ? '<div class="mj-courbe">' + courbe + '<p class="aide">' + t("Historique de l’index déclaré") + '</p></div>' : '') + '</section>';
     return h;
   }
   /* 2 · Quatre indicateurs sur les 10 dernières parties, comparés aux 10 précédentes ; chacun ouvre son analyse. */
@@ -291,11 +298,11 @@
   }
   VUES.accueil = function () {
     var p = etat.profil, pt = etat.partie;
-    var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + t(pt ? " Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : " Nouvelle partie") + '</button>';
+    var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + '<span>' + t(pt ? "Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : "Nouvelle partie") + '</span>' + icone("chevron") + '</button>';
     /* V5 : la partie est accessible dès le haut de page, y compris au premier lancement. */
     /* Correctifs V5 : pas de raccourcis qui doublent la barre du bas, pas de phrase d'accroche (le bouton dit déjà
        « Nouvelle partie » ou « Reprendre ma partie au trou … ») ; les premiers pas, tant qu'il y en a, viennent juste après. */
-    var h = '<section class="bloc premier mon-jeu"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1>' + action + '</section>';
+    var h = '<section class="bloc premier mon-jeu"><div class="mj-photo"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1></div>' + action + '</section>';
     var vide = !etat.parties.length;
     h += premiersPasHTML(true) + (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
       (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML());

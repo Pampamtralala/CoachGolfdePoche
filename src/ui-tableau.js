@@ -19,7 +19,9 @@
     var X = function (i) { return (4 + i * (l - 8) / (pts.length - 1)).toFixed(1); }, Y = function (v) { return (4 + (mx - v) / et * (ht - 8)).toFixed(1); };
     var d = pts.map(function (p, i) { return (i ? "L" : "M") + X(i) + " " + Y(p.v); }).join("");
     return '<svg class="courbe-index" viewBox="0 0 ' + l + ' ' + ht + '" role="img" aria-label="' + at("Index : " + pts.map(function (p) { return indexLib(p.v) + " le " + dateCourte(p.d); }).join(", ")) + '">' +
-      '<path d="' + d + '"/><circle cx="' + X(pts.length - 1) + '" cy="' + Y(vs[vs.length - 1]) + '" r="4"/></svg>';
+      '<path d="' + d + '"/>' + pts.map(function (p, i) {
+        return '<circle cx="' + X(i) + '" cy="' + Y(p.v) + '" r="' + (i === pts.length - 1 ? 4 : 2.8) + '"/>';
+      }).join("") + '</svg>';
   }
   function evolutionIndex() {
     var h = etat.indexHist || [];

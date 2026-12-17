@@ -406,9 +406,9 @@
     var b = ui.carnetNeuf || (ui.carnetNeuf = { prenom: "", lateralite: "D", indexTexte: "", sansIndex: false });
     app.innerHTML =
       '<section class="accueil carnet-neuf">' +
-        '<p class="surtitre">Coach de golf de poche</p>' +
-        '<h1>Ton carnet de golf, <span class="plume">dans la poche</span></h1>' +
-        '<p class="chapo">Note tes parties trou par trou et retrouve tes statistiques, tes clubs et tes parcours. Le programme d’entraînement est en option.</p>' +
+        '<div class="carnet-photo"><p class="surtitre">Coach de golf de poche</p>' +
+        '<h1>Ton carnet de golf</h1></div>' +
+        '<p class="chapo">Suis tes scores et tes distances par club. L’entraînement est en option.</p>' +
         '<form class="carnet-form" data-f="carnet-creer" novalidate>' +
           '<div class="champ"><label for="ac-prenom">Ton prénom <small>(facultatif)</small></label><input id="ac-prenom" type="text" autocomplete="given-name" maxlength="30" value="' + at(b.prenom) + '" data-i="ac-prenom"></div>' +
           '<fieldset class="champ"><legend>Tu joues</legend><div class="choix-ligne">' +
@@ -631,7 +631,7 @@
     app.className = "vue-" + ui.onglet + (estLarge() ? " large" : "");
     /* Partie en cours : le trou en cours reste en haut de chaque page. */
     app.innerHTML =
-      '<header class="tete"><button class="marque-app" type="button" data-a="onglet" data-v="accueil" aria-label="Coach de poche : écran d’accueil">Coach de poche</button>' +
+      '<header class="tete"><button class="marque-app" type="button" data-a="onglet" data-v="accueil" aria-label="Coach de poche : écran d’accueil">' + logoGolfHTML() + '<span>Coach de poche</span></button>' +
       '<span class="statut-tete ' + (distant.etat === "actif" ? "synchro" : "local") + '" id="statut-tete" role="img" aria-label="' + at(texteStatut()) + '" title="' + at(texteStatut()) + '">' + icone("coche") + '<span>' + (distant.etat === "actif" ? "Synchronisé" : "Enregistré") + '</span></span>' +
       '<button class="tete-btn" type="button" data-a="recherche" aria-label="Rechercher une fonction">' + icone("loupe") + '</button>' +
       '<button class="ident" type="button" data-a="onglet" data-v="profil"' + (PAGES_PROFIL.indexOf(ui.onglet) >= 0 ? ' aria-current="page"' : '') + ' aria-label="' + at("Profil : " + ident) + '"><span>' + t(ident) + '</span>' + icone("profil") + '</button></header>' +

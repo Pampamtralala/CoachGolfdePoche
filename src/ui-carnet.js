@@ -248,7 +248,8 @@
   /* V4-08 : Jouer = la collecte. Une action principale (nouvelle partie, ou reprise), puis : saisir une ancienne partie,
      mes parcours et GPS, conditions de jeu, niveau de saisie au lancement. L'historique est dans Activité. */
   function ligneJouerHTML(a, titre, sous, extra) {
-    return '<li><button class="ligne" type="button" data-a="' + a + '"' + (extra || '') + '><span class="quoi"><b>' + t(titre) + '</b><small>' + t(sous) + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
+    var symbole = a === "dp-ancienne" ? "carnet" : a === "cond-ouvrir" ? "vent" : "carte";
+    return '<li><button class="ligne" type="button" data-a="' + a + '"' + (extra || '') + '>' + icone(symbole) + '<span class="quoi"><b>' + t(titre) + '</b><small>' + t(sous) + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
   }
   VUES.parcours = function () {
     var pt = etat.partie, c = conditionsDuJour();

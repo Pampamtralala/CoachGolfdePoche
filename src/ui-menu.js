@@ -40,7 +40,7 @@
     if (!visible) { b.hidden = true; b.innerHTML = ""; return; }
     b.hidden = false;
     var r = rubriqueDe(ui.onglet);
-    b.innerHTML = '<span class="barre-marque" aria-hidden="true">Coach de poche</span><ul>' + RUBRIQUES.map(function (x) {
+    b.innerHTML = '<span class="barre-marque" aria-hidden="true">' + logoGolfHTML() + 'Coach de poche</span><ul>' + RUBRIQUES.map(function (x) {
       return '<li><button class="barre-item' + (x.principal ? ' principal' : '') + '" type="button" data-a="onglet" data-v="' + x.id + '"' + (r === x.id ? ' aria-current="page"' : '') + '>' +
         icone(x.ico) + '<span>' + t(x.nom) + '</span></button></li>';
     }).join("") + '</ul>';
