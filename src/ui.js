@@ -638,6 +638,11 @@
       bandeauPartieHTML() +
       '<main id="vue" class="' + (ui.anime ? 'anime' : '') + (ui.entree ? ' entree' : '') + '">' + VUES[ui.onglet]() + '</main>' +
       '';
+    /* Garder le filtre actif visible après la reconstruction de la navigation. */
+    if (ui.onglet === "bilan") app.querySelectorAll('.rubriques [aria-current]').forEach(function (b) {
+      var rail = b.parentElement;
+      if (rail.scrollWidth > rail.clientWidth) rail.scrollLeft = b.offsetLeft - rail.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2;
+    });
     ui.anime = false; ui.entree = false;
   }
   function vueActive() { return ui.onglet; }

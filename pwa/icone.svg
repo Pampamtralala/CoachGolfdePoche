@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect id="fond" width="512" height="512" fill="#1F4A35"/>
-  <circle cx="256" cy="256" r="178" fill="#2F6B4A"/>
-  <path d="M112 338c52-44 236-44 288 0 0 0-40 44-144 44s-144-44-144-44z" fill="#8FAE98"/>
-  <ellipse cx="256" cy="336" rx="26" ry="8" fill="#12301F"/>
-  <rect x="251" y="150" width="10" height="186" rx="5" fill="#F5F3EC"/>
-  <path d="M261 154l92 34-92 38z" fill="#D9A93B"/>
-  <circle cx="318" cy="338" r="15" fill="#FFFEFA"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect id="fond" width="512" height="512" fill="#062B24"/>
+  <path fill="#CCFA66" d="M373 154A156 156 0 1 0 412 261H288V249L355 226L282 198Q278 197 278 201V313Q226 307 178 329A108 108 0 1 1 340 187Z M288 293H356Q349 313 335 329Q311 319 288 315Z" fill-rule="evenodd"/>
+  <circle cx="236" cy="299" r="10" fill="#FFFFFF"/>
 </svg>

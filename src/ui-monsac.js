@@ -40,7 +40,7 @@
       var piste = (x.fo && x.fo.bas !== x.fo.haut ? '<span class="eta-plage" style="left:' + X(x.fo.bas) + ';width:' + (100 * (x.fo.haut - x.fo.bas) / max).toFixed(1) + '%"></span>' : '') +
         (x.v != null ? '<span class="eta-distance" style="width:' + X(x.v) + '"></span><span class="eta-point k-' + x.k + '" style="left:' + X(x.v) + '"></span>' : '');
       return '<li class="eta-' + x.k + (x.alerte ? ' alerte' : '') + '"><button class="eta-ligne" type="button" data-a="sac-fiche-club" data-id="' + x.id + '" aria-label="' + at(x.dit) + '">' +
-        '<span class="eta-nom">' + t(nomEtagement(CLUB[x.id])) + (x.note ? '<small>' + t(x.note) + '</small>' : '') + '</span>' +
+        '<span class="eta-nom"><b>' + t(nomEtagement(CLUB[x.id])) + '</b>' + (x.note ? '<small>' + t(x.note) + '</small>' : '') + '</span>' +
         '<span class="eta-piste" aria-hidden="true">' + piste + '</span><span class="eta-val">' + t(x.lib) + '</span></button></li>';
     }).join("");
     var liste = L.map(function (x) {

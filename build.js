@@ -5,7 +5,10 @@ const moteur = ['data-base.js', 'data-symptomes.js', 'data-exercices-1.js', 'dat
 const ui = p('ui.js').replace(/[ \t]*\/\*INCLURE:([a-z0-9-]+\.js)\*\/\n/g, (m, f) => p(f) + '\n');
 if (/INCLURE:/.test(ui)) throw new Error('inclusion non résolue');
 const version = new Date().toISOString();
-const js = (moteur.map(f => strip(p(f))).join('\n') + '\n' + ui).replace('/*VERSION*/', version);
+const logo = fs.readFileSync(__dirname + '/pwa/icone.svg', 'utf8')
+  .replace('<svg ', '<svg class="logo-golf" aria-hidden="true" focusable="false" ')
+  .replace('id="fond" ', '').replace(/\s+/g, ' ').trim();
+const js = (moteur.map(f => strip(p(f))).join('\n') + '\n' + ui).replace('/*VERSION*/', version).replace('/*LOGO_GOLF*/', () => JSON.stringify(logo));
 /* Une erreur de syntaxe ne doit jamais produire une page blanche : le build s'arrête. */
 try { new (require('vm').Script)(js, { filename: 'app.js' }); }
 catch (e) { console.error('Build arrêté : erreur de syntaxe dans le code assemblé.\n' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n')); process.exit(1); }
@@ -26,8 +29,8 @@ fs.writeFileSync(__dirname + '/dist/index.html', html);
 /* 2. La version installable, servie par GitHub Pages depuis docs/ : la même page, avec le manifeste, les icônes
       et le service worker qui la garde disponible sans réseau. */
 const pwa = __dirname + '/pwa/', docs = __dirname + '/docs/';
-const tete = ['<link rel="manifest" href="manifest.webmanifest">', '<meta name="theme-color" content="#1F4A35">',
-  '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">', '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+const tete = ['<link rel="manifest" href="manifest.webmanifest">', '<meta name="theme-color" content="#062B24">',
+  '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">', '<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">',
   '<meta name="mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-title" content="Coach de poche">'].join('\n');
 const enregistrement = '<script>\nif ("serviceWorker" in navigator && window.self === window.top && (location.protocol === "https:" || location.hostname === "localhost")) {\n' +

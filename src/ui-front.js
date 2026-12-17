@@ -26,16 +26,13 @@
     soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>',
     lune: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
     vent: '<path d="M3 8.5h11a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 12.5h15.5a2.8 2.8 0 1 1-2.8 2.8"/><path d="M3 16.5h7"/>',
+    carteScore: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h2m4 0h2"/>',
+    putt: '<path d="M17 3 10 16H5q-2 0-2 2v2h11v-4h-4"/><circle cx="19" cy="18" r="2"/>',
     chevron: '<path d="m9 5 7 7-7 7"/>'
   };
   function icone(nom) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONES[nom] + '</svg>'; }
 
-  function logoGolfHTML() {
-    return '<svg class="logo-golf" viewBox="0 0 36 36" aria-hidden="true" focusable="false">' +
-      '<circle cx="18" cy="18" r="18" fill="#104b36"/><path d="M4 23Q16 17 32 23Q18 40 4 23" fill="#a9db81"/>' +
-      '<ellipse cx="16" cy="24" rx="4" ry="1.2" fill="#104b36"/><path d="M16 24V7" stroke="white" stroke-width="1.8"/>' +
-      '<path d="M16 7L28 11L16 15Z" fill="white"/><circle cx="24" cy="23" r="1.6" fill="white"/></svg>';
-  }
+  function logoGolfHTML() { return /*LOGO_GOLF*/; }
 
   /* ---------- Mise en page large ---------- */
   var requeteLarge = null;
@@ -219,7 +216,7 @@
   var FENETRE_ACCUEIL = 10;
   /* 1 · Index : déclaré (officiel) en grand ; estimé seulement s'il n'y a pas d'index déclaré ; objectif ; courbe. */
   function performanceHTML() {
-    var p = etat.profil, idx = indexDeclare(p), obj = indexVise(), ev = evolutionIndex(), courbe = courbeIndexHTML(null, 280, 50);
+    var p = etat.profil, idx = indexDeclare(p), obj = indexVise(), ev = evolutionIndex(), courbe = idx == null ? "" : courbeIndexHTML("accueil", 304, 60);
     var est = idx == null && etat.parties.length ? indexEstime(partiesAnalyse(), function (pt) { return parcoursDe(pt.pc); }, idx) : null;
     var principal = idx != null ? { lib: "Index déclaré", v: indexLib(idx), ctx: ev ? (ev.ecart < 0 ? "▼ " + indexLib(-ev.ecart) : ev.ecart > 0 ? "▲ " + indexLib(ev.ecart) : "stable") + " depuis le " + dateCourte(ev.depuis) : "" }
       : est && est.v != null ? { lib: "Index estimé", v: indexLib(est.v), ctx: "barème WHS, " + pluriel(est.n, "partie") + " · pas ton index officiel" }
@@ -229,7 +226,7 @@
       (idx == null ? '<button class="lien" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index">Renseigner mon index</button>' : '') + '</div>' +
       '<button class="mj-index mj-obj" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index"><p class="surtitre">Objectif ' + icone("chevron") + '</p><p class="mj-val main">' + t(idx == null && p.indexVise == null ? "–" : obj === 0 ? "Scratch" : String(obj).replace(".", ",")) + '</p>' +
       (idx != null && idx > obj ? '<p class="aide">' + t("Encore " + indexLib(Math.round((idx - obj) * 10) / 10) + " à gagner") + '</p>' : '') + '</button></div>' +
-      (courbe ? '<div class="mj-courbe">' + courbe + '<p class="aide">' + t("Historique de l’index déclaré") + '</p></div>' : '') + '</section>';
+      (courbe ? '<div class="mj-courbe">' + courbe + '<div class="mj-dates"><span>' + t(dateCourte(etat.indexHist.slice(-12)[0].d)) + '</span><span>' + t(dateCourte(etat.indexHist[etat.indexHist.length - 1].d)) + '</span></div></div>' : '') + '</section>';
     return h;
   }
   /* 2 · Quatre indicateurs sur les 10 dernières parties, comparés aux 10 précédentes ; chacun ouvre son analyse. */
@@ -240,10 +237,10 @@
     var B = tableauStats(selectionStats(F, true)), C = B.parties ? comparerStats(A, B) : null;
     h += sectionTeteHTML("Performance", { lien: { a: "onglet", v: "bilan", lib: pluriel(A.parties, "partie") } });
     var cartes = [
-      { t: "Score", v: nbStat(A.ecart18, true), u: "écart au par / 18 trous", tend: C && tendanceStat(C.ecart18), s: "rb-perf" },
-      { t: "Départs jouables", v: A.mej.part == null ? "–" : A.mej.part + " %", u: A.mej.n ? A.mej.n + " départs" : "non renseignés", tend: C && tendanceStat(C.mej), s: "rb-mej" },
-      { t: "Greens en rég.", v: nbStat(A.gir18), u: "par 18 trous · déduit", tend: C && tendanceStat(C.gir18), s: "rb-attaque" },
-      { t: "Putts", v: nbStat(A.putts18), u: "par 18 trous", tend: C && tendanceStat(C.putts18), s: "st-putting" }];
+      { ico: "carteScore", t: "Score", v: nbStat(A.ecart18, true), u: "écart au par / 18 trous", tend: C && tendanceStat(C.ecart18), s: "rb-perf" },
+      { ico: "partie", t: "Départs jouables", v: A.mej.part == null ? "–" : A.mej.part + " %", u: A.mej.n ? A.mej.n + " départs" : "non renseignés", tend: C && tendanceStat(C.mej), s: "rb-mej" },
+      { ico: "entrainement", t: "Greens en rég.", v: nbStat(A.gir18), u: "par 18 trous · déduit", tend: C && tendanceStat(C.gir18), s: "rb-attaque" },
+      { ico: "putt", t: "Putts", v: nbStat(A.putts18), u: "par 18 trous", tend: C && tendanceStat(C.putts18), s: "st-putting" }];
     h += kpisHTML(cartes.map(function (x) {
       x.lien = { a: "aller-a", v: "bilan", s: x.s }; x.label = x.t + " : " + x.v + " " + x.u + ". Voir l'analyse"; return x;
     }), "mj-kpis") + '<p class="aide mj-perimetre">' + t(C ? "Évolution par rapport aux " + pluriel(B.parties, "partie") + " précédentes." : "Pas encore de parties précédentes à comparer.") + '</p></section>';
@@ -276,7 +273,7 @@
     return '<section class="bloc"><h2>Dernière partie</h2><button type="button" class="carte-tb lien-tb derniere" data-a="pt-carte" data-id="' + (parties.length - 1) + '">' +
       '<p class="surtitre">' + t(dateCourte(der.d) + (pc ? " · " + pc.nom : "")) + '</p><p class="tb-titre">' +
       t(sc.complet ? sc.coups + " coups · " + ecartLib(sc.ecart) : st.T + " trous saisis") +
-      '</p><p class="tb-meta">' + t(st.G + " GIR · " + st.P + " putts · " + st.X + " pénalités") + '</p>' +
+      '</p><p class="tb-meta">' + t(st.G + " GIR · " + st.P + " putts · " + pluriel(st.X, "pénalité")) + '</p>' +
       (faits.some(function (f) { return /moyenne/.test(f); }) ? '<p class="tb-meta mj-faits">' + t(faits.filter(function (f) { return /moyenne/.test(f); }).join("").replace(/^./, function (c) { return c.toUpperCase(); }) + ".") + '</p>' : '') + icone("chevron") + '</button></section>';
   }
   /* UX12 : premiers pas, tant que le carnet n'a pas de quoi montrer des tendances. Chaque étape cochée dit ce qu'elle
@@ -298,11 +295,11 @@
   }
   VUES.accueil = function () {
     var p = etat.profil, pt = etat.partie;
-    var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + '<span>' + t(pt ? "Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : "Nouvelle partie") + '</span>' + icone("chevron") + '</button>';
+    var action = '<button class="btn principal large mj-action" type="button" data-a="' + (pt ? "pt-reprendre" : "partie-rapide") + '">' + icone("drapeau") + '<span>' + t(pt ? "Reprendre ma partie au trou " + numeroTrou(pt, pt.i) : "Nouvelle partie") + '</span></button>';
     /* V5 : la partie est accessible dès le haut de page, y compris au premier lancement. */
     /* Correctifs V5 : pas de raccourcis qui doublent la barre du bas, pas de phrase d'accroche (le bouton dit déjà
        « Nouvelle partie » ou « Reprendre ma partie au trou … ») ; les premiers pas, tant qu'il y en a, viennent juste après. */
-    var h = '<section class="bloc premier mon-jeu"><div class="mj-photo"><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1></div>' + action + '</section>';
+    var h = '<section class="bloc premier mon-jeu"><div class="mj-photo"><p class="mj-date">' + t(new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + '</p><h1>' + t(p.prenom ? "Bonjour, " + p.prenom : "Mon jeu") + '</h1></div>' + action + '</section>';
     var vide = !etat.parties.length;
     h += premiersPasHTML(true) + (vide && indexDeclare(p) == null ? '' : performanceHTML()) +
       (vide ? '' : indicateursClesHTML() + prioriteAccueilHTML() + dernierePartieHTML());

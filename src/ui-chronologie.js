@@ -33,7 +33,8 @@
     if (!tout.length) return h + '<p class="aide">' + t("Rien pour l'instant : tes parties, mises à jour d'index et défis apparaîtront ici, du plus récent au plus ancien.") + '</p></section>';
     var marq = tout.filter(function (e) { return e.marquant; }).slice(0, 3);
     if (marq.length) h += '<div class="chrono-marquants"><p class="titre-liste">' + t("Faits marquants") + '</p><ul class="constats">' + marq.map(function (e) {
-      return '<li><button class="lien" type="button" ' + lienChrono(e) + '>' + t(e.marquant) + '</button> ' + t("(" + dateCourte(e.d) + " · " + e.titre + ")") + '</li>';
+      return '<li><button class="moment" type="button" ' + lienChrono(e) + '>' + icone(e.type === "partie" ? "partie" : e.type === "index" ? "progres" : "medaille") +
+        '<span><b>' + t(e.marquant) + '</b><small>' + t(dateCourte(e.d) + " · " + e.titre) + '</small></span>' + icone("chevron") + '</button></li>';
     }).join("") + '</ul></div>';
     /* V4-09 : Tout · Parties · Entraînement en vue (index et notes restent dans « Tout ») ; période et parcours repliés. */
     var typesVus = TYPES_CHRONO.filter(function (x) { return /^(tous|partie|entrainement)$/.test(x.id) || x.id === C.type; });

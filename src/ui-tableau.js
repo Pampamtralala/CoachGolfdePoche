@@ -11,7 +11,7 @@
     if (der && String(der.d).slice(0, 10) === j.slice(0, 10)) der.v = v; else h.push({ d: j, v: v });
     /* On garde toutes les anciennes observations d’index. */
   }
-  function courbeIndexHTML(h, l, ht) {
+  function courbeIndexHTML(contexte, l, ht) {
     var pts = (etat.indexHist || []).slice(-12);
     if (pts.length < 2) return "";
     l = l || 140; ht = ht || 40;
@@ -19,6 +19,8 @@
     var X = function (i) { return (4 + i * (l - 8) / (pts.length - 1)).toFixed(1); }, Y = function (v) { return (4 + (mx - v) / et * (ht - 8)).toFixed(1); };
     var d = pts.map(function (p, i) { return (i ? "L" : "M") + X(i) + " " + Y(p.v); }).join("");
     return '<svg class="courbe-index" viewBox="0 0 ' + l + ' ' + ht + '" role="img" aria-label="' + at("Index : " + pts.map(function (p) { return indexLib(p.v) + " le " + dateCourte(p.d); }).join(", ")) + '">' +
+      (contexte === "accueil" ? '<defs><linearGradient id="index-degrade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>' +
+        '<path class="index-aire" d="' + d + 'V' + ht + 'H4Z"/>' : '') +
       '<path d="' + d + '"/>' + pts.map(function (p, i) {
         return '<circle cx="' + X(i) + '" cy="' + Y(p.v) + '" r="' + (i === pts.length - 1 ? 4 : 2.8) + '"/>';
       }).join("") + '</svg>';

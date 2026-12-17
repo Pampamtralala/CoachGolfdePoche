@@ -2,7 +2,7 @@
    La page est demandée au réseau d'abord (version la plus récente), avec la copie gardée en secours. */
 var VERSION = "__VERSION__";
 var CACHE = "coach-" + VERSION, POLICES = "coach-polices-1", PHOTOS = "coach-photos-1";
-var FICHIERS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+var FICHIERS = ["./", "index.html", "manifest.webmanifest", "icon-192.png?v=2", "icon-512.png?v=2", "icon-maskable-512.png?v=2", "apple-touch-icon.png?v=2"];
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FICHIERS); }).then(function () { return self.skipWaiting(); }));

@@ -57,7 +57,11 @@
     /* UX14 : le sens est dit en mots (lecteurs d'écran, daltonisme), pas seulement par la couleur. */
     return '<span class="tend ' + (c.mieux > 0 ? "mieux" : "moins") + '" title="' + (c.mieux > 0 ? "mieux" : "moins bien") + '">' + (c.d > 0 ? "▲ " : "▼ ") + nbStat(Math.abs(c.d)) + '<span class="vh">' + (c.mieux > 0 ? " (mieux)" : " (moins bien)") + '</span></span>';
   }
-  function puceStat(action, v, lib, actif) { return '<button class="opt" type="button" data-a="' + action + '" data-v="' + v + '" aria-pressed="' + actif + '">' + t(lib) + '</button>'; }
+  function puceStat(action, v, lib, actif) {
+    var parties = lib === v + " parties";
+    var contenu = parties ? t(v) + '<span class="unite-parties"> parties</span>' : t(lib);
+    return '<button class="opt" type="button" data-a="' + action + '" data-v="' + v + '" aria-pressed="' + actif + '">' + contenu + '</button>';
+  }
 
   /* Score de chaque partie, écart au par ramené à 18 trous : barres au-dessus (en bleu) ou au-dessous du par. */
   /* legende : remplace « ramené à 18 trous » quand les écarts sont bruts (un seul tracé). */
@@ -66,11 +70,14 @@
     var W = 320, H = 120, pad = 18, max = 0;
     l.forEach(function (x) { max = Math.max(max, Math.abs(x.ecart18)); });
     max = Math.max(4, Math.ceil(max / 4) * 4);
-    var y0 = H / 2, ky = (H / 2 - pad) / max, bw = Math.min(22, (W - 20) / l.length - 4);
+    var positif = l.some(function (x) { return x.ecart18 > 0; }), negatif = l.some(function (x) { return x.ecart18 < 0; });
+    var mixte = positif && negatif, y0 = mixte ? H / 2 : negatif ? pad : H - pad;
+    var ky = (mixte ? H / 2 - pad : H - 2 * pad) / max, bw = Math.min(22, (W - 20) / l.length * .72);
     var h = '<figure class="graphe-scores"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + at((legende || "Écart au par de chaque partie, ramené à 18 trous") + " : " + l.map(function (x) { return dateCourte(x.d) + " " + nbStat(x.ecart18, true); }).join(" ; ")) + '">' +
       '<line class="gs-par" x1="0" x2="' + W + '" y1="' + y0 + '" y2="' + y0 + '"/><text class="gs-lib" x="2" y="' + (y0 - 4) + '">par</text>';
     l.forEach(function (x, i) {
       var cx = 20 + (i + 0.5) * (W - 20) / l.length, hgt = Math.max(1.5, Math.abs(x.ecart18) * ky), y = x.ecart18 >= 0 ? y0 - hgt : y0;
+      if (l.length <= 10 && Math.abs(x.ecart18) < 100) h += '<text class="gs-valeur" x="' + cx + '" y="' + (x.ecart18 < 0 ? y + hgt + 12 : y - 5) + '" text-anchor="middle">' + t(nbStat(x.ecart18, true)) + '</text>';
       h += '<rect class="gs-barre' + (x.ecart18 < 0 ? " sous" : "") + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="3"><title>' + at(dateCourte(x.d) + " · " + x.score + " coups sur " + x.trous + " trous · " + nbStat(x.ecart18, true) + (legende ? " au par" : " sur 18")) + '</title></rect>';
     });
     return h + '</svg><figcaption>' + t(legende ? legende + " (" + l.length + "). Une barre haute : plus de coups." : "Écart au par de chaque partie (" + l.length + "), ramené à 18 trous. Une barre haute : plus de coups.") + '</figcaption></figure>';
@@ -106,7 +113,7 @@
     var h = '<div class="filtres-stats">' +
       pastillesPeriodeHTML() +
       /* UX06 : format, parcours, période libre et comparaison repliés ; ouverts dès qu'un réglage n'est pas celui par défaut. */
-      '<details class="plus-filtres"' + (F.format || F.parcours || F.debut && F.debut !== debutSaison() || F.fin || F.comparer === false || ui.plusFiltres ? " open" : "") + '><summary>' + t("Plus de filtres") + '</summary>' +
+      '<details class="plus-filtres"' + (F.format || F.parcours || F.debut && F.debut !== debutSaison() || F.fin || F.comparer === false || ui.plusFiltres ? " open" : "") + '><summary>' + icone("reglages") + t("Plus de filtres") + '</summary>' +
       '<div class="fenetres" role="group" aria-label="Format">' + [["", "9 et 18 trous"], ["9", "9 trous"], ["18", "18 trous"]].map(function (x) { return puceStat("st-format", x[0], x[1], F.format === x[0]); }).join("") + '</div>' +
       (etat.parcours.length ? '<div class="champ"><label for="st-parcours">Parcours</label><select id="st-parcours" data-c="st-parcours"><option value="">Tous les parcours</option>' +
         etat.parcours.map(function (pc) { return '<option value="' + at(pc.id) + '"' + (pc.id === F.parcours ? " selected" : "") + '>' + t(pc.nom) + '</option>'; }).join("") + '</select></div>' : '') +
@@ -132,7 +139,6 @@
         x: A.mej.n ? A.mej.jouables + " jouables sur " + A.mej.n + " renseignées." + (A.mej.inconnues ? " " + A.mej.inconnues + " non renseignées (saisie express), non comptées." : "") : "Aucune mise en jeu renseignée : passe en saisie standard.", n: A.mej.n + " départs" },
       { t: "Greens en régulation", v: nbStat(A.gir18), u: "par 18 trous · déduit", tend: C && tendanceStat(C.gir18), x: "Déduit du score et des putts, pas observé : " + nbStat(A.partGir) + " % des trous.", n: A.trous + " trous" }];
     h += kpisHTML(cartes.map(function (x) { return { t: x.t, v: x.v, u: x.u, tend: x.tend, n: x.n, aide: x.x || null, aideTitre: "Détail" }; }));
-    h += grapheScoresHTML(A.parPartie);
     h += repartitionsStatsHTML(l, A);
     /* Évolution de l'index : toute l'histoire, quels que soient les filtres. */
     var ci = courbeIndexHTML(null, 300, 70);

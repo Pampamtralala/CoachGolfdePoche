@@ -31,7 +31,7 @@
        lien : { a, v, s, id } — la carte entière devient un bouton vers le détail ; label : texte lu à la place }.
      Un bouton ne peut pas contenir de pli : l'aide d'une carte cliquable va dans son détail. */
   function kpiHTML(x) {
-    var corps = '<span class="kpi-t">' + t(x.t) + (x.prov ? ' <span class="ens-prov">' + t(x.prov) + '</span>' : '') + '</span>' +
+    var corps = (x.ico ? '<span class="kpi-icone">' + icone(x.ico) + '</span>' : '') + '<span class="kpi-t">' + t(x.t) + (x.prov ? ' <span class="ens-prov">' + t(x.prov) + '</span>' : '') + '</span>' +
       '<span class="kpi-v"><span class="main">' + t(x.v == null || x.v === "" ? "–" : String(x.v)) + '</span>' + (x.tend || '') + '</span>' +
       (x.u ? '<span class="kpi-u">' + t(x.u) + '</span>' : '') +
       (x.ctx ? '<span class="kpi-c">' + t(x.ctx) + '</span>' : '') +

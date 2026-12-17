@@ -99,7 +99,8 @@
   /* Contenu d'une rubrique. B : les blocs déjà calculés par la page (palier, plis). */
   function rubriqueHTML(rb, B) {
     var R0 = RUBRIQUES_AN.filter(function (x) { return x.id === rb; })[0], l = partiesFiltrees(), A = tableauStats(l);
-    var tete = '<section class="bloc rb-tete" id="rb-' + rb + '"><h2>' + t(R0.nom) + '</h2>' + (resumeRubrique(rb, A, l) ? '<p class="chapo rb-resume">' + t(resumeRubrique(rb, A, l)) + '</p>' : '') + ensRubriqueHTML(rb);
+    var tete = '<section class="bloc rb-tete" id="rb-' + rb + '"><h2>' + t(R0.nom) + '</h2>' + (resumeRubrique(rb, A, l) ? '<p class="chapo rb-resume">' + t(resumeRubrique(rb, A, l)) + '</p>' : '') +
+      (rb === "perf" ? grapheScoresHTML(A.parPartie) : '') + ensRubriqueHTML(rb);
     var vide = !A.parties && rb !== "comprendre" && rb !== "parcours";
     /* Sans partie dans le filtre : les blocs tirés du profil déclaré restent (palier, carte, défauts, objectif). */
     if (vide) {
