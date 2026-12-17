@@ -2381,6 +2381,40 @@ main.entree { animation: entreeVue .22s ease-out; }
 .cg-details-score .pv-mej { grid-template-columns: 1fr 1fr; padding: 10px; }
 .cg-details-score .pv-mej span { grid-column: 1 / -1; }
 
+/* Carte de jeu et relecture GPS */
+.cg-raccourcis, .cg-modes, .replay-trous, .replay-choix { display: flex; gap: 7px; }
+.cg-raccourcis .cg-comparer { flex: 1.35; width: auto; padding-inline: 5px; }
+.cg-raccourcis .cg-comparer + .cg-comparer { flex: 1; background: var(--pin); color: white; }
+.cg-modes { padding: 4px; background: #edf3ef; border-radius: 17px; }
+.cg-modes .cg-btn { flex: 1; padding-inline: 4px; font-size: .94rem; }
+.cg-axe { padding: 12px 14px; background: #fff4d8; border-radius: 15px; color: #473619; font-size: .94rem; }
+.cg-axe div { display: flex; justify-content: space-between; gap: 5px; margin: 4px 0; }
+.cg-axe div b { white-space: nowrap; }
+.cg-axe small { font-size: .83rem; }
+.cg-gps #cg-outils .cg-traces[aria-pressed=true] { background: #82f6ff; }
+.cg-zone { container-type: size; }
+@container (height < 314px) {
+  .cg-outils { grid-template-columns: repeat(2, 45px); gap: 5px; top: 6px; }
+  .cg-info { max-width: 46%; }
+  .cg-recentre, .cg-gps #cg-outils .cg-reset { bottom: 23px; }
+}
+@container (height < 181px) {
+  .cg-outils { grid-template-columns: repeat(4,45px); }
+}
+.trace-gps { pointer-events: none; }
+.cg-replay svg { display: block; width: 100%; max-height: 36dvh; border-radius: 17px; background: #12392e; margin-block: 10px; }
+.replay-archive { margin-block: 14px; }
+.replay-archive summary { cursor: pointer; font-weight: 750; padding: 13px 15px; border-radius: 14px; background: #e7f2eb; color: #15362c; }
+.replay-trous, .replay-choix { flex-wrap: wrap; margin-block: 10px; }
+.cg-replay .cg-btn { font: 700 .88rem/1.2 var(--f-texte); min-height: 44px; border-radius: 13px; padding: 9px; border: 0; background: #edf3ef; color: #08251d; }
+.cg-replay .cg-btn[aria-pressed=true] { background: var(--citron,#caff52); }
+.cg-replay .cg-note { margin: 8px 0; }
+
+.club-portees { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 9px; }
+.club-portees .club-distance { padding: 14px; }
+.club-portees .club-distance .mj-val { font-size: clamp(29px,8.5vw,41px); margin-block: 4px; }
+.club-portees .club-distance b { font-size: .9rem; }
+
 /* ---------- Accueil en paysage de golf ----------
    Jour en clair, soirée après 17 h, nuit en mode sombre. Les couleurs du dessin sont des variables. */
 .golf {
@@ -6460,6 +6494,12 @@ function positionStableGPS(hist, now) {
     l.push(p);
   }
   if (l.length < 3 || fin.t - l[l.length-1].t < 1200) return null;
+  /* Une marche régulière peut produire trois points proches. Attendre
+     l'arrêt si le déplacement est cohérent et dépasse le bruit immédiat. */
+  var trajet = 0, depart = l[l.length-1];
+  for (var j=1; j<l.length; j++) trajet += dist2(projeter(l[j-1].ll,l[j].ll[0],l[j].ll[1]),[0,0]);
+  var net = dist2(projeter(fin.ll,depart.ll[0],depart.ll[1]),[0,0]);
+  if (net >= 2.5 && net >= trajet*0.86 && net > (fin.t-depart.t)*0.0008) return null;
   var m = moyenneGPS(l);
   if (m.n < 3 || dist2(projeter(m.ll, fin.ll[0], fin.ll[1]), [0,0]) > 5) return null;
   return { ll: m.ll, pr: Math.max.apply(null, l.map(function (p) { return p.pr; })), n: m.n, t: fin.t };
@@ -6509,6 +6549,81 @@ function moyenneGPS(pts) {
    pos : la balle ; cible : où le joueur vise (milieu du green ou point touché). Repère local en mètres, nord en haut. */
 /* Rejouer les distances de vol avec leurs écarts latéraux signés.
    Les résultats décrivent les coups projetés, sans modéliser le roulement. */
+/* Points géographiques des coups. Garder les coordonnées absolues pour
+   pouvoir rejouer la partie même si l'origine de la carte a changé. */
+function coordGolf(q) {
+  return Array.isArray(q) && q.length === 2 && carteNb(q[0]) && carteNb(q[1]) &&
+    Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180;
+}
+function segmentGolf(c, origine) {
+  if (!c || !Array.isArray(c.g) || c.g.length !== 4 || !coordGolf(origine)) return null;
+  var a = c.g.slice(0,2), b = c.g.slice(2);
+  if (!coordGolf(a) || !coordGolf(b)) return null;
+  var dep = projeter(origine,a[0],a[1]), fin = projeter(origine,b[0],b[1]);
+  var d = dist2(dep,fin);
+  if (d < 0.5 || d > 401) return null;
+  return { dep: dep, fin: fin, d: Math.round(d) };
+}
+/* Estimation de l'écart à la droite réellement visée. Aucun axe supposé
+   vers le drapeau si la cible n'a pas été choisie. */
+function pointTotalGPS(c) {
+  if (!c || c.source !== "gps" || c.distanceType !== "total" || c.x || c.dm ||
+      !carteNb(c.d) || c.d < 1 || c.d > 400 || !Array.isArray(c.g)) return null;
+  var o = c.g.slice(0,2), s = segmentGolf(c,o);
+  if (!s || Math.abs(c.d-s.d) > 2) return null;
+  var marge = c.precGPS ? c.precGPS[0] + c.precGPS[1] : 0;
+  if (c.d <= marge) return null;
+  var r = { d:c.d, l:null };
+  if (carteNb(c.l)) {
+    if (Math.abs(c.l) <= Math.min(60,c.d)) r.l = c.l;
+  } else if (coordGolf(c.butGPS) && marge && c.d >= 3*marge) {
+    var q = projeter(o,c.butGPS[0],c.butGPS[1]), a = axeTir(s.dep,q);
+    var av = s.fin[0]*a.u[0]+s.fin[1]*a.u[1];
+    if (a.L >= 25 && a.L <= 500 && av > 0) r.l = Math.round(s.fin[0]*a.d[0]+s.fin[1]*a.d[1]);
+  }
+  return r;
+}
+/* Intersections du rayon de visée avec les polygones, en mètres.
+   Chaque traversée est distincte, y compris pour un obstacle concave. */
+function traverseesGPS(pos, cible, tr) {
+  if (!pos || !cible || !tr || dist2(pos,cible) < 1) return [];
+  var a = axeTir(pos,cible), liste = [];
+  ["e","b"].forEach(function (k) {
+    (tr[k] || []).forEach(function (l) {
+      var p = dePlat(l).map(function (q) {
+        var x = q[0]-pos[0], y = q[1]-pos[1];
+        return [x*a.u[0]+y*a.u[1],x*a.d[0]+y*a.d[1]];
+      });
+      var abscisses = [];
+      p.forEach(function (v,i) {
+        var w = p[(i+1)%p.length];
+        if ((v[1]>0)!==(w[1]>0)) abscisses.push(v[0]-v[1]*(w[0]-v[0])/(w[1]-v[1]));
+      });
+      abscisses.sort(function(x,y){return x-y;});
+      for (var i=0; i+1<abscisses.length; i+=2) {
+        var debut = Math.max(0,abscisses[i]), fin = abscisses[i+1];
+        if (fin-debut < 0.1 || debut > 400) continue;
+        liste.push({ nom:k==="e"?"Eau":"Bunker", debut:Math.floor(debut), fin:Math.ceil(fin), surCible:a.L>=debut && a.L<=fin });
+      }
+    });
+  });
+  return liste.sort(function(x,y){return x.debut-y.debut;});
+}
+function tracesGolf(coups, origine, tr) {
+  var centre = tr && centrePoly(dePlat(tr.g)), liste = [];
+  (coups || []).forEach(function(c,i) {
+    var s = segmentGolf(c,origine);
+    if (!s || (centre && (dist2(s.fin,centre)>1200 || dist2(s.dep,centre)>1200))) return;
+    s.club = c.c; s.numero = i+1; s.prec = c.precGPS || null;
+    if (coordGolf(c.butGPS)) {
+      var q = projeter(origine,c.butGPS[0],c.butGPS[1]);
+      if (dist2(q,s.dep) <= 500) s.but = q;
+    }
+    liste.push(s);
+  });
+  return liste;
+}
+
 function volUtilisable(c) {
   return !!c && !c.dm && c.source !== "gps" && c.distanceType === "carry" &&
     carteNb(c.d) && c.d > 0 && c.d <= 400 && carteNb(c.l) && Math.abs(c.l) <= Math.min(60, c.d);
@@ -8333,7 +8448,7 @@ function filtrerChronologie(ev, f) {
   /* ---------- État et sauvegarde ---------- */
   var CLE = "coachgolf.v1";
   /* Date de fabrication de la page, écrite par le build : elle s'affiche dans le profil. */
-  var VERSION_APPLI = "2026-12-17T16:06:54.206Z";
+  var VERSION_APPLI = "2026-12-17T21:43:36.383Z";
   function etatNeuf() {
     return { v: 1, schemaDonnees: 2, profil: null, plan: null, fait: {}, scores: {}, cycle: 1, historique: [], maj: 0,
       carnet: { clubs: {}, references: {}, wedges: {}, sac: null, lofts: {}, wedgesPerso: [], series: [] }, defis: {}, parties: [], partie: null, parcours: [], detail: false, ecranClair: false, conditions: null };
@@ -9866,6 +9981,10 @@ function filtrerChronologie(ev, f) {
       r.source = c.source === "gps" && gOk ? "gps" : c.source === "import" ? "import" : c.source === "manuel" ? "manuel" : "inconnu";
       r.distanceType = c.distanceType === "total" ? "total" : c.distanceType === "carry" ? "carry" : "inconnu";
       r.mesureLe = nombre(c.mesureLe) && c.mesureLe > 0 ? c.mesureLe : null;
+      if (r.source === "gps") {
+        if (coordGolf(c.butGPS)) r.butGPS = c.butGPS.slice();
+        if (Array.isArray(c.precGPS) && c.precGPS.length === 2 && c.precGPS.every(function(n){ return nombre(n) && n>0 && n<=12; })) r.precGPS = c.precGPS.slice();
+      }
       if (l != null) r.l = l;
       if (LIES.some(function (x) { return x.id === c.p; })) r.p = c.p;
       if (c.t && TYPES_COUP.some(function (x) { return x.id === c.t; })) r.t = c.t;
@@ -9994,6 +10113,12 @@ function filtrerChronologie(ev, f) {
       var tous = []; for (var k = 0; k < pc.n; k++) tous.push(k);
       var cp2 = liste(pc.coups);
       e.partie.coups = tous.map(function (k) { return assainirCoups(cp2[k]); });
+      var dep = pc.departGPS;
+      if (dep && dep.i === e.partie.i && coordGolf(dep.ll) && nombre(dep.pr) && dep.pr>0 && dep.pr<=12 &&
+          nombre(dep.t) && dep.t<=Date.now() && Date.now()-dep.t<=7200000) {
+        e.partie.departGPS = { i:dep.i,ll:dep.ll.slice(),pr:dep.pr,t:dep.t,
+          club:typeof dep.club==="string" && a(CLUB,dep.club) ? dep.club : null, butGPS:coordGolf(dep.butGPS) ? dep.butGPS.slice() : null };
+      }
       e.partie.joueurs = assainirJoueurs(pc.joueurs, tous);
       var cd = objet(pc.cond);
       e.partie.cond = { vent: VENT_DIRS.some(function (x) { return x.id === cd.vent; }) ? cd.vent : null, force: entier(cd.force, 0, 3, 0),
@@ -11136,6 +11261,7 @@ function filtrerChronologie(ev, f) {
       '<button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>' +
       '<dl class="stats"><div><dt>Mises en jeu jouables</dt><dd>' + (MJ.n ? MJ.jouables + '/' + MJ.n : '–') + (MJ.inconnues ? '<small>' + t(MJ.inconnues + " non renseignée" + (MJ.inconnues > 1 ? "s" : "")) + '</small>' : '') + '</dd></div><div><dt>Greens en régulation</dt><dd>' + s.G + '</dd></div>' +
       '<div><dt>Putts</dt><dd>' + s.P + '</dd></div><div><dt>Coups de pénalité</dt><dd>' + s.X + '</dd></div></dl>' +
+      archiveGPS(pt) +
       '<div class="defile"><table class="carte-score trous"><thead><tr><th scope="col">Trou</th><th scope="col" class="num">Par</th><th scope="col" class="num">Score</th>' +
       '<th scope="col" class="num">Dép.</th><th scope="col" class="num">Green</th><th scope="col" class="num">Putts</th><th scope="col" class="num">Pén.</th>' + (R ? '<th scope="col" class="num">Pts</th>' : '') + '</tr></thead><tbody>';
     pt.trous.forEach(function (tr, k) {
@@ -11864,13 +11990,14 @@ function filtrerChronologie(ev, f) {
     /* Le départ d'un coup reprend l'arrivée du coup précédent, quand elle a été marquée. */
     var g = c && c.g ? c.g.slice() : (prec && prec.g && prec.g[2] != null ? [prec.g[2], prec.g[3], null, null] : null);
     ui.pvCoup = c ? { i: i, c: c.c, d: c.dm ? null : c.d, a: c.a, g: g, l: c.l != null ? c.l : null, p: c.p || null, t: c.t || "",
-        source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
+        precGPS:c.precGPS, butGPS:c.butGPS, precDepart:c.precGPS && c.precGPS[0], source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
       : { i: -1, c: null, d: null, a: "plein", g: g, l: null, p: l.length ? lieDepuisCarte(g) : "dep", t: "",
         source: "inconnu", distanceType: "inconnu", mesureLe: null };
     if (id && CLUB[id]) ui.pvCoup.c = id;
     if (mesure) {
       Object.assign(ui.pvCoup, mesure, { source: "gps", distanceType: "total", mesureLe: Date.now() });
       if (l.length) ui.pvCoup.p = lieDepuisCarte(mesure.g);
+      if (mesure.rapide) { ACTIONS["pv-coup-ok"](); return; }
     }
     ui.pvRetour = i >= 0 ? '[data-a="pv-coup"][data-v="' + i + '"]' : '[data-a="pv-coup"][data-v="-1"]';
     rendrePartie();
@@ -11929,14 +12056,14 @@ function filtrerChronologie(ev, f) {
       var g = C.g ? C.g.slice() : [null, null, null, null];
       if (k === "a") {
         if (C.source === "gps") { C.d = null; C.source = "inconnu"; C.distanceType = "inconnu"; C.mesureLe = null; }
-        C.precDepart = prec; g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué, à " + prec + " m près. Marque l'arrivée quand tu es à la balle."; }
+        C.butGPS = null; C.precGPS = null; C.precDepart = prec; g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué, à " + prec + " m près. Marque l'arrivée quand tu es à la balle."; }
       else {
         g[2] = pos[0]; g[3] = pos[1];
         var d = distanceGPS([g[0], g[1]], [g[2], g[3]]);
         if (d <= (C.precDepart || 12) + prec) {
           g[2] = null; g[3] = null; C.gpsMsg = "Coup trop court pour la précision du GPS."; rendrePartie(); return;
         }
-        if (d >= 1 && d <= 400) { C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
+        if (d >= 1 && d <= 400) { C.precGPS = C.precDepart ? [C.precDepart,prec] : null; C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
         else { C.gpsMsg = "Distance hors limites. Vérifie les deux positions."; rendrePartie(); return; }
         C.gpsMsg = "Distance totale mesurée : " + d + " m. GPS à l’arrivée ± " + prec + " m.";
       }
@@ -11952,6 +12079,10 @@ function filtrerChronologie(ev, f) {
       source: C.d != null ? (C.source || "inconnu") : "inconnu",
       distanceType: C.d != null ? (C.distanceType || "inconnu") : "inconnu",
       mesureLe: C.d != null ? (C.mesureLe || null) : null };
+    if (coup.g && coup.source === "gps") {
+      if (C.precGPS) coup.precGPS = C.precGPS.slice();
+      if (C.butGPS) coup.butGPS = C.butGPS.slice();
+    }
     if (C.l != null) coup.l = C.l;
     if (C.p) coup.p = C.p;
     if (C.t) coup.t = C.t;
@@ -11972,10 +12103,16 @@ function filtrerChronologie(ev, f) {
       var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
       if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
     }
-    if (ui.pvPanneau === "carte" && ui.carteVolet !== "score-complet") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
+    if (C.i < 0) {
+      if (C.suivant) p.departGPS = C.suivant;
+      else delete p.departGPS;
+      reprendreDepart(ctxCarte());
+      if (ui.carteVolet !== "score-complet") { ui.carteMesure = null; ui.carteClub = null; }
+    }
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
-    if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");
+    if (C.rapide) messageEnregistre(nomClub(coup.c) + " · " + coup.d + " m enregistrés" + (C.suivant ? " · Suivi " + nomClub(C.suivant.club) : ""));
+    else if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");
     else if (!coup.d) message("Coup noté, distance inconnue.");
     else if (coup.d && coupPlein(coup) && coup.distanceType !== "total") message(nomClub(coup.c) + " : " + coup.d + " m notés. Ton sac est à jour.");
     else if (coup.d && coup.distanceType === "total") message("Distance totale GPS enregistrée : elle ne remplace pas ta distance de vol.");
@@ -12624,20 +12761,23 @@ function filtrerChronologie(ev, f) {
   }
   /* ---------- Depuis la balle : cône de dispersion du club et dangers devant ---------- */
   function clubsCone() {
-    return clubsFourchettes().filter(function (c) { return c.f; }).sort(function (a, b) { return b.f.med - a.f.med; }).map(function (c) { return c.id; });
+    return modeleCarte().clubs.filter(function (c) { return c.f; }).sort(function (a, b) { return b.f.med - a.f.med; }).map(function (c) { return c.id; });
   }
   /* Cible : le point touché, sinon le milieu du green. Club : choisi par le joueur, sinon celui de la distance. */
   function coneCourant(x, pos) {
     if (!x || !x.trou || !pos) return null;
     var M = ui.carteMesure, aPoint = M && M.pc === x.pc.id && M.h === x.h, cib = aPoint ? M.q : centrePoly(dePlat(x.trou.g));
     var dist = dist2(pos.q, cib); if (dist < 25) return null;
-    var clubs = glisseGPS ? glisseGPS.clubs : clubsFourchettes(), id = ui.carteClub || null, auto = !id;
-    if (!id) { var cp = clubPour(dist, clubs); id = cp ? cp.id : null; }
-    if (!id || !clubs.some(function (c) { return c.id === id && c.f; })) return null;
-    var e = glisseGPS ? (glisseGPS.ellipses[id] || (glisseGPS.ellipses[id] = ellipseDe(id))) : ellipseDe(id);
+    var clubs = glisseGPS ? glisseGPS.clubs : modeleCarte().clubs, id = ui.carteClub || null, auto = !id;
+    if (!id) { var cp = clubPour(dist, clubs);
+      /* Un sac GPS encore incomplet peut ne contenir que le driver. */
+      id = cp && cp.ecart >= -Math.max(15,dist*0.2) ? cp.id : null; }
+    var k = clubs.find(function (c) { return c.id === id && c.f; });
+    if (!k) return null;
+    var e = glisseGPS ? (glisseGPS.ellipses[id] || (glisseGPS.ellipses[id] = ellipseCarte(k))) : ellipseCarte(k);
     if (!e) return null;
     var cn = coneTir(pos.q, cib, e);
-    return cn ? { id: id, auto: auto, e: e, cn: cn, cible: cib, dist: Math.round(dist), point: aPoint } : null;
+    return cn ? { id: id, modele:k, auto: auto, e: e, cn: cn, cible: cib, dist: Math.round(dist), point: aPoint } : null;
   }
   function coneHTML(x, pos) {
     if (!x || !x.trou || !pos) return "";
@@ -12647,15 +12787,16 @@ function filtrerChronologie(ev, f) {
       h += '<div class="cone-club"><button class="btn petit" type="button" data-a="carte-club" data-v="long"' + (i <= 0 ? " disabled" : "") + ' aria-label="Club plus long">‹</button>' +
         '<p><b>' + t(nomClub(C.id)) + '</b><small>' + t(C.auto ? "choisi pour " + C.dist + " m" : "choisi par toi") + '</small></p>' +
         '<button class="btn petit" type="button" data-a="carte-club" data-v="court"' + (i < 0 || i >= l.length - 1 ? " disabled" : "") + ' aria-label="Club plus court">›</button></div>' +
-        '<p class="aide">' + t("La balle tombe le plus souvent entre " + cn.court + " et " + cn.long + " m, sur " + (2 * e.rx) + " m de large" + (e.cx ? ", " + Math.abs(e.cx) + " m à " + (e.cx > 0 ? "droite" : "gauche") + " de la visée" : "") + ". " +
+        '<p class="aide">' + t((C.modele.total ? "Zone d’arrêt estimée entre " : "Zone de vol estimée entre ") + cn.court + " et " + cn.long + " m, sur " + (2 * e.rx) + " m de large" + (e.cx ? ", " + Math.abs(e.cx) + " m à " + (e.cx > 0 ? "droite" : "gauche") + " de la visée" : "") + ". " +
           (cn.reste > 3 ? "Il reste environ " + cn.reste + " m jusqu'" + (C.point ? "à ton point" : "au milieu du green") + "." : cn.reste < -3 ? "Ça dépasse " + (C.point ? "ton point" : "le milieu du green") + " de " + (-cn.reste) + " m." : "Pile sur " + (C.point ? "ton point" : "le milieu du green") + ".") +
           (e.estimeeL || e.estimeeP ? " Largeur estimée d'après ton index : note la direction de tes coups pour l'affiner." : "")) + '</p>' +
         (C.auto ? "" : '<button class="lien" type="button" data-a="carte-club" data-v="auto">Laisser l’appli choisir le club</button>');
     } else if (!clubsCone().length) h += '<p class="aide">' + t("Note des distances avec tes clubs (pendant les parties ou au practice) : la carte dessinera ton cône de dispersion.") + '</p>';
+    h += obstaclesAxeHTML(x,pos);
     if (dg.length) h += '<ul class="cone-dangers">' + dg.map(function (d) {
       return '<li><b>' + t(d.nom + " " + d.cote) + '</b> ' + t(d.atteindre ? "bord proche à " + d.atteindre + " m, bord éloigné à " + d.passer + " m" : "tu es dedans") + '</li>';
     }).join("") + '</ul>';
-    else h += '<p class="aide">Aucun obstacle cartographié dans cette direction.</p>';
+    else if (!traverseesGPS(pos.q,C ? C.cible : centrePoly(dePlat(x.trou.g)),x.trou).length) h += '<p class="aide">Aucun obstacle cartographié dans cette direction.</p>';
     return h + '</div>';
   }
   function cartePlanHTML() {
@@ -12680,6 +12821,8 @@ function filtrerChronologie(ev, f) {
       if (moi) pts.push(moi);
       if (mes) pts.push(mes);
     }
+    var traces = !zoom && ui.traceFiltre && tracesActives(x);
+    if (traces) traces.passe.concat(traces.live).forEach(function(s){pts.push(V(s.dep),V(s.fin));});
     var zone = document.getElementById("carte-plan");
     var W = zone && zone.clientWidth || 380, H = zone && zone.clientHeight || 520;
     var cadre = cadreGPS(pts, W, H);
@@ -12707,6 +12850,10 @@ function filtrerChronologie(ev, f) {
     /* Green en cours de dessin sur la photo */
     var De = ui.carteDessin && ui.carteDessin.pc === x.pc.id && ui.carteDessin.h === x.h ? ui.carteDessin : null;
     if (De && De.e) { var se = S(V(De.e)); h += '<circle class="cp-bord dessin" cx="' + se[0].toFixed(1) + '" cy="' + se[1].toFixed(1) + '" r="6"/>'; }
+    if (traces) {
+      var ecran = function(q){return S(V(q));};
+      h += traitsGPS(traces.passe,ecran,true) + traitsGPS(traces.live,ecran,false);
+    }
     h += '<g id="gps-visee">' + viseeHTML(x, VUE) + '</g>';
     var centre = S([0, 0]);
     h += '<g transform="translate(' + centre.join(" ") + ')" class="gps-mat"><path d="M0 0v-24l16 6-16 6" fill="white" stroke="white" stroke-width="2"/><circle class="cp-milieu" cx="0" cy="0" r="3"/></g>';
@@ -13125,13 +13272,205 @@ function filtrerChronologie(ev, f) {
       (etat.parcours.length < 20 ? '<button class="btn" type="button" data-a="carte-feuille" data-id="nouveau">' + icone("carte") + ' Ajouter un golf avec sa carte</button>' : '') + '</section>';
   }
 
+  /* Les coups GPS décrivent l'arrêt de la balle. Ils ne servent jamais
+     à annoncer qu'un obstacle peut être franchi en vol. */
+  var cacheTotaux = {};
+  function totauxGPS() {
+    var p = etat.partie, hist = partiesAnalyse();
+    if (cacheTotaux.hist === hist && cacheTotaux.p === p && cacheTotaux.maj === etat.maj) return cacheTotaux.clubs;
+    var clubs = {};
+    (p && !p.edition ? hist.concat([p]) : hist).forEach(function (pt) {
+      (pt.coups || []).forEach(function (cs) {
+        (cs || []).forEach(function (c) {
+          if (!c || !coupPlein(c) || (c.a && c.a !== "plein")) return;
+          var point = pointTotalGPS(c);
+          if (point) (clubs[c.c] || (clubs[c.c] = [])).push(point);
+        });
+      });
+    });
+    Object.keys(clubs).forEach(function (id) {
+      var pts = clubs[id].slice(-60), ds = pts.map(function (p) { return p.d; });
+      clubs[id] = { ds:ds, f:fourchette(ds), pts:pts.filter(function (p) { return p.l != null; }) };
+    });
+    cacheTotaux = { hist:hist, p:p, maj:etat.maj, clubs:clubs };
+    return clubs;
+  }
+  var cacheModele = {};
+  function modeleCarte() {
+    var c = cacheModele;
+    if (c.etat === etat && c.maj === etat.maj && c.p === etat.partie && c.mode === ui.modeDistanceGPS) return c.val;
+    var val = calculerModeleCarte();
+    cacheModele = {etat:etat,maj:etat.maj,p:etat.partie,mode:ui.modeDistanceGPS,val:val};
+    return val;
+  }
+  function calculerModeleCarte() {
+    var D = decisionDistances(), gps = totauxGPS(), sac = sacActuel();
+    var disponibles = sac.some(function (id) { return gps[id] && gps[id].f && gps[id].f.n >= 3; });
+    var total = disponibles && (ui.modeDistanceGPS === "total" || (!ui.modeDistanceGPS &&
+      !sac.some(function(id) { return D.provenance[id] && D.provenance[id].source === "observée" && D.provenance[id].n >= 3; })));
+    return { total:total, disponibles:disponibles, clubs:sac.map(function (id) {
+      var mesures = total ? (gps[id] ? gps[id].ds : []) : D.clubs[id] || [];
+      var f = total ? gps[id] && gps[id].f : fourchette(mesures);
+      var source = D.provenance[id];
+      return { id:id, total:total, f:total && f && f.n<3 ? null : f, mesures:mesures,
+        origine:total ? "GPS · roule comprise" : source && source.source === "référence" ? "Référence" :
+          source && source.source === "héritée" ? "Ancienne mesure" : "Vol renseigné" };
+    }) };
+  }
+  function clubCarte(id) {
+    return modeleCarte().clubs.find(function (k) { return k.id === id; });
+  }
+  function ellipseCarte(k) {
+    var pts = k.total ? totauxGPS()[k.id].pts : pointsClub(k.id,true);
+    return ellipseClub(k.mesures, pts.map(function (c) { return c.l; }), indexNiveau(etat.profil));
+  }
+  function switchDistancesGPS() {
+    var m = modeleCarte();
+    return '<div class="cg-modes" role="group" aria-label="Type de distance">' +
+      boutonGPS("gps-mode-dist","Vol / référence","",'data-v="vol" aria-pressed="' + !m.total + '"') +
+      boutonGPS("gps-mode-dist","Total GPS","",'data-v="total" aria-pressed="' + m.total + '"' + (m.disponibles ? "" : " disabled")) + '</div>' +
+      '<p class="cg-note">' + (m.total ? "Distance jusqu’à l’arrêt, roule comprise. Le GPS ne mesure pas le survol d’un obstacle." :
+      m.disponibles ? "Distances de vol ou références du sac." : "Total GPS disponible dès 3 pleins coups GPS avec le même club.") + '</p>';
+  }
+  ACTIONS["gps-mode-dist"] = function (el) {
+    ui.modeDistanceGPS = el.getAttribute("data-v");
+    var k = clubCarte(ui.carteClub);
+    if (!k || !k.f) ui.carteClub = null;
+    majCartePanneau();
+    focusPartie('[data-a="gps-mode-dist"][data-v="'+ui.modeDistanceGPS+'"]');
+  };
+  function obstaclesAxeHTML(x,pos) {
+    if (!pos || !x.trou) return "";
+    var but = ui.carteMesure ? ui.carteMesure.q : centrePoly(dePlat(x.trou.g));
+    var zones = traverseesGPS(pos.q,but,x.trou).filter(function(z){ return z.debut <= dist2(pos.q,but)+15; });
+    if (!zones.length) return "";
+    return '<div class="cg-axe"><b>Sur la ligne de visée</b>' + zones.slice(0,4).map(function(z){
+      return '<div><span>' + z.nom + (z.surCible ? " · cible dedans" : "") + '</span><b>' + z.debut + ' – ' + z.fin + ' m</b></div>';
+    }).join("") + '<small>Bords cartographiés, sans marge de sécurité.</small></div>';
+  }
+
+  /* Les segments relient deux relevés, jamais une trajectoire de vol mesurée. */
+  var cacheTraces = {};
+  function historiqueGPS(x) {
+    var hist = partiesAnalyse();
+    if (cacheTraces.hist === hist && cacheTraces.trou === x.trou && cacheTraces.p === x.p && cacheTraces.h === x.h) return cacheTraces;
+    var l = [], dernier;
+    hist.forEach(function (p) {
+      if (p.pc !== x.p.pc || (p.id && p.id === x.p.id)) return;
+      (p.coups || []).forEach(function(cs,i) {
+        if (trouPhysique(p,i) !== x.h) return;
+        var segments = tracesGolf(cs,x.carte.o,x.trou);
+        if (!segments.length) return;
+        if (!dernier || p.d >= dernier.p.d) dernier = {p:p,i:i};
+        l = l.concat(segments);
+      });
+    });
+    cacheTraces = { hist:hist, trou:x.trou, h:x.h, p:x.p, l:l.slice(-60), dernier:dernier };
+    return cacheTraces;
+  }
+  function tracesActives(x) {
+    var l = tracesGolf(coupsDuTrou(x.p,x.p.i),x.carte.o,x.trou);
+    if (ui.traceFiltre === "ici") return { live:l, passe:[] };
+    return { live:l, passe:historiqueGPS(x).l.filter(function(s) { return ui.traceFiltre === "*" || ui.traceFiltre === s.club; }) };
+  }
+  function traitsGPS(l,S,passe,actif) {
+    return l.slice().sort(function(a,b){return Number(a.numero===actif)-Number(b.numero===actif);}).map(function(s) {
+      var a = S(s.dep), b = S(s.fin), sel = actif === s.numero, gris = actif && !sel;
+      var col = passe ? "#82f6ff" : gris ? "#f5fff7" : "#caff52";
+      var h = '<g class="trace-gps" opacity="'+(gris ? 0.62 : 1)+'">';
+      if (sel && s.but) {
+        var q = S(s.but);
+        h += '<path stroke="white" stroke-width="1.5" stroke-dasharray="4 4" d="M'+a.join(" ")+'L'+q.join(" ")+'"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="14" stroke="white" fill="none" stroke-width="2"/>';
+      }
+      h += '<path d="M'+a.join(" ")+'L'+b.join(" ")+'" fill="none" stroke="'+col+'" '+(passe ? 'stroke-dasharray="5 6" opacity=".58" stroke-width="1.5"' : 'stroke-width="3"')+'/>' +
+        '<circle cx="'+a[0]+'" cy="'+a[1]+'" r="3" fill="'+col+'"/>' +
+        '<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+(passe ? 4 : 10)+'" stroke="#092822" stroke-width="1.4" fill="'+col+'"/>';
+      if (!passe) h += '<text x="'+b[0]+'" y="'+(b[1]+4)+'" text-anchor="middle" fill="#062921" font-weight="800" font-size="12">'+s.numero+'</text>';
+      return h+'</g>';
+    }).join("");
+  }
+  function optionsTraces(x) {
+    var hist = historiqueGPS(x), live = tracesGolf(coupsDuTrou(x.p,x.p.i),x.carte.o,x.trou), clubs = {};
+    function choix(v,nom,cl) {
+      return boutonGPS("gps-traces",nom,cl,'data-v="'+at(v)+'" aria-pressed="'+(v===ui.traceFiltre)+'"');
+    }
+    var h = ui.traceFiltre ? boutonGPS("gps-traces","Masquer les traces","large",'data-v=""') : "";
+    if (live.length) h += choix("ici","Cette partie · " + pluriel(live.length,"coup"),"large");
+    if (hist.l.length) {
+      hist.l.forEach(function(s) { clubs[s.club]=(clubs[s.club] || 0)+1; });
+      h += '<p class="cg-note">En bleu, tes anciens coups sur ce trou. Les coups du jour sont numérotés en vert.</p>' +
+        choix("*","Tout afficher · "+pluriel(hist.l.length,"coup"),"large") +
+        '<div class="cg-grille">'+Object.keys(clubs).map(function(id){return choix(id,t(nomClub(id))+'<small>'+pluriel(clubs[id],"coup")+'</small>',"");}).join("") + '</div>' +
+        voletGPS("relecture","Revoir le dernier passage","large");
+    }
+    return h || '<p>Aucun coup GPS sur ce trou. Marque ton départ, puis confirme l’arrivée à la balle pour retrouver ton premier tracé ici.</p>';
+  }
+  ACTIONS["gps-traces"] = function(el) {
+    ui.traceFiltre = el.getAttribute("data-v") || null;
+    ui.carteZoom = ui.traceFiltre ? "trou" : "auto";
+    ACTIONS["gps-retour"]();
+  };
+  function listeReplay(p) {
+    var carte = carteDe(p.pc), trous = [];
+    (p.coups || []).forEach(function(cs,i){
+      var premier = (cs || []).find(function(c){return c && c.g && segmentGolf(c,c.g.slice(0,2));});
+      if (!premier) return;
+      var tr = carte && trouCarte(carte,trouPhysique(p,i));
+      var l = tracesGolf(cs,tr ? carte.o : premier.g.slice(0,2),tr);
+      if (l.length) trous.push({i:i,l:l,tr:tr});
+    });
+    return trous;
+  }
+  function relectureGPS(p,i,num,enJeu) {
+    var trous = listeReplay(p);
+    if (!trous.length) return "";
+    var trou = trous.find(function(t){return t.i === i;}) || trous[0], tr = trou.tr, l = trou.l;
+    var s = l.find(function(a){return a.numero === num;}) || l[0];
+    var rep = tr && repereTrou(tr,l[0].dep);
+    function V(q){return rep ? versVue(rep,q) : q;}
+    var pts = tr ? dePlat(tr.g).map(V) : [];
+    l.forEach(function(a){pts.push(V(a.dep),V(a.fin)); if (a.but) pts.push(V(a.but));});
+    var c = cadreGPS(pts,348,280);
+    function S(q){var v = V(q); return [174+(v[0]-c.x)*c.k,140-(v[1]-c.y)*c.k];}
+    var h = '<div class="cg-replay">';
+    if (!enJeu && trous.length>1) h += '<div class="replay-trous">'+trous.map(function(a){
+      return boutonGPS("gps-replay","T"+numeroTrou(p,a.i),"",'data-v="'+a.i+'" aria-pressed="'+(trou===a)+'"');
+    }).join("")+'</div>';
+    h += '<svg viewBox="0 0 348 280" role="img" aria-label="Tracé GPS du trou '+numeroTrou(p,trou.i)+'">';
+    if (tr) [["f","#326947"],["e","#146689"],["b","#ddc992"],["d","#699654"],["g","#83ad56"]].forEach(function(k){
+      (k[0]==="g"?[tr.g]:(tr[k[0]] || [])).forEach(function(poly){
+        h += '<path d="'+chemin(dePlat(poly).map(S))+'" fill="'+k[1]+'"/>';
+      });
+    });
+    h += traitsGPS(l,S,false,s.numero)+'</svg><div class="replay-choix">'+l.map(function(a){
+      return boutonGPS("gps-replay",a.numero+" · "+t(nomClub(a.club))+" · "+a.d+" m","",'data-v="'+trou.i+'-'+a.numero+'" aria-pressed="'+(a===s)+'"');
+    }).join("")+'</div><p class="cg-note">Trou '+numeroTrou(p,trou.i)+' · Départ et arrivée GPS'+
+      (s.prec ? ' à ± '+s.prec[0]+' et ± '+s.prec[1]+' m' : '')+'.'+(s.but ? ' Le cercle blanc indique ta cible.' : '')+(tr ? '' : ' Plan indisponible, nord en haut.')+'</p></div>';
+    return h;
+  }
+  function archiveGPS(pt) {
+    var h = relectureGPS(pt);
+    return h ? '<details class="replay-archive"><summary>Revoir mes coups GPS</summary><div id="gps-archive">'+h+'</div></details>' : "";
+  }
+  ACTIONS["gps-replay"] = function(el){
+    var v = el.getAttribute("data-v").split("-").map(Number);
+    if (ui.carteVolet === "relecture" && document.getElementById("carte-plan")) {
+      ui.relectureNumero = v[1]; majCartePanneau();
+    } else {
+      var zone = document.getElementById("gps-archive"), p = ui.feuille && etat.parties[ui.feuille.partie];
+      if (!zone || !p) return;
+      zone.innerHTML = relectureGPS(p,v[0],v[1]);
+    }
+    focusPartie('[data-a="gps-replay"][data-v="'+el.getAttribute("data-v")+'"]');
+  };
+
   /* Écran de jeu cartographique. La visée reste distincte des coups enregistrés. */
   var glisseGPS = null, ignorerClicCarte = 0, tailleGPS = null;
   function initialiserCarte(auto) {
     var x = ctxCarte();
     POS.main = null; ui.carteMesure = null; ui.carteClub = null; ui.carteDessin = null;
     ui.carteMode = null; ui.carteZoom = "auto"; ui.carteVolet = null; ui.releve = null;
-    ui.carteSuivi = null; ui.cartePhotoKO = false; ui.carteScoreHaut = 0;
+    ui.traceFiltre = null; reprendreDepart(x); ui.cartePhotoKO = false; ui.carteScoreHaut = 0;
     ui.pvPanneau = auto && x && x.trou ? "carte" : null;
   }
   function placerSurCarte(x) {
@@ -13185,7 +13524,7 @@ function filtrerChronologie(ev, f) {
     z.addEventListener("pointerdown", function (ev) {
       var x = ctxCarte();
       if (!VUE || !ev.isPrimary || ev.button !== 0 || !x || !x.trou || ui.carteDessin || placerSurCarte(x)) return;
-      glisseGPS = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, depart: ui.carteMesure, clubs: clubsFourchettes(), ellipses: {}, zone: z.getBoundingClientRect() };
+      glisseGPS = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, depart: ui.carteMesure, clubs: modeleCarte().clubs, ellipses: {}, zone: z.getBoundingClientRect() };
       z.setPointerCapture(ev.pointerId);
     });
     z.addEventListener("pointermove", function (ev) {
@@ -13237,16 +13576,23 @@ function filtrerChronologie(ev, f) {
     var c = coneCourant(x,pos), but = c ? c.cible : ui.carteMesure ? ui.carteMesure.q : centrePoly(dePlat(x.trou.g));
     var distance = dist2(pos.q,but), milieu = centrePoly(dePlat(x.trou.g)), axe = axeTir(pos.q,but);
     var fiable = !pos.gps || (pos.pr <= 12 && pos.age <= 8 && !!positionStableGPS(POS.hist, Date.now()));
-    var clubs = clubsFourchettes().filter(function (k) { return k.f; }).sort(function (a,b) {
+    var clubs = modeleCarte().clubs.filter(function (k) { return k.f; }).sort(function (a,b) {
       return Math.abs(a.f.med-distance)-Math.abs(b.f.med-distance);
     });
     var actif = ui.carteClub || (c && c.id);
-    var choix = clubs.filter(function (k) { return k.id === actif; }).concat(clubs.filter(function (k) { return k.id !== actif; })).slice(0,3);
+    var choix = clubs.filter(function (k) { return k.id === actif; }).concat(clubs.filter(function (k) { return k.id !== actif; })).slice(0,3).map(function(k){return Object.assign({},k);});
     choix.forEach(function (k) {
-      var pts = pointsClub(k.id, true);
+      var pts = k.total ? totauxGPS()[k.id].pts : pointsClub(k.id, true);
       k.n = pts.length;
       k.reste = Math.round(dist2(milieu, [pos.q[0]+axe.u[0]*k.f.med, pos.q[1]+axe.u[1]*k.f.med]));
       k.bilan = fiable ? bilanVisee(pos.q, but, x.trou, pts) : null;
+      if (k.bilan && k.bilan.conseil) {
+        var v = k.bilan.conseil;
+        /* Une arrivée GPS au-delà de l’eau ne prouve pas qu’elle a été franchie en vol. */
+        if (traverseesGPS(pos.q,v.q,x.trou).some(function (z) {
+          return z.nom === "Eau" && z.debut <= k.f.haut && (k.total || k.f.provisoire || k.f.bas <= z.fin + (pos.pr || 0));
+        })) delete k.bilan.conseil;
+      }
     });
     return { choix: choix, actif: actif, distance: Math.round(distance), fiable: fiable };
   }
@@ -13254,21 +13600,22 @@ function filtrerChronologie(ev, f) {
     var r = comparaisonGPS(x,pos);
     if (!r) return '<p>Place ta balle sur la carte ou attends le GPS.</p>';
     if (r.distance < 25) return '<p>Choisis une cible à au moins 25 m pour comparer les pleins coups.</p>';
-    if (!r.choix.length) return '<p>Renseigne les distances de tes clubs dans Mon sac pour les comparer.</p>';
-    var h = '<p class="cg-note">Cible à <b>' + r.distance + ' m</b> · ' + (pos.gps ? 'GPS ± ' + pos.pr + ' m' : 'Balle placée à la main') + (x.trou.est ? ' · Green estimé' : '') + '</p>';
+    if (!r.choix.length) return switchDistancesGPS() + '<p>Renseigne les distances de tes clubs dans Mon sac pour les comparer.</p>';
+    var h = switchDistancesGPS() + obstaclesAxeHTML(x,pos) + '<p class="cg-note">Cible à <b>' + r.distance + ' m</b> · ' + (pos.gps ? 'GPS ± ' + pos.pr + ' m' : 'Balle placée à la main') + (x.trou.est ? ' · Green estimé' : '') + '</p>';
     if (!r.fiable) h += '<p class="cg-note">Projections en pause. Reste immobile pour stabiliser le GPS ou place ta balle à la main.</p>';
-    var obstacles = x.trou.e.length || x.trou.b.length;
-    if (obstacles && r.fiable) h += '<p class="cg-note">Tes coups passés, projetés sur les obstacles connus.</p>';
+    var obstacles = (x.trou.e || []).length || (x.trou.b || []).length;
+
     if (!obstacles) h += '<p class="cg-note">Aucun obstacle cartographié sur ce trou. Risque inconnu.</p>';
     function taux(b) { return Math.round(100*b.danger/b.n) + ' %'; }
     r.choix.forEach(function (k) {
       var b = k.bilan, attr = 'data-v="' + at(k.id) + '"';
       h += '<div class="cg-option' + (k.id === r.actif ? ' actif' : '') + '">' +
         boutonGPS("gps-choix", '<span>' + t(nomClub(k.id)) + ' · ' + k.f.med + ' m</span><small>Reste ≈ ' + k.reste + ' m ›</small>', 'large', attr);
+      h += '<p class="cg-repartition">' + t(k.origine + (k.f.n > 1 ? " · " + k.f.n + " coups · " + libFourchette(k.f) : "")) + '</p>';
       if (r.fiable && obstacles) {
-        if (!b) h += '<p>' + k.n + '/10 coups avec distance de vol et écart latéral</p>';
+        if (!b) h += '<p>' + k.n + (k.total ? '/10 coups GPS avec cible ou écart latéral</p>' : '/10 coups avec vol et écart latéral</p>');
         else {
-          h += '<p><b>' + taux(b) + ' en obstacle</b> · ' + b.danger + ' sur ' + b.n + ' coups</p>' +
+          h += '<p><b>' + taux(b) + ' projetés en obstacle</b> · ' + b.danger + ' sur ' + b.n + ' coups</p>' +
             '<div class="cg-barre"><i style="width:' + (100*b.eau/b.n) + '%"></i><i style="width:' + (100*b.sable/b.n) + '%"></i></div>' +
             '<p class="cg-repartition">Eau ' + (b.eauConnue ? b.eau : 'inconnue') + ' · Bunker ' + (b.sableConnu ? b.sable : 'inconnu') + ' · Fairway ou green ' + b.jouable + '</p>';
           if (b.conseil && (!pos.gps || Math.abs(b.conseil.ecart) >= pos.pr)) {
@@ -13279,7 +13626,7 @@ function filtrerChronologie(ev, f) {
       }
       h += '</div>';
     });
-    return h + '<p class="cg-note">Le reste est la distance au centre du green après un coup dans l’axe à ta distance médiane. Les pourcentages rejouent jusqu’à 60 pleins coups sur les obstacles connus. La carte peut être incomplète. Le vent et la roule ne sont pas pris en compte.</p>';
+    return h + '<p class="cg-note">Le reste est la distance au centre du green après un coup dans l’axe à ta distance médiane. Les pourcentages rejouent jusqu’à 60 pleins coups sur les obstacles connus. La carte peut être incomplète. Les impacts de vol et les arrêts GPS sont analysés séparément. Le vent n’est pas modélisé.</p>';
   }
   ACTIONS["gps-viser"] = function (el) {
     var x = ctxCarte(), r = comparaisonGPS(x, positionJoueur(x)), id = el.getAttribute("data-v");
@@ -13298,6 +13645,14 @@ function filtrerChronologie(ev, f) {
       titre = (v === "score" ? "Score du trou " : "Saisie complète · trou ") + numeroTrou(x.p, x.p.i);
       h = scoreGPS(x, v === "score-complet");
     }
+    if (v === "suite") { titre = "À la balle"; h = suiteGPS(x); }
+    if (v === "relecture") {
+      var dernier = historiqueGPS(x).dernier;
+      titre = "Dernier passage";
+      h = dernier ? relectureGPS(dernier.p,dernier.i,ui.relectureNumero,true) : "";
+      h += voletGPS("traces","Retour aux traces","large");
+    }
+    if (v === "traces") { titre = "Traces du trou " + numeroTrou(x.p,x.p.i); h = optionsTraces(x); }
     if (v === "options") {
       titre = "Carte et GPS";
       h = carteReglagesHTML() +
@@ -13308,15 +13663,15 @@ function filtrerChronologie(ev, f) {
     }
     if (v === "clubs") {
       titre = "Choisir un club";
-      h = '<div class="cg-grille">' + boutonGPS("gps-choix", "Auto", "", 'data-v="" aria-pressed="' + !ui.carteClub + '"') +
+      h = switchDistancesGPS() + '<div class="cg-grille">' + boutonGPS("gps-choix", "Auto", "", 'data-v="" aria-pressed="' + !ui.carteClub + '"') +
         sacActuel().map(function (id) {
-          var f = fourchetteDe(id);
+          var f = clubCarte(id).f;
           return boutonGPS("gps-choix", t(nomClub(id)) + (f ? '<small>' + f.med + ' m</small>' : ""), "", 'data-v="' + at(id) + '" aria-pressed="' + (ui.carteClub === id) + '"');
         }).join("") + '</div><p class="cg-note">Distances médianes de ton sac. En mode Auto, le club suit la distance visée.</p>';
     }
     if (v === "dangers") {
       titre = "Club et obstacles";
-      h = pos ? coneHTML(x, pos) : '<p>Place ta balle pour voir les distances.</p>';
+      h = pos ? switchDistancesGPS() + coneHTML(x, pos) : '<p>Place ta balle pour voir les distances.</p>';
     }
     if (v === "coup") {
       titre = "Noter un coup";
@@ -13343,20 +13698,25 @@ function filtrerChronologie(ev, f) {
     return m;
   }
   function barreGPS(x, pos) {
-    var c = coneCourant(x, pos), id = ui.carteClub || (c && c.id), f = id && fourchetteDe(id);
+    var c = coneCourant(x, pos), id = ui.carteClub || (c && c.id), modele = id && clubCarte(id), f = modele && modele.f;
     var suivi = ui.carteSuivi, h = "";
     if (suivi) {
       var d = pos && pos.gps ? Math.round(dist2(suivi.q, pos.q)) : null;
+      var stable = fixPourCoup(x), proche = stable && distanceGPS(suivi.ll,stable.ll) <= suivi.pr+stable.pr;
+      var action = !stable ? boutonGPS("gps-affiner","Stabiliser le GPS","cg-go") :
+        proche ? (ui.carteMesure ? boutonGPS("gps-but","Garder cette visée","cg-go") : boutonGPS("gps-arrivee","Rejoins ta balle","cg-go","disabled")) :
+        suivi.club ? boutonGPS("gps-arrivee","Détails") + voletGPS("suite","Arrivée et suite","cg-go") : boutonGPS("gps-arrivee","Marquer l’arrivée","cg-go");
       h = '<div class="cg-ligne"><b>' + t((suivi.club ? nomClub(suivi.club) : "Coup en cours") + (d == null ? "" : " · ≈ " + d + " m")) + '</b>' +
         boutonGPS("gps-annuler", "Annuler") + '</div><div class="cg-actions">' +
-        (fixPourCoup(x) ? boutonGPS("gps-arrivee", "Marquer l’arrivée", "cg-go") : boutonGPS("gps-affiner", "Stabiliser le GPS", "cg-go")) + '</div>';
+        action + '</div>';
     } else {
-      var texte = (id ? t(nomClub(id)) : "Choisir un club") + (f ? ' <span>· ' + f.med + ' m</span>' : "");
+      var texte = (id ? t(nomClub(id)) : "Choisir un club") + (f ? ' <span>· ' + f.med + (modele.total ? ' m GPS' : ' m') + '</span>' : "");
       var estime = c && (c.e.estimeeP || c.e.estimeeL || c.e.estimation);
       h = '<div class="cg-ligne">' + voletGPS("clubs", icone("putt") + '<span>' + texte + '</span>' + icone("chevron"), "cg-club") +
         boutonGPS("gps-dispersion", '<span>Dispersion' + (estime ? '<small>estimée</small>' : '') + '</span><i></i>', "cg-switch",
           'role="switch" aria-checked="' + (!!c && !VUE.zoom && ui.carteDispersion !== false) + '"' + (!c || VUE.zoom ? " disabled" : "")) + '</div>' +
-        (x.trou && !ui.carteDessin ? voletGPS("strategie", "Comparer les clubs" + icone("chevron"), "cg-comparer large") : "") +
+        (x.trou && !ui.carteDessin ?  '<div class="cg-raccourcis">' + voletGPS("strategie", "Comparer les clubs", "cg-comparer") +
+          (coupsDuTrou(x.p,x.p.i).length >= 15 ? "" : pos && pos.gps ? boutonGPS(fixPourCoup(x) ? "gps-depart" : "gps-affiner", fixPourCoup(x) ? "Départ GPS" : "Stabiliser", "cg-comparer") : "") + '</div>'  : "") +
         '<div class="cg-actions">' + voletGPS("coup", '<b>＋</b> Noter un coup', "cg-go") +
         voletGPS("score", icone("carteScore") + " Score", "cg-score") + '</div>';
     }
@@ -13368,11 +13728,16 @@ function filtrerChronologie(ev, f) {
     var h = '<div class="cg-outils">' + boutonGPS("gps-volet", icone("reglages"), "", 'data-v="options" aria-label="Options de la carte"');
     if (x.trou) {
       h += boutonGPS("gps-zoom", icone(ui.carteZoom === "green" ? "carte" : "drapeau"), "", 'aria-label="' + (ui.carteZoom === "green" ? "Revenir au trou" : "Zoom sur le green") + '"');
+      h += boutonGPS("gps-volet", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>', "cg-traces", 'data-v="traces" aria-label="Traces GPS du trou" aria-pressed="' + !!ui.traceFiltre + '"');
       if (pos) h += boutonGPS("gps-volet", icone("entrainement"), "", 'data-v="dangers" aria-label="Club et obstacles"');
     }
     h += '</div>' + boutonGPS("carte-gps", icone("position"), "cg-recentre", 'aria-label="Recentrer sur le GPS"');
     if (ui.carteDessin) h += boutonGPS("carte-dessin", "Annuler", "cg-reset");
     else if (ui.carteMesure) h += boutonGPS("gps-effacer", "× Cible", "cg-reset");
+    if (!info && pos && ui.carteMesure) {
+      var z = traverseesGPS(pos.q,ui.carteMesure.q,x.trou)[0];
+      if (z && z.debut <= dist2(pos.q,ui.carteMesure.q)) info = z.nom + " · " + z.debut + "–" + z.fin + " m" + (z.surCible ? " · cible dedans" : "");
+    }
     if (info) h += '<div class="cg-info">' + t(info) + '</div>';
     var credit = x.carte && x.carte.src === "releve" ? "Relevés du parcours" : "© contributeurs OpenStreetMap";
     return h + '<span class="cg-credit">' + credit + (photoOk(x.carte) ? " · © IGN" : "") + '</span>';
@@ -13430,6 +13795,7 @@ function filtrerChronologie(ev, f) {
   ACTIONS["gps-volet"] = function (el) {
     var ancien = ui.carteVolet;
     ui.carteVolet = el.getAttribute("data-v");
+    ui.relectureNumero = null;
     if (ancien === "score-complet") ui.pvLong = false;
     if (ui.carteVolet === "score-complet") ui.carteScoreHaut = 0;
     if (ui.carteVolet === "coup" || ui.carteVolet === "strategie") affinerGPS();
@@ -13455,25 +13821,73 @@ function filtrerChronologie(ev, f) {
     var x = ctxCarte(), c = coneCourant(x, positionJoueur(x));
     ouvrirCoupCarte(ui.carteClub || (c && c.id), null);
   };
+  function reprendreDepart(x) {
+    var p = x && x.p, d = p && p.departGPS;
+    ui.carteSuivi = null;
+    if (!d) return;
+    if (p.i !== d.i || Date.now()-d.t > 7200000 || !x.carte) { delete p.departGPS; return; }
+    ui.carteSuivi = Object.assign({ q:projeter(x.carte.o,d.ll[0],d.ll[1]) },d);
+  }
+  function departGPS(x,pos,id) {
+    var m = ui.carteMesure;
+    return { i:x.p.i, t:Date.now(), ll:pos.ll.slice(), pr:pos.pr, club:id || null,
+      butGPS:m && m.pc === x.p.pc && m.h === x.h ? deprojeter(x.carte.o,m.q[0],m.q[1]) : null };
+  }
   ACTIONS["gps-depart"] = function () {
     var x = ctxCarte(), pos = fixPourCoup(x);
-    if (!pos) { message("Attends une position GPS plus précise."); majCartePanneau(); return; }
+    if (ui.carteSuivi || coupsDuTrou(x.p,x.p.i).length >= 15) return;
+    if (!pos) { ACTIONS["gps-affiner"](); return; }
     var c = coneCourant(x, pos);
-    ui.carteSuivi = { q: pos.q, ll: pos.ll.slice(), club: ui.carteClub || (c && c.id), pr: pos.pr };
-    ui.carteVolet = null; ui.carteMesure = null; majCartePanneau();
+    x.p.departGPS = departGPS(x,pos,ui.carteClub || (c && c.id));
+    reprendreDepart(x); sauver();
+    ui.carteVolet = null; ui.carteMesure = null; ui.traceFiltre = null; ui.carteZoom = "auto"; majCartePanneau();
   };
-  ACTIONS["gps-affiner"] = function () { affinerGPS(); message("Reste immobile quelques secondes à côté de la balle."); };
-  ACTIONS["gps-annuler"] = function () { ui.carteSuivi = null; majCartePanneau(); };
-  ACTIONS["gps-arrivee"] = function () {
+  ACTIONS["gps-but"] = function () {
+    var x = ctxCarte(), s = x.p.departGPS, pos = fixPourCoup(x);
+    if (!s || !pos || !ui.carteMesure || distanceGPS(s.ll,pos.ll)>s.pr+pos.pr) return;
+    s.butGPS = departGPS(x,pos,s.club).butGPS; reprendreDepart(x);
+    ui.carteMesure = null; sauver(); majCartePanneau(); messageEnregistre("Visée associée au coup en cours.");
+  };
+  ACTIONS["gps-affiner"] = function () { affinerGPS(true); message("Reste immobile quelques secondes à côté de la balle."); };
+  ACTIONS["gps-annuler"] = function () { delete etat.partie.departGPS; ui.carteSuivi = null; sauver(); majCartePanneau(); };
+  function validerArrivee(suite) {
     var x = ctxCarte(), pos = fixPourCoup(x), suivi = ui.carteSuivi;
-    if (!pos || !suivi) { message("Attends une position GPS plus précise."); majCartePanneau(); return; }
+    if (!suivi || suivi.i !== x.p.i || ui.pvCoup) return;
+    if (!pos) { ACTIONS["gps-affiner"](); majCartePanneau(); return; }
     var d = distanceGPS(suivi.ll, pos.ll);
     if (d <= suivi.pr + pos.pr || d > 400) {
       message(d > 400 ? "Distance supérieure à 400 m. Vérifie la position." : "Déplacement trop faible pour la précision du GPS.");
       return;
     }
-    ouvrirCoupCarte(suivi.club, { g: suivi.ll.concat(pos.ll), d: d, gpsMsg: "Précision GPS · départ ± " + suivi.pr + " m · arrivée ± " + pos.pr + " m" });
+    var m = { g: suivi.ll.concat(pos.ll), d:d, precGPS:[suivi.pr,pos.pr], butGPS:suivi.butGPS,
+      gpsMsg: "Précision GPS · départ ± " + suivi.pr + " m · arrivée ± " + pos.pr + " m" };
+    if (suite != null && suivi.club) {
+      m.rapide = true;
+      if (suite) {
+        if (!CLUB[suite] || coupsDuTrou(x.p,x.p.i).length >= 14) return;
+        m.suivant = departGPS(x,pos,suite);
+      }
+    }
+    ouvrirCoupCarte(suivi.club,m);
+  }
+  ACTIONS["gps-arrivee"] = function () { validerArrivee(null); };
+  ACTIONS["gps-suite"] = function (el) {
+    if (ui.carteVolet === "suite") validerArrivee(el.getAttribute("data-v"));
   };
+  function suiteGPS(x) {
+    var s = ui.carteSuivi, pos = fixPourCoup(x);
+    if (!s || !pos) return boutonGPS("gps-affiner", "Stabiliser le GPS", "large");
+    var d = distanceGPS(s.ll,pos.ll);
+    if (d <= s.pr+pos.pr || d>400) return '<p>Rejoins ta balle et attends une position stable.</p>';
+    var h = '<p><b>' + t(nomClub(s.club)) + ' · ' + d + ' m</b> au total, roule comprise</p>' +
+      boutonGPS("gps-suite", "Enregistrer et terminer le suivi", "large cg-go", 'data-v=""');
+    if (coupsDuTrou(x.p,x.p.i).length < 14) h += '<h4>Enregistrer et enchaîner</h4><p class="cg-note">Choisis le prochain club. L’arrivée devient ton nouveau départ GPS.</p><div class="cg-grille">' +
+      modeleCarte().clubs.map(function(k) {
+        return boutonGPS("gps-suite",t(nomClub(k.id))+(k.f ? '<small>'+k.f.med+(k.total ? ' m GPS':' m')+'</small>' : ""),"",'data-v="'+at(k.id)+'"');
+      }).join("") + '</div>';
+    return h + '<p class="cg-note">Enregistrement en plein coup. Pour une approche ou un coup partiel, utilise « Détails ». Le score reste séparé.</p>' +
+      boutonGPS("gps-arrivee", "Détails du coup", "large");
+  }
 
   /* ============================================================
      ANALYSE DE PERFORMANCE (interface) : ton jeu sur 100, priorité de la semaine,
@@ -14766,7 +15180,9 @@ function filtrerChronologie(ev, f) {
   function ligneEtagement(id, an) {
     var c = CLUB[id], M = mesuresClubParSource(id), st = statsClub(M.observees), fo = M.n >= MIN_OBS_DISTANCE ? fourchette(M.observees) : null, sh = statsClub(M.heritees), al = alertesDe(an, id);
     var k = st && fo ? "obs" : st ? "peu" : M.reference != null ? "ref" : sh ? "herit" : "vide";
-    var v = k === "obs" || k === "peu" ? st.moy : k === "ref" ? M.reference : k === "herit" ? sh.moy : null;
+    var choix = fourchetteDe(id), v = choix ? choix.med : null;
+    if (M.n < MIN_OBS_DISTANCE && M.reference != null) k = "ref";
+    else if (M.n < MIN_OBS_DISTANCE && sh) k = "herit";
     var lib = v == null ? "—" : k === "ref" ? "réf. " + v + " m" : k === "herit" ? v + " m hérité" : v + " m";
     /* Note seulement quand elle apprend quelque chose : écart anormal, ou un ou deux coups seulement. */
     var note = al.length ? noteEcartSac(al[0], id) : k === "peu" ? "Peu de coups (" + M.n + "/" + MIN_OBS_DISTANCE + ")" : "";
@@ -14819,14 +15235,14 @@ function filtrerChronologie(ev, f) {
 
   /* En tête de la fiche d'un club : ce que disent ses données, par provenance. */
   function ficheClubSyntheseHTML(id) {
-    var M = mesuresClubParSource(id), st = statsClub(M.observees), fo = M.n >= MIN_OBS_DISTANCE ? fourchette(M.observees) : null, sh = statsClub(M.heritees);
-    var P = profilClub(partiesAnalyse(), id), D = P.distance, dir = P.direction, cases = [];
-    cases.push({ t: "Distance observée", v: st ? st.moy + " m" : "–", x: st ? pluriel(M.n, "coup") + " sur le parcours" + (D && D.gps ? ", dont " + D.gps + " au GPS" : "") + (fo && fo.bas !== fo.haut ? ", habituellement " + fo.bas + " à " + fo.haut + " m" : "") : "Aucun coup mesuré sur le parcours.", prov: st ? "Observé" : "Inconnu" });
-    cases.push({ t: "Référence", v: M.reference != null ? M.reference + " m" : "–", x: M.reference != null ? "saisie par toi, pour choisir ton club" : "facultative, à saisir plus bas", prov: "Référence" });
-    if (sh) cases.push({ t: "Mesures héritées", v: sh.moy + " m", x: pluriel(M.heritees.length, "mesure") + " ancienne" + (M.heritees.length > 1 ? "s" : "") + ", hors moyennes", prov: "Héritée" });
-    if (dir && dir.n) cases.push({ t: "Direction", v: dir.partCentre + " % dans l'axe", x: dir.partGauche + " % à gauche · " + dir.partDroite + " % à droite, sur " + pluriel(dir.n, "coup"), prov: "Observé" });
-    var h = '<div class="fiche-club-synthese">' + kpisHTML(cases.map(function (c) { return { t: c.t, v: c.v, ctx: c.x, prov: c.prov }; }));
-    return h + '</div>';
+    var M = mesuresClubParSource(id), vol = fourchette(M.observees), gps = totauxGPS()[id];
+    function caseDistance(lib,f,texte) {
+      return '<div class="club-distance"><b>'+t(lib)+'</b><p class="mj-val main">'+(f ? f.med+" m" : "–")+'</p><p class="aide">'+
+        t(f ? pluriel(f.n,"coup") + (f.provisoire ? " · provisoire" : " · " + libFourchette(f)) : texte)+'</p></div>';
+    }
+    var secours = M.reference != null ? "Référence "+M.reference+" m" : M.heritees.length ? "Ancienne mesure "+fourchette(M.heritees).med+" m" : "À renseigner";
+    return '<div class="club-portees">'+caseDistance("Portée",vol,secours)+
+      (gps && gps.f ? caseDistance("Total GPS",gps.f)+'</div><p class="aide">Médianes des pleins coups. Le total GPS inclut la roule.</p>' : "</div>");
   }
   /* ============================================================
      V4-S04 : FICHE INDIVIDUELLE D'UN CLUB — une page de Sac (plus une fiche par-dessus l'écran).
@@ -14876,14 +15292,11 @@ function filtrerChronologie(ev, f) {
       '<button class="lien retour" type="button" data-a="club-retour">' + icone("retour") + ' Sac</button>' +
       (id !== "putter" ? '<button class="icone-btn" type="button" data-a="club-reglages" aria-label="' + at("Réglages de " + nom + " : référence, loft, mesures héritées") + '">' + icone("reglages") + '</button>' : '') + '</div>';
     if (id === "putter") return h + putterPageHTML() + navClubsHTML(av, ap, nomNav) + '</div>';
-    var P = profilClub(partiesAnalyse(), id), M = mesuresClubParSource(id), st = statsClub(M.observees), fo = M.n >= MIN_OBS_DISTANCE ? fourchette(M.observees) : null, sh = statsClub(M.heritees);
-    var D = P.direction, Ar = P.arrivees, T = P.tendance, Dist = P.distance;
+    var P = profilClub(partiesAnalyse(), id), M = mesuresClubParSource(id), sh = statsClub(M.heritees);
+    var D = P.direction, Ar = P.arrivees, T = P.tendance, gps = totauxGPS()[id];
     h += '<h1>' + t(nom) + '</h1><p class="page-sous">' + t(P.n ? pluriel(P.n, "coup") + " enregistré" + (P.n > 1 ? "s" : "") + " · " + pluriel(P.parties, "partie") : "Aucun coup enregistré avec ce club") + '</p>' +
       (etat.carnet.sac && sacActuel().indexOf(id) < 0 ? '<p class="marque-retire">' + t("Hors du sac · historique gardé") + '</p>' : '');
-    /* Distance : observée en grand ; sinon la référence ou l'héritée, marquées, en petit. */
-    h += '<div class="club-distance"><p class="mj-val main">' + t(st ? st.moy + " m" : "–") + '</p><p class="aide">' + t(st
-        ? (fo && fo.bas !== fo.haut ? fo.bas + "–" + fo.haut + " m · " : "") + pluriel(M.n, "mesure") + " sur le parcours" + (Dist.gps ? ", dont " + Dist.gps + " au GPS" : "") + (M.n < MIN_OBS_DISTANCE ? " · peu de coups" : "")
-        : "Aucune distance mesurée sur le parcours" + (M.reference != null ? " · référence " + M.reference + " m" : sh ? " · " + sh.moy + " m hérité" : "")) + '</p></div></section>';
+    h += ficheClubSyntheseHTML(id) + '</section>';
     /* Direction en trois catégories : jamais de dispersion métrique dessinée ici. */
     h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction des coups", { aide: '<p>' + t("Gauche ou droite : à plus de " + SEUIL_LATERAL + " m de la ligne de visée, d'après le côté noté pour chaque coup. Trois catégories seulement, pas une mesure de dispersion.") + '</p>' }) +
       (D.n ? '<div class="club-dir3">' + [["Gauche", D.partGauche], ["Axe", D.partCentre], ["Droite", D.partDroite]].map(function (x) {
@@ -14899,7 +15312,7 @@ function filtrerChronologie(ev, f) {
     /* Historique, comparaison, provenance : au détail. */
     var coups = coupsDuClub(partiesAnalyse(), id).slice(-30).reverse();
     var hist = coups.length ? '<ul class="club-hist">' + coups.map(function (x) {
-        var c = x.coup, d = estNombre(c.d) ? (c.dm ? "≈ " : "") + c.d + " m" + (c.dm ? " (estimée)" : c.gps ? " (GPS)" : "") : "distance non notée";
+        var c = x.coup, d = estNombre(c.d) ? (c.dm ? "≈ " : "") + c.d + " m" + (c.dm ? " (estimée)" : c.source === "gps" ? " (GPS)" : "") : "distance non notée";
         var dir = x.lateral == null ? "" : x.lateral < -SEUIL_LATERAL ? " · à gauche" : x.lateral > SEUIL_LATERAL ? " · à droite" : " · dans l'axe";
         return '<li><span>' + t((x.jour ? dateCourte(x.jour) : "") + " · trou " + (x.trou + 1)) + '</span><span>' + t(d + dir) + '</span></li>';
       }).join("") + '</ul>' + (P.n > 30 ? '<p class="aide">' + t("Les 30 coups les plus récents sur " + P.n + ".") + '</p>' : '') : '<p class="aide">' + t("Aucun coup noté avec ce club.") + '</p>';
@@ -14912,7 +15325,8 @@ function filtrerChronologie(ev, f) {
       '<li><details class="pli-ligne"><summary>' + t("Historique des coups") + '</summary>' + hist + '</details></li>' +
       '<li><button class="ligne" type="button" data-a="club-comparer"><span class="quoi"><b>' + t("Comparer un club") + '</b></span><span class="chev" aria-hidden="true">›</span></button></li>' +
       '<li><details class="pli-ligne"><summary>' + t("Données et mesures") + '</summary><ul class="club-prov">' +
-        ligneClubPage("Distances observées", t(M.n ? pluriel(M.n, "coup") + " joué" + (M.n > 1 ? "s" : "") + (Dist.gps ? ", dont " + Dist.gps + " au GPS (roule comprise)" : "") : "aucune")) +
+        ligneClubPage("Portées observées", t(M.n ? pluriel(M.n,"coup") : "aucune")) +
+        (gps && gps.f ? ligneClubPage("Total GPS",t(pluriel(gps.f.n,"coup")+" · roule comprise")) : "") +
         ligneClubPage("Distance de référence", t(M.reference != null ? M.reference + " m, saisie par toi, hors moyennes" : "aucune")) +
         ligneClubPage("Mesures héritées", t(M.heritees.length ? pluriel(M.heritees.length, "mesure") + " (" + sh.moy + " m), hors moyennes" : "aucune")) +
         ligneClubPage("Estimations", t("jamais comptées")) + '</ul></details></li></ul></section>';
@@ -15169,7 +15583,7 @@ function filtrerChronologie(ev, f) {
       var mes = coups.filter(function (x) { return x.c.d; }).length;
       h += '<details><summary>' + t(pluriel(coups.length, "coup") + " noté" + (coups.length > 1 ? "s" : "") + ", dont " + mes + " mesuré" + (mes > 1 ? "s" : "")) + '</summary><ul class="liste-coups">' +
         coups.map(function (x) { return '<li>' + t("Trou " + (o + x.k + 1) + " · " + libCoup(x.c, x.n)) + '</li>'; }).join("") + '</ul>' +
-        '<p class="aide">Les coups mesurés comptent dans les distances de ton sac et dans ta matrice de wedges.</p></details>';
+        '<p class="aide">Le sac affiche séparément les distances de vol et les totaux GPS, roule comprise.</p></details>';
     }
     if (ui.partage) h += '<p style="margin-top:14px"><button class="btn large" type="button" data-a="pt-image" data-id="' + i + '">Partager la carte en image</button></p>';
     return h;

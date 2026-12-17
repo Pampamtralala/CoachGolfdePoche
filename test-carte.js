@@ -326,5 +326,34 @@ const T = D.trous().map(t => Object.assign({}, t, { dep: P(t.dep), green: P(t.gr
   ok(C.bilanVisee([0,0],[150,0],{...tr,e:[rectangle(140,165,-15,-10)]},l).eau===4,'axe de jeu vers l’est');
 }
 
+/* GPS terrain : ne jamais transformer un arrêt en distance de vol. */
+{
+  const o = D.O, ll = (x,y) => C.deprojeter(o,x,y);
+  const c = {c:"b5", g:o.concat(ll(10,150)), d:150, precGPS:[4,6], source:"gps", distanceType:"total", butGPS:ll(0,160)};
+  const total = C.pointTotalGPS(c);
+  ok(total.d===150 && total.l===10 && !C.volUtilisable(c),"GPS à droite de la cible, roule comprise");
+  ok(C.pointTotalGPS({...c,g:o.concat(ll(-10,150))}).l===-10,"écart à gauche");
+  ok(C.pointTotalGPS({...c,butGPS:null}).l===null,"pas de cible supposée");
+  ok(C.pointTotalGPS({...c,precGPS:null}).l===null,"axe sans précision non utilisé");
+  ok(C.pointTotalGPS({...c,l:-3}).l===-3,"écart saisi prioritaire");
+  for (const patch of [{g:null},{g:[-95,1,2,3]},{x:1},{dm:1},{source:"manuel"},{distanceType:"carry"},{d:140},{g:o.concat(ll(0,8)),d:8}]) {
+    ok(!C.pointTotalGPS({...c,...patch}),"exclure du modèle GPS "+JSON.stringify(patch));
+  }
+  const l = C.tracesGolf([{},c],o);
+  ok(l.length===1 && l[0].numero===2 && l[0].but && l[0].prec[1]===6,"mémoire du numéro, de la cible et de la précision");
+  ok(!C.tracesGolf([c],o,{g:[1800,0,1802,0,1800,3].map(v=>10*v)}).length,"trou trop éloigné");
+  const tr={e:[[-15,100,10,100,10,140,-15,140].map(v=>10*v)],b:[[-5,50,5,50,5,60,-5,60].map(v=>10*v),[10,20,20,20,20,30,10,30].map(v=>10*v)]};
+  const z = C.traverseesGPS([0,0],[0,115],tr);
+  ok(z.length===2 && z[0].nom==="Bunker" && z[0].debut===50 && z[0].fin===60,"ordre des obstacles et bunker latéral ignoré");
+  ok(z[1].nom==="Eau" && z[1].surCible && z[1].fin===140,"cible dans l’eau");
+  ok(C.traverseesGPS([0,115],[0,180],tr)[0].debut===0,"départ dans l'obstacle");
+  ok(!C.traverseesGPS([0,0],[0,-50],tr).length,"obstacle derrière le joueur");
+  ok(!C.traverseesGPS([0,0],[0,0],tr).length,"visée vide");
+  ok(C.traverseesGPS([0,0],[0,200],{b:[[-5,5,5,5,5,10,-2,10,-2,15,5,15,5,20,-5,20].map(v=>10*v)]}).length===2,"deux traversées d’un même polygone");
+  const marche = [0,1.5,3].map((x,i)=>({ll:ll(x,0),pr:4,t:i*1000}));
+  ok(!C.positionStableGPS(marche,2000),"ne pas marquer un coup en marchant");
+  ok(C.positionStableGPS(marche.concat([3,3,3].map((x,i)=>({ll:ll(x,0),pr:4,t:3000+i*1000}))),5000),"nouvelle position après arrêt");
+}
+
 console.log(n + ' vérifications · ' + ko + ' échec' + (ko > 1 ? 's' : ''));
 process.exit(ko ? 1 : 0);

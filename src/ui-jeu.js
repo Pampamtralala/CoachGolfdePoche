@@ -344,13 +344,14 @@
     /* Le départ d'un coup reprend l'arrivée du coup précédent, quand elle a été marquée. */
     var g = c && c.g ? c.g.slice() : (prec && prec.g && prec.g[2] != null ? [prec.g[2], prec.g[3], null, null] : null);
     ui.pvCoup = c ? { i: i, c: c.c, d: c.dm ? null : c.d, a: c.a, g: g, l: c.l != null ? c.l : null, p: c.p || null, t: c.t || "",
-        source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
+        precGPS:c.precGPS, butGPS:c.butGPS, precDepart:c.precGPS && c.precGPS[0], source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
       : { i: -1, c: null, d: null, a: "plein", g: g, l: null, p: l.length ? lieDepuisCarte(g) : "dep", t: "",
         source: "inconnu", distanceType: "inconnu", mesureLe: null };
     if (id && CLUB[id]) ui.pvCoup.c = id;
     if (mesure) {
       Object.assign(ui.pvCoup, mesure, { source: "gps", distanceType: "total", mesureLe: Date.now() });
       if (l.length) ui.pvCoup.p = lieDepuisCarte(mesure.g);
+      if (mesure.rapide) { ACTIONS["pv-coup-ok"](); return; }
     }
     ui.pvRetour = i >= 0 ? '[data-a="pv-coup"][data-v="' + i + '"]' : '[data-a="pv-coup"][data-v="-1"]';
     rendrePartie();
@@ -409,14 +410,14 @@
       var g = C.g ? C.g.slice() : [null, null, null, null];
       if (k === "a") {
         if (C.source === "gps") { C.d = null; C.source = "inconnu"; C.distanceType = "inconnu"; C.mesureLe = null; }
-        C.precDepart = prec; g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué, à " + prec + " m près. Marque l'arrivée quand tu es à la balle."; }
+        C.butGPS = null; C.precGPS = null; C.precDepart = prec; g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué, à " + prec + " m près. Marque l'arrivée quand tu es à la balle."; }
       else {
         g[2] = pos[0]; g[3] = pos[1];
         var d = distanceGPS([g[0], g[1]], [g[2], g[3]]);
         if (d <= (C.precDepart || 12) + prec) {
           g[2] = null; g[3] = null; C.gpsMsg = "Coup trop court pour la précision du GPS."; rendrePartie(); return;
         }
-        if (d >= 1 && d <= 400) { C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
+        if (d >= 1 && d <= 400) { C.precGPS = C.precDepart ? [C.precDepart,prec] : null; C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
         else { C.gpsMsg = "Distance hors limites. Vérifie les deux positions."; rendrePartie(); return; }
         C.gpsMsg = "Distance totale mesurée : " + d + " m. GPS à l’arrivée ± " + prec + " m.";
       }
@@ -432,6 +433,10 @@
       source: C.d != null ? (C.source || "inconnu") : "inconnu",
       distanceType: C.d != null ? (C.distanceType || "inconnu") : "inconnu",
       mesureLe: C.d != null ? (C.mesureLe || null) : null };
+    if (coup.g && coup.source === "gps") {
+      if (C.precGPS) coup.precGPS = C.precGPS.slice();
+      if (C.butGPS) coup.butGPS = C.butGPS.slice();
+    }
     if (C.l != null) coup.l = C.l;
     if (C.p) coup.p = C.p;
     if (C.t) coup.t = C.t;
@@ -452,10 +457,16 @@
       var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
       if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
     }
-    if (ui.pvPanneau === "carte" && ui.carteVolet !== "score-complet") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
+    if (C.i < 0) {
+      if (C.suivant) p.departGPS = C.suivant;
+      else delete p.departGPS;
+      reprendreDepart(ctxCarte());
+      if (ui.carteVolet !== "score-complet") { ui.carteMesure = null; ui.carteClub = null; }
+    }
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
-    if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");
+    if (C.rapide) messageEnregistre(nomClub(coup.c) + " · " + coup.d + " m enregistrés" + (C.suivant ? " · Suivi " + nomClub(C.suivant.club) : ""));
+    else if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");
     else if (!coup.d) message("Coup noté, distance inconnue.");
     else if (coup.d && coupPlein(coup) && coup.distanceType !== "total") message(nomClub(coup.c) + " : " + coup.d + " m notés. Ton sac est à jour.");
     else if (coup.d && coup.distanceType === "total") message("Distance totale GPS enregistrée : elle ne remplace pas ta distance de vol.");

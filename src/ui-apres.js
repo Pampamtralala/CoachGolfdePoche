@@ -157,7 +157,7 @@
       var mes = coups.filter(function (x) { return x.c.d; }).length;
       h += '<details><summary>' + t(pluriel(coups.length, "coup") + " noté" + (coups.length > 1 ? "s" : "") + ", dont " + mes + " mesuré" + (mes > 1 ? "s" : "")) + '</summary><ul class="liste-coups">' +
         coups.map(function (x) { return '<li>' + t("Trou " + (o + x.k + 1) + " · " + libCoup(x.c, x.n)) + '</li>'; }).join("") + '</ul>' +
-        '<p class="aide">Les coups mesurés comptent dans les distances de ton sac et dans ta matrice de wedges.</p></details>';
+        '<p class="aide">Le sac affiche séparément les distances de vol et les totaux GPS, roule comprise.</p></details>';
     }
     if (ui.partage) h += '<p style="margin-top:14px"><button class="btn large" type="button" data-a="pt-image" data-id="' + i + '">Partager la carte en image</button></p>';
     return h;

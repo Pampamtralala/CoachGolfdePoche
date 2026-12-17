@@ -263,20 +263,23 @@
   }
   /* ---------- Depuis la balle : cône de dispersion du club et dangers devant ---------- */
   function clubsCone() {
-    return clubsFourchettes().filter(function (c) { return c.f; }).sort(function (a, b) { return b.f.med - a.f.med; }).map(function (c) { return c.id; });
+    return modeleCarte().clubs.filter(function (c) { return c.f; }).sort(function (a, b) { return b.f.med - a.f.med; }).map(function (c) { return c.id; });
   }
   /* Cible : le point touché, sinon le milieu du green. Club : choisi par le joueur, sinon celui de la distance. */
   function coneCourant(x, pos) {
     if (!x || !x.trou || !pos) return null;
     var M = ui.carteMesure, aPoint = M && M.pc === x.pc.id && M.h === x.h, cib = aPoint ? M.q : centrePoly(dePlat(x.trou.g));
     var dist = dist2(pos.q, cib); if (dist < 25) return null;
-    var clubs = glisseGPS ? glisseGPS.clubs : clubsFourchettes(), id = ui.carteClub || null, auto = !id;
-    if (!id) { var cp = clubPour(dist, clubs); id = cp ? cp.id : null; }
-    if (!id || !clubs.some(function (c) { return c.id === id && c.f; })) return null;
-    var e = glisseGPS ? (glisseGPS.ellipses[id] || (glisseGPS.ellipses[id] = ellipseDe(id))) : ellipseDe(id);
+    var clubs = glisseGPS ? glisseGPS.clubs : modeleCarte().clubs, id = ui.carteClub || null, auto = !id;
+    if (!id) { var cp = clubPour(dist, clubs);
+      /* Un sac GPS encore incomplet peut ne contenir que le driver. */
+      id = cp && cp.ecart >= -Math.max(15,dist*0.2) ? cp.id : null; }
+    var k = clubs.find(function (c) { return c.id === id && c.f; });
+    if (!k) return null;
+    var e = glisseGPS ? (glisseGPS.ellipses[id] || (glisseGPS.ellipses[id] = ellipseCarte(k))) : ellipseCarte(k);
     if (!e) return null;
     var cn = coneTir(pos.q, cib, e);
-    return cn ? { id: id, auto: auto, e: e, cn: cn, cible: cib, dist: Math.round(dist), point: aPoint } : null;
+    return cn ? { id: id, modele:k, auto: auto, e: e, cn: cn, cible: cib, dist: Math.round(dist), point: aPoint } : null;
   }
   function coneHTML(x, pos) {
     if (!x || !x.trou || !pos) return "";
@@ -286,15 +289,16 @@
       h += '<div class="cone-club"><button class="btn petit" type="button" data-a="carte-club" data-v="long"' + (i <= 0 ? " disabled" : "") + ' aria-label="Club plus long">‹</button>' +
         '<p><b>' + t(nomClub(C.id)) + '</b><small>' + t(C.auto ? "choisi pour " + C.dist + " m" : "choisi par toi") + '</small></p>' +
         '<button class="btn petit" type="button" data-a="carte-club" data-v="court"' + (i < 0 || i >= l.length - 1 ? " disabled" : "") + ' aria-label="Club plus court">›</button></div>' +
-        '<p class="aide">' + t("La balle tombe le plus souvent entre " + cn.court + " et " + cn.long + " m, sur " + (2 * e.rx) + " m de large" + (e.cx ? ", " + Math.abs(e.cx) + " m à " + (e.cx > 0 ? "droite" : "gauche") + " de la visée" : "") + ". " +
+        '<p class="aide">' + t((C.modele.total ? "Zone d’arrêt estimée entre " : "Zone de vol estimée entre ") + cn.court + " et " + cn.long + " m, sur " + (2 * e.rx) + " m de large" + (e.cx ? ", " + Math.abs(e.cx) + " m à " + (e.cx > 0 ? "droite" : "gauche") + " de la visée" : "") + ". " +
           (cn.reste > 3 ? "Il reste environ " + cn.reste + " m jusqu'" + (C.point ? "à ton point" : "au milieu du green") + "." : cn.reste < -3 ? "Ça dépasse " + (C.point ? "ton point" : "le milieu du green") + " de " + (-cn.reste) + " m." : "Pile sur " + (C.point ? "ton point" : "le milieu du green") + ".") +
           (e.estimeeL || e.estimeeP ? " Largeur estimée d'après ton index : note la direction de tes coups pour l'affiner." : "")) + '</p>' +
         (C.auto ? "" : '<button class="lien" type="button" data-a="carte-club" data-v="auto">Laisser l’appli choisir le club</button>');
     } else if (!clubsCone().length) h += '<p class="aide">' + t("Note des distances avec tes clubs (pendant les parties ou au practice) : la carte dessinera ton cône de dispersion.") + '</p>';
+    h += obstaclesAxeHTML(x,pos);
     if (dg.length) h += '<ul class="cone-dangers">' + dg.map(function (d) {
       return '<li><b>' + t(d.nom + " " + d.cote) + '</b> ' + t(d.atteindre ? "bord proche à " + d.atteindre + " m, bord éloigné à " + d.passer + " m" : "tu es dedans") + '</li>';
     }).join("") + '</ul>';
-    else h += '<p class="aide">Aucun obstacle cartographié dans cette direction.</p>';
+    else if (!traverseesGPS(pos.q,C ? C.cible : centrePoly(dePlat(x.trou.g)),x.trou).length) h += '<p class="aide">Aucun obstacle cartographié dans cette direction.</p>';
     return h + '</div>';
   }
   function cartePlanHTML() {
@@ -319,6 +323,8 @@
       if (moi) pts.push(moi);
       if (mes) pts.push(mes);
     }
+    var traces = !zoom && ui.traceFiltre && tracesActives(x);
+    if (traces) traces.passe.concat(traces.live).forEach(function(s){pts.push(V(s.dep),V(s.fin));});
     var zone = document.getElementById("carte-plan");
     var W = zone && zone.clientWidth || 380, H = zone && zone.clientHeight || 520;
     var cadre = cadreGPS(pts, W, H);
@@ -346,6 +352,10 @@
     /* Green en cours de dessin sur la photo */
     var De = ui.carteDessin && ui.carteDessin.pc === x.pc.id && ui.carteDessin.h === x.h ? ui.carteDessin : null;
     if (De && De.e) { var se = S(V(De.e)); h += '<circle class="cp-bord dessin" cx="' + se[0].toFixed(1) + '" cy="' + se[1].toFixed(1) + '" r="6"/>'; }
+    if (traces) {
+      var ecran = function(q){return S(V(q));};
+      h += traitsGPS(traces.passe,ecran,true) + traitsGPS(traces.live,ecran,false);
+    }
     h += '<g id="gps-visee">' + viseeHTML(x, VUE) + '</g>';
     var centre = S([0, 0]);
     h += '<g transform="translate(' + centre.join(" ") + ')" class="gps-mat"><path d="M0 0v-24l16 6-16 6" fill="white" stroke="white" stroke-width="2"/><circle class="cp-milieu" cx="0" cy="0" r="3"/></g>';

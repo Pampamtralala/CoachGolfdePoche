@@ -1414,6 +1414,7 @@
   /*INCLURE:ui-jeu.js*/
   /*INCLURE:ui-strategie.js*/
   /*INCLURE:ui-carte.js*/
+  /*INCLURE:ui-traces.js*/
   /*INCLURE:ui-gps.js*/
   /*INCLURE:ui-analyse.js*/
   /*INCLURE:ui-tableau.js*/

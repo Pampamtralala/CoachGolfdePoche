@@ -392,6 +392,12 @@ function positionStableGPS(hist, now) {
     l.push(p);
   }
   if (l.length < 3 || fin.t - l[l.length-1].t < 1200) return null;
+  /* Une marche régulière peut produire trois points proches. Attendre
+     l'arrêt si le déplacement est cohérent et dépasse le bruit immédiat. */
+  var trajet = 0, depart = l[l.length-1];
+  for (var j=1; j<l.length; j++) trajet += dist2(projeter(l[j-1].ll,l[j].ll[0],l[j].ll[1]),[0,0]);
+  var net = dist2(projeter(fin.ll,depart.ll[0],depart.ll[1]),[0,0]);
+  if (net >= 2.5 && net >= trajet*0.86 && net > (fin.t-depart.t)*0.0008) return null;
   var m = moyenneGPS(l);
   if (m.n < 3 || dist2(projeter(m.ll, fin.ll[0], fin.ll[1]), [0,0]) > 5) return null;
   return { ll: m.ll, pr: Math.max.apply(null, l.map(function (p) { return p.pr; })), n: m.n, t: fin.t };
@@ -441,6 +447,81 @@ function moyenneGPS(pts) {
    pos : la balle ; cible : où le joueur vise (milieu du green ou point touché). Repère local en mètres, nord en haut. */
 /* Rejouer les distances de vol avec leurs écarts latéraux signés.
    Les résultats décrivent les coups projetés, sans modéliser le roulement. */
+/* Points géographiques des coups. Garder les coordonnées absolues pour
+   pouvoir rejouer la partie même si l'origine de la carte a changé. */
+function coordGolf(q) {
+  return Array.isArray(q) && q.length === 2 && carteNb(q[0]) && carteNb(q[1]) &&
+    Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180;
+}
+function segmentGolf(c, origine) {
+  if (!c || !Array.isArray(c.g) || c.g.length !== 4 || !coordGolf(origine)) return null;
+  var a = c.g.slice(0,2), b = c.g.slice(2);
+  if (!coordGolf(a) || !coordGolf(b)) return null;
+  var dep = projeter(origine,a[0],a[1]), fin = projeter(origine,b[0],b[1]);
+  var d = dist2(dep,fin);
+  if (d < 0.5 || d > 401) return null;
+  return { dep: dep, fin: fin, d: Math.round(d) };
+}
+/* Estimation de l'écart à la droite réellement visée. Aucun axe supposé
+   vers le drapeau si la cible n'a pas été choisie. */
+function pointTotalGPS(c) {
+  if (!c || c.source !== "gps" || c.distanceType !== "total" || c.x || c.dm ||
+      !carteNb(c.d) || c.d < 1 || c.d > 400 || !Array.isArray(c.g)) return null;
+  var o = c.g.slice(0,2), s = segmentGolf(c,o);
+  if (!s || Math.abs(c.d-s.d) > 2) return null;
+  var marge = c.precGPS ? c.precGPS[0] + c.precGPS[1] : 0;
+  if (c.d <= marge) return null;
+  var r = { d:c.d, l:null };
+  if (carteNb(c.l)) {
+    if (Math.abs(c.l) <= Math.min(60,c.d)) r.l = c.l;
+  } else if (coordGolf(c.butGPS) && marge && c.d >= 3*marge) {
+    var q = projeter(o,c.butGPS[0],c.butGPS[1]), a = axeTir(s.dep,q);
+    var av = s.fin[0]*a.u[0]+s.fin[1]*a.u[1];
+    if (a.L >= 25 && a.L <= 500 && av > 0) r.l = Math.round(s.fin[0]*a.d[0]+s.fin[1]*a.d[1]);
+  }
+  return r;
+}
+/* Intersections du rayon de visée avec les polygones, en mètres.
+   Chaque traversée est distincte, y compris pour un obstacle concave. */
+function traverseesGPS(pos, cible, tr) {
+  if (!pos || !cible || !tr || dist2(pos,cible) < 1) return [];
+  var a = axeTir(pos,cible), liste = [];
+  ["e","b"].forEach(function (k) {
+    (tr[k] || []).forEach(function (l) {
+      var p = dePlat(l).map(function (q) {
+        var x = q[0]-pos[0], y = q[1]-pos[1];
+        return [x*a.u[0]+y*a.u[1],x*a.d[0]+y*a.d[1]];
+      });
+      var abscisses = [];
+      p.forEach(function (v,i) {
+        var w = p[(i+1)%p.length];
+        if ((v[1]>0)!==(w[1]>0)) abscisses.push(v[0]-v[1]*(w[0]-v[0])/(w[1]-v[1]));
+      });
+      abscisses.sort(function(x,y){return x-y;});
+      for (var i=0; i+1<abscisses.length; i+=2) {
+        var debut = Math.max(0,abscisses[i]), fin = abscisses[i+1];
+        if (fin-debut < 0.1 || debut > 400) continue;
+        liste.push({ nom:k==="e"?"Eau":"Bunker", debut:Math.floor(debut), fin:Math.ceil(fin), surCible:a.L>=debut && a.L<=fin });
+      }
+    });
+  });
+  return liste.sort(function(x,y){return x.debut-y.debut;});
+}
+function tracesGolf(coups, origine, tr) {
+  var centre = tr && centrePoly(dePlat(tr.g)), liste = [];
+  (coups || []).forEach(function(c,i) {
+    var s = segmentGolf(c,origine);
+    if (!s || (centre && (dist2(s.fin,centre)>1200 || dist2(s.dep,centre)>1200))) return;
+    s.club = c.c; s.numero = i+1; s.prec = c.precGPS || null;
+    if (coordGolf(c.butGPS)) {
+      var q = projeter(origine,c.butGPS[0],c.butGPS[1]);
+      if (dist2(q,s.dep) <= 500) s.but = q;
+    }
+    liste.push(s);
+  });
+  return liste;
+}
+
 function volUtilisable(c) {
   return !!c && !c.dm && c.source !== "gps" && c.distanceType === "carry" &&
     carteNb(c.d) && c.d > 0 && c.d <= 400 && carteNb(c.l) && Math.abs(c.l) <= Math.min(60, c.d);
@@ -791,7 +872,7 @@ function assainirCarte(c) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { volUtilisable, bilanVisee, positionStableGPS, fusionCarte, sautGPS, procheTrace, projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
+  module.exports = { coordGolf, segmentGolf, tracesGolf, pointTotalGPS, traverseesGPS, volUtilisable, bilanVisee, positionStableGPS, fusionCarte, sautGPS, procheTrace, projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
     construireCarte, numeroterGreen, greenReleve, carteVide, poserReleve, distancesGreen, trouCarte, distancesTrou, longueurTrouCarte, repereTrou, versVue, depuisVue, cadreGPS, cibleGPS,
     motsNom, motifNom, requeteNom, requeteAutour, requeteGolf, lireGolfs, assainirForme, assainirCarte, CARTE_MAX_TROUS,
     greenEstime, urlRechercheGolf, urlGolfsAutour, lireNominatim, urlCarteOSM, tuileXY, tuileLL, urlTuile, photoPossible, zoomPhoto, tuilesPour, tuilesParcours, noterFinTrou, noterDepart, ellipseNuage, joursDistincts, CARTE_APPRIS, axeTir, dangersDepuis, coneTir, lireFixGPS, lisserGPS, moyenneGPS };

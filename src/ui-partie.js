@@ -142,6 +142,7 @@
       '<button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>' +
       '<dl class="stats"><div><dt>Mises en jeu jouables</dt><dd>' + (MJ.n ? MJ.jouables + '/' + MJ.n : '–') + (MJ.inconnues ? '<small>' + t(MJ.inconnues + " non renseignée" + (MJ.inconnues > 1 ? "s" : "")) + '</small>' : '') + '</dd></div><div><dt>Greens en régulation</dt><dd>' + s.G + '</dd></div>' +
       '<div><dt>Putts</dt><dd>' + s.P + '</dd></div><div><dt>Coups de pénalité</dt><dd>' + s.X + '</dd></div></dl>' +
+      archiveGPS(pt) +
       '<div class="defile"><table class="carte-score trous"><thead><tr><th scope="col">Trou</th><th scope="col" class="num">Par</th><th scope="col" class="num">Score</th>' +
       '<th scope="col" class="num">Dép.</th><th scope="col" class="num">Green</th><th scope="col" class="num">Putts</th><th scope="col" class="num">Pén.</th>' + (R ? '<th scope="col" class="num">Pts</th>' : '') + '</tr></thead><tbody>';
     pt.trous.forEach(function (tr, k) {

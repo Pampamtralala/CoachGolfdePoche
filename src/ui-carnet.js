@@ -76,6 +76,10 @@
       r.source = c.source === "gps" && gOk ? "gps" : c.source === "import" ? "import" : c.source === "manuel" ? "manuel" : "inconnu";
       r.distanceType = c.distanceType === "total" ? "total" : c.distanceType === "carry" ? "carry" : "inconnu";
       r.mesureLe = nombre(c.mesureLe) && c.mesureLe > 0 ? c.mesureLe : null;
+      if (r.source === "gps") {
+        if (coordGolf(c.butGPS)) r.butGPS = c.butGPS.slice();
+        if (Array.isArray(c.precGPS) && c.precGPS.length === 2 && c.precGPS.every(function(n){ return nombre(n) && n>0 && n<=12; })) r.precGPS = c.precGPS.slice();
+      }
       if (l != null) r.l = l;
       if (LIES.some(function (x) { return x.id === c.p; })) r.p = c.p;
       if (c.t && TYPES_COUP.some(function (x) { return x.id === c.t; })) r.t = c.t;
@@ -204,6 +208,12 @@
       var tous = []; for (var k = 0; k < pc.n; k++) tous.push(k);
       var cp2 = liste(pc.coups);
       e.partie.coups = tous.map(function (k) { return assainirCoups(cp2[k]); });
+      var dep = pc.departGPS;
+      if (dep && dep.i === e.partie.i && coordGolf(dep.ll) && nombre(dep.pr) && dep.pr>0 && dep.pr<=12 &&
+          nombre(dep.t) && dep.t<=Date.now() && Date.now()-dep.t<=7200000) {
+        e.partie.departGPS = { i:dep.i,ll:dep.ll.slice(),pr:dep.pr,t:dep.t,
+          club:typeof dep.club==="string" && a(CLUB,dep.club) ? dep.club : null, butGPS:coordGolf(dep.butGPS) ? dep.butGPS.slice() : null };
+      }
       e.partie.joueurs = assainirJoueurs(pc.joueurs, tous);
       var cd = objet(pc.cond);
       e.partie.cond = { vent: VENT_DIRS.some(function (x) { return x.id === cd.vent; }) ? cd.vent : null, force: entier(cd.force, 0, 3, 0),

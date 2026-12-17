@@ -2363,3 +2363,37 @@ main.entree { animation: entreeVue .22s ease-out; }
 .cg-details-score .pv-joueur button { width: 100%; height: 46px; min-height: 46px; }
 .cg-details-score .pv-mej { grid-template-columns: 1fr 1fr; padding: 10px; }
 .cg-details-score .pv-mej span { grid-column: 1 / -1; }
+
+/* Carte de jeu et relecture GPS */
+.cg-raccourcis, .cg-modes, .replay-trous, .replay-choix { display: flex; gap: 7px; }
+.cg-raccourcis .cg-comparer { flex: 1.35; width: auto; padding-inline: 5px; }
+.cg-raccourcis .cg-comparer + .cg-comparer { flex: 1; background: var(--pin); color: white; }
+.cg-modes { padding: 4px; background: #edf3ef; border-radius: 17px; }
+.cg-modes .cg-btn { flex: 1; padding-inline: 4px; font-size: .94rem; }
+.cg-axe { padding: 12px 14px; background: #fff4d8; border-radius: 15px; color: #473619; font-size: .94rem; }
+.cg-axe div { display: flex; justify-content: space-between; gap: 5px; margin: 4px 0; }
+.cg-axe div b { white-space: nowrap; }
+.cg-axe small { font-size: .83rem; }
+.cg-gps #cg-outils .cg-traces[aria-pressed=true] { background: #82f6ff; }
+.cg-zone { container-type: size; }
+@container (height < 314px) {
+  .cg-outils { grid-template-columns: repeat(2, 45px); gap: 5px; top: 6px; }
+  .cg-info { max-width: 46%; }
+  .cg-recentre, .cg-gps #cg-outils .cg-reset { bottom: 23px; }
+}
+@container (height < 181px) {
+  .cg-outils { grid-template-columns: repeat(4,45px); }
+}
+.trace-gps { pointer-events: none; }
+.cg-replay svg { display: block; width: 100%; max-height: 36dvh; border-radius: 17px; background: #12392e; margin-block: 10px; }
+.replay-archive { margin-block: 14px; }
+.replay-archive summary { cursor: pointer; font-weight: 750; padding: 13px 15px; border-radius: 14px; background: #e7f2eb; color: #15362c; }
+.replay-trous, .replay-choix { flex-wrap: wrap; margin-block: 10px; }
+.cg-replay .cg-btn { font: 700 .88rem/1.2 var(--f-texte); min-height: 44px; border-radius: 13px; padding: 9px; border: 0; background: #edf3ef; color: #08251d; }
+.cg-replay .cg-btn[aria-pressed=true] { background: var(--citron,#caff52); }
+.cg-replay .cg-note { margin: 8px 0; }
+
+.club-portees { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 9px; }
+.club-portees .club-distance { padding: 14px; }
+.club-portees .club-distance .mj-val { font-size: clamp(29px,8.5vw,41px); margin-block: 4px; }
+.club-portees .club-distance b { font-size: .9rem; }
