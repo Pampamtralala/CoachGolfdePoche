@@ -26,7 +26,10 @@
     if (!e) { var est = sacEstimation(id); if (est) { e = ellipseClub([est], [], idx); if (e) e.estimation = true; } }
     return e;
   }
-  function clubsFourchettes() { return sacActuel().map(function (id) { return { id: id, f: fourchetteDe(id) }; }); }
+  function clubsFourchettes() {
+    var mesures = mesuresTout();
+    return sacActuel().map(function (id) { return { id: id, f: fourchette(mesures[id] || []) }; });
+  }
   function libFourchette(f) { return !f ? "?" : f.bas === f.haut ? f.bas + " m" : f.bas + "–" + f.haut + " m"; }
   function libLat(l) { return l == null ? "Direction non notée" : l === 0 ? "Dans l’axe" : Math.abs(l) + " m à " + (l < 0 ? "gauche" : "droite"); }
 

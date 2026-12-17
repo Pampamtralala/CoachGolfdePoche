@@ -47,9 +47,7 @@
     try { if (document.featurePolicy && !document.featurePolicy.allowsFeature("geolocation")) return false; } catch (e) { /* pas de politique lisible */ }
     return true;
   }
-  /* Une position, tout de suite : la dernière du suivi si elle a moins de cinq secondes, sinon une demande au téléphone ;
-     si la demande n'aboutit pas, la dernière position connue (moins de deux minutes) sert de repli. */
-  /* Position du joueur au moment du toucher : un point reçu dans les 3 dernières secondes, sinon le prochain.
+  /* Position du joueur au moment du toucher : un point reçu dans les 2 dernières secondes, sinon le prochain.
      Trois points de moins de 10 m de précision en six secondes au plus, moyennés : la distance du coup gagne en justesse.
      Plus de repli sur une position ancienne : sans point frais, la mesure échoue et le dit. */
   function prendrePosition(fin) { positionFraiche(fin, { age: 2000, n: 3, prMax: 10, attente: 6000 }); }
@@ -116,6 +114,7 @@
 
   /* ---------- Le pavé ---------- */
   function paveHTML() {
+    if (ui.pvPanneau === "carte") return cartePanneauHTML();
     var p = etat.partie, v = trouCourant(), dernier = p.i === p.n - 1, pc = parcoursDe(p.pc), lg = longueurTrou(p, p.i);
     var coups = coupsDuTrou(p, p.i), detail = etat.detail;
     var h = '<section class="partie pave' + (etat.ecranClair ? " clair" : "") + '" role="dialog" aria-modal="true" aria-labelledby="pt-titre">' +
@@ -187,7 +186,6 @@
     if (ui.pvCoup) h += coupPanneauHTML();
     else if (ui.pvPanneau === "sjc") h += sjcPanneauHTML();
     else if (ui.pvPanneau === "strat") h += stratPanneauHTML();
-    else if (ui.pvPanneau === "carte") h += cartePanneauHTML();
     return h + '</section>';
   }
 
@@ -230,7 +228,7 @@
       [-5, -1].map(function (d) { return '<button class="pv-pm petit" type="button" data-a="pv-dist" data-d="' + d + '" aria-label="' + at(Math.abs(d) + " mètre" + (d < -1 ? "s" : "") + " de moins") + '">' + d + '</button>'; }).join("") +
       '<input id="pv-dist" type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-i="pv-dist" value="' + (C.d || "") + '" placeholder="' + (moyC ? "moy. " + moyC : "m") + '" aria-describedby="pv-dist-aide">' +
       [1, 5].map(function (d) { return '<button class="pv-pm petit" type="button" data-a="pv-dist" data-d="' + d + '" aria-label="' + at(d + " mètre" + (d > 1 ? "s" : "") + " de plus") + '">+' + d + '</button>'; }).join("") + '</div></div>';
-    h += '<p class="aide" id="pv-dist-aide">' + t(moyC ? "Facultatif. Laisse vide si tu ne la connais pas : la distance reste inconnue, et ta moyenne au " + nomClub(C.c).replace(/^Fer /, "fer ") + " (" + moyC + " m) sert seulement d'estimation dans les calculs, sans jamais compter comme une mesure." : "Facultatif : laisse vide si tu ne la connais pas.") + '</p>';
+    h += '<p class="aide" id="pv-dist-aide">' + t(C.source === "gps" ? "Distance totale GPS, roule comprise. Une modification manuelle la remplace par une distance de vol." : moyC ? "Facultatif. Laisse vide si tu ne la connais pas : la distance reste inconnue, et ta moyenne au " + nomClub(C.c).replace(/^Fer /, "fer ") + " (" + moyC + " m) sert seulement d'estimation dans les calculs, sans jamais compter comme une mesure." : "Facultatif : laisse vide si tu ne la connais pas.") + '</p>';
     if (club && club.fam === "w") {
       plusH += '<p class="pv-etiq">Amplitude</p><div class="pv-amplitudes" role="group" aria-label="Amplitude du swing">' + [{ id: "plein", nom: "Plein" }].concat(AMPLITUDES.slice().reverse()).map(function (am) {
         return '<button type="button" data-a="pv-amplitude" data-v="' + am.id + '" aria-pressed="' + ((C.a || "plein") === am.id) + '">' + t(am.nom) + '</button>';
@@ -322,9 +320,13 @@
   };
 
   /* ---------- Actions du panneau d'un coup ---------- */
-  ACTIONS["pv-coup"] = function (el) {
+  function ouvrirCoupCarte(id, mesure) { ouvrirCoup(-1, id, mesure); }
+  ACTIONS["pv-coup"] = function (el) { ouvrirCoup(parseInt(el.getAttribute("data-v"), 10)); };
+  function ouvrirCoup(i, id, mesure) {
     var p = etat.partie; if (!p) return;
-    var i = parseInt(el.getAttribute("data-v"), 10), l = coupsDuTrou(p, p.i), c = i >= 0 ? l[i] : null;
+    var l = coupsDuTrou(p, p.i), c = i >= 0 ? l[i] : null;
+    if (i < 0 && l.length >= 15) { message("15 coups déjà notés."); return; }
+    if (ui.pvPanneau === "carte") ui.carteVolet = null;
     if (i >= 0 && !c) return;
     var prec = i < 0 ? l[l.length - 1] : l[i - 1];
     /* Le départ d'un coup reprend l'arrivée du coup précédent, quand elle a été marquée. */
@@ -333,6 +335,11 @@
         source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
       : { i: -1, c: null, d: null, a: "plein", g: g, l: null, p: l.length ? lieDepuisCarte(g) : "dep", t: "",
         source: "inconnu", distanceType: "inconnu", mesureLe: null };
+    if (id && CLUB[id]) ui.pvCoup.c = id;
+    if (mesure) {
+      Object.assign(ui.pvCoup, mesure, { source: "gps", distanceType: "total", mesureLe: Date.now() });
+      if (l.length) ui.pvCoup.p = lieDepuisCarte(mesure.g);
+    }
     ui.pvRetour = i >= 0 ? '[data-a="pv-coup"][data-v="' + i + '"]' : '[data-a="pv-coup"][data-v="-1"]';
     rendrePartie();
     focusPartie(ui.pvCoup.c ? '[data-a="pv-club"][aria-pressed="true"]' : '[data-a="pv-club"]');
@@ -369,13 +376,14 @@
   SAISIES["pv-dist"] = function (el) {
     var C = ui.pvCoup; if (!C) return;
     var v = el.value.trim(); C.d = /^\d{1,3}$/.test(v) ? parseInt(v, 10) : null;
+    C.g = null;
     C.source = C.d != null ? "manuel" : "inconnu";
     C.distanceType = C.d != null ? "carry" : "inconnu"; C.mesureLe = C.d != null ? Date.now() : null;
   };
   ACTIONS["pv-dist"] = function (el) {
     var C = ui.pvCoup; if (!C) return;
     C.d = Math.max(1, Math.min(400, (C.d || moyenneClub(mesuresTout(), C.c) || 100) + parseInt(el.getAttribute("data-d"), 10)));
-    C.source = "manuel"; C.distanceType = "carry"; C.mesureLe = Date.now();
+    C.g = null; C.source = "manuel"; C.distanceType = "carry"; C.mesureLe = Date.now();
     var i = document.getElementById("pv-dist"); if (i) i.value = C.d;
   };
   ACTIONS["pv-gps"] = function (el) {
@@ -384,13 +392,16 @@
     prendrePosition(function (pos, prec, err) {
       if (ui.pvCoup !== C) return;
       if (!pos) { C.gpsMsg = GPS.refuse ? "Position refusée : saisis la distance." : "Position introuvable pour l'instant. Réessaie à découvert."; rendrePartie(); focusPartie('[data-a="pv-gps"][data-v="' + k + '"], #pv-dist'); return; }
+      if (prec > GPS_MAX) { C.gpsMsg = "GPS trop imprécis (± " + prec + " m). Réessaie à découvert."; rendrePartie(); return; }
       var g = C.g || [null, null, null, null];
+      if (C.source === "gps") { C.d = null; C.source = "inconnu"; C.distanceType = "inconnu"; C.mesureLe = null; }
       if (k === "a") { g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué, à " + prec + " m près. Marque l'arrivée quand tu es à la balle."; }
       else {
         g[2] = pos[0]; g[3] = pos[1];
         var d = distanceGPS([g[0], g[1]], [g[2], g[3]]);
         if (d >= 1 && d <= 400) { C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
-        C.gpsMsg = "Distance mesurée : " + d + " m, à " + prec + " m près.";
+        else { g[2] = null; g[3] = null; }
+        C.gpsMsg = g[2] == null ? "Distance hors limites. Vérifie les deux positions." : "Distance totale mesurée : " + d + " m. GPS à l’arrivée ± " + prec + " m.";
       }
       C.g = g; rendrePartie(); focusPartie(k === "a" ? '[data-a="pv-gps"][data-v="b"]' : "#pv-coup-ok");
     });
@@ -424,6 +435,7 @@
       var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
       if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
     }
+    if (ui.pvPanneau === "carte") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
     if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");

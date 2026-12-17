@@ -245,5 +245,31 @@ const T = D.trous().map(t => Object.assign({}, t, { dep: P(t.dep), green: P(t.gr
   ok(C.assainirForme([1, 2, 3, 4, 5, 1e9]) === null && C.assainirForme([1, 2, 3, 4, 5]) === null, 'forme hors limites ou impaire');
 }
 
+/* Le téléphone peut fournir des données obsolètes, non datées ou sans précision. */
+{
+  const P = (accuracy, timestamp = 9999, latitude = 46) => ({ coords: { latitude, longitude: 2, accuracy }, timestamp });
+  const mesure = p => C.lireFixGPS(p, 10000, 2000);
+  [null, P(-1), P(0), P(NaN), P(null), P(3, 7999), P(3, 20000), P(3, 9000, 100), P(3, null)].forEach(p =>
+    ok(mesure(p) === null, 'fix GPS non fiable ignoré ' + JSON.stringify(p)));
+  ok(mesure(P(5.1, 8000)).pr === 6, 'précision arrondie sans surestimer le GPS');
+  ok(mesure(P(42)).pr === 42, 'le signal à 42 m reste identifié comme tel');
+}
+/* Aller-retour entre le doigt et une position du parcours, y compris en vue tournée. */
+{
+  const tr = { g: C.aPlat([[70, 110], [90, 110], [90, 130], [70, 130]]), l: C.aPlat([[-120, -150], [80, 120]]) };
+  const rep = C.repereTrou(tr), balle = C.versVue(rep, [-120, -150]), arrivee = C.versVue(rep, [80, 120]);
+  for (const [W, H] of [[320, 340], [410, 580], [550, 265]]) {
+    const cadre = C.cadreGPS([balle, arrivee], W, H);
+    const v = { rep, W, H, k: cadre.k, cxv: cadre.x, cyv: cadre.y };
+    for (const q of [[-120,-150], [80,120], [-30,-20]]) {
+      const r = C.versVue(rep, q);
+      const px = W/2 + (r[0] - cadre.x)*v.k, py = H/2 - (r[1] - cadre.y)*v.k;
+      ok(px > 0 && py > 0 && px < W && py < H, 'point dans le cadre');
+      proche(C.dist2(C.cibleGPS(v,px,py), q),0,0.08,'position du doigt');
+    }
+    ok(C.cadreGPS([[0, -80], arrivee], W, H).k > v.k, 'zoom progressif en approche');
+  }
+}
+
 console.log(n + ' vérifications · ' + ko + ' échec' + (ko > 1 ? 's' : ''));
 process.exit(ko ? 1 : 0);

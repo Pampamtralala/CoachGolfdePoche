@@ -300,6 +300,15 @@ function poserReleve(carte, num, entree, fond) {
    sont moyennés (pondérés par la précision) : le bruit baisse. En marche, les anciens points sont trop loin et seul
    le dernier compte. Un point beaucoup moins précis que les autres récents est ignoré.
    moyenneGPS : pour un relevé ou un coup, la moyenne des points, après avoir écarté les aberrants. */
+/* Le timestamp du téléphone fait foi, y compris si un point est livré au réveil.
+   Une précision absente ne doit jamais devenir une précision de 1 mètre. */
+function lireFixGPS(p, maintenant, ageMax) {
+  var c = p && p.coords, t = p && p.timestamp;
+  if (!c || !carteNb(c.latitude) || !carteNb(c.longitude) || Math.abs(c.latitude) > 90 || Math.abs(c.longitude) > 180 ||
+      !carteNb(c.accuracy) || c.accuracy <= 0 || !carteNb(t) || t > maintenant + 1000 || maintenant - t > ageMax) return null;
+  return { ll: [c.latitude, c.longitude], pr: Math.ceil(c.accuracy), t: Math.min(t, maintenant) };
+}
+
 function lisserGPS(hist, maintenant) {
   var l = (hist || []).filter(function (x) { return maintenant - x.t <= 10000; });
   if (!l.length) return null;
@@ -472,6 +481,18 @@ function repereTrou(t, pos) {
 function versVue(r, q) { var x = q[0] - r.cx, y = q[1] - r.cy; return [x * r.cos - y * r.sin, x * r.sin + y * r.cos]; }
 function depuisVue(r, q) { return [q[0] * r.cos + q[1] * r.sin + r.cx, -q[0] * r.sin + q[1] * r.cos + r.cy]; }
 
+/* Même échelle pour la photo, les formes et les gestes. Marges en pixels pour les repères. */
+function cadreGPS(pts, largeur, hauteur) {
+  var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  pts.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+  var k = Math.min(Math.max(1, largeur - 96) / Math.max(50, x1 - x0), Math.max(1, hauteur - 98) / Math.max(55, y1 - y0));
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: k };
+}
+function cibleGPS(vue, px, py) {
+  var q = depuisVue(vue.rep, [vue.cxv + (px - vue.W / 2) / vue.k, vue.cyv - (py - vue.H / 2) / vue.k]);
+  return q.map(function (n) { return Math.round(n * 10) / 10; });
+}
+
 /* ---------- Recherche d'un golf sur OpenStreetMap (requêtes Overpass) ---------- */
 function motsNom(nom) {
   return String(nom || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ")
@@ -636,7 +657,7 @@ function assainirCarte(c) {
 
 if (typeof module !== "undefined") {
   module.exports = { projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
-    construireCarte, numeroterGreen, greenReleve, carteVide, poserReleve, distancesGreen, trouCarte, distancesTrou, longueurTrouCarte, repereTrou, versVue, depuisVue,
+    construireCarte, numeroterGreen, greenReleve, carteVide, poserReleve, distancesGreen, trouCarte, distancesTrou, longueurTrouCarte, repereTrou, versVue, depuisVue, cadreGPS, cibleGPS,
     motsNom, motifNom, requeteNom, requeteAutour, requeteGolf, lireGolfs, assainirForme, assainirCarte, CARTE_MAX_TROUS,
-    greenEstime, urlRechercheGolf, urlGolfsAutour, lireNominatim, urlCarteOSM, tuileXY, tuileLL, urlTuile, photoPossible, zoomPhoto, tuilesPour, tuilesParcours, noterFinTrou, noterDepart, ellipseNuage, joursDistincts, CARTE_APPRIS, axeTir, dangersDepuis, coneTir, lisserGPS, moyenneGPS };
+    greenEstime, urlRechercheGolf, urlGolfsAutour, lireNominatim, urlCarteOSM, tuileXY, tuileLL, urlTuile, photoPossible, zoomPhoto, tuilesPour, tuilesParcours, noterFinTrou, noterDepart, ellipseNuage, joursDistincts, CARTE_APPRIS, axeTir, dangersDepuis, coneTir, lireFixGPS, lisserGPS, moyenneGPS };
 }

@@ -1413,6 +1413,7 @@
   /*INCLURE:ui-jeu.js*/
   /*INCLURE:ui-strategie.js*/
   /*INCLURE:ui-carte.js*/
+  /*INCLURE:ui-gps.js*/
   /*INCLURE:ui-analyse.js*/
   /*INCLURE:ui-tableau.js*/
   /*INCLURE:ui-stats.js*/
@@ -1492,7 +1493,10 @@
     ui.semaine = semaineCourante();
     reprendre(repris);
     /* Une partie commencée il y a moins de huit heures se rouvre toute seule. */
-    if (etat.partie && Date.now() - Date.parse(etat.partie.d) < 288e5 && ui.vue !== "questionnaire") ui.partie = "saisie";
+    if (etat.partie && Date.now() - Date.parse(etat.partie.d) < 288e5 && ui.vue !== "questionnaire") {
+      ui.partie = "saisie";
+      initialiserCarte(!etat.partie.edition);
+    }
     rendreSur();
     try { rendrePartie(); } catch (e) { ui.partie = null; rendrePartie(); }
     restaurerIndexe(); initDistant(); verifierPartage();

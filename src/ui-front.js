@@ -351,6 +351,7 @@
     if (ui.dialogue) { ui.dialogue = null; rendreDialogue(); return true; }
     if (ui.feuille) { fermerFeuille(); return true; }
     if (ui.partie && ui.pvCoup) { ACTIONS["pv-coup-annuler"](); return true; }
+    if (ui.partie && ui.pvPanneau === "carte" && ui.carteVolet) { ACTIONS["gps-retour"](); return true; }
     if (ui.partie && ui.pvPanneau) { ACTIONS[ui.pvPanneau === "strat" ? "sjc-ouvrir" : ui.pvPanneau === "carte" ? "carte-fermer" : "sjc-fermer"](); return true; }
     if (ui.partie && ui.pvLong) { ui.pvLong = false; rendrePartie(); focusPartie('[data-a="pv-long"]'); return true; }
     if (ui.partie) { ACTIONS[ui.partie === "bilan" || ui.partie === "express" ? "pt-bilan-fermer" : "pt-fermer"](); return true; }

@@ -254,6 +254,7 @@
 
   function rendrePartie() {
     var c = document.getElementById("calque-partie");
+    if (tailleGPS) tailleGPS.disconnect();
     if (ui.partie === "saisie" && !etat.partie) ui.partie = null;
     if ((ui.partie === "bilan" || ui.partie === "express") && !ui.bilanPartie) ui.partie = null;
     if (!ui.partie || !etat.profil) { ui.partie = null; c.innerHTML = ""; c.hidden = true; majFige(); majSuivi(); return; }
@@ -263,12 +264,16 @@
        toucher l'ellipse ou un choix ne ramène plus en haut. Un autre panneau repart du haut. */
     var pan = c.querySelector(".pv-panneau"), cle = pan ? pan.className + "|" + (pan.getAttribute("aria-labelledby") || "") : null, haut = pan ? pan.scrollTop : 0, hautCalque = c.scrollTop;
     c.innerHTML = ui.partie === "bilan" ? bilanPartieHTML() : ui.partie === "express" ? expressHTML() : paveHTML();
+    if (ui.partie === "saisie" && ui.pvPanneau === "carte") { lierPlanGPS(); majCartePanneau(); }
     var pan2 = c.querySelector(".pv-panneau");
     if (pan2 && cle && pan2.className + "|" + (pan2.getAttribute("aria-labelledby") || "") === cle) pan2.scrollTop = haut;
-    if (pan2 || cle) c.scrollTop = hautCalque;
+    if (ui.pvPanneau === "carte") c.scrollTop = 0;
+    else if (pan2 || cle) c.scrollTop = hautCalque;
     majFige(); majSuivi();
   }
-  function focusPartie(sel) { var b = document.querySelector("#calque-partie " + sel); if (b) b.focus({ preventScroll: true }); }
+  function focusPartie(sel) {
+    if (ui.pvPanneau === "carte" && !ui.pvCoup && !ui.carteVolet && sel === "#pt-suiv") sel = "#carte-fermer";
+    var b = document.querySelector("#calque-partie " + sel); if (b) b.focus({ preventScroll: true }); }
 
   /* Le par saisi sur un trou est retenu pour le parcours. */
   function memoriserPar(p, k) {
@@ -365,6 +370,7 @@
       validation: tr.map(function () { return "suggere"; }),
       joueurs: (d.joueurs || []).map(function (nm) { return { nom: nm, s: tr.map(function () { return null; }) }; }) };
     if (pc.reps && pc.reps.length) etat.partie.rep = d.rep >= 0 && d.rep < pc.reps.length ? d.rep : 0;
+    initialiserCarte(!d.ancienne && (!d.date || d.date === jourLocal()));
     ui.depart = null;
     sauver(); garderEcran(true);
     ui.partie = "saisie"; rendre(); rendrePartie(); focusPartie("#pt-suiv");
@@ -387,10 +393,10 @@
     sauver();
     ui.feuille = null; rendreFeuille();
     ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; ui.pvPanneau = null;
-    rendrePartie(); rendre(); focusPartie("#pt-suiv");
+    initialiserCarte(false); rendrePartie(); rendre(); focusPartie("#pt-suiv");
     message("Partie rouverte : complète-la puis termine-la.");
   };
-  ACTIONS["pt-reprendre"] = function () { if (!etat.partie) return; ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; garderEcran(true); rendrePartie(); focusPartie("#pt-suiv"); };
+  ACTIONS["pt-reprendre"] = function () { if (!etat.partie) return; ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; initialiserCarte(!etat.partie.edition); garderEcran(true); rendrePartie(); focusPartie("#pt-suiv"); };
   ACTIONS["pt-fermer"] = function () {
     ui.partie = null; ui.pvCoup = null; ui.pvLong = false; ui.pvPanneau = null; garderEcran(false); rendrePartie(); rendre();
     var b = app.querySelector('[data-a="pt-reprendre"]'); if (b) b.focus({ preventScroll: true });
@@ -440,7 +446,7 @@
   ACTIONS["pt-aller"] = function (el) {
     var p = etat.partie, k = parseInt(el.getAttribute("data-v"), 10); if (!p) return;
     if (!(k >= 0 && k < p.n) || k > trousContigus(p)) return;
-    p.i = k; ui.pvLong = false; ui.pvPanneau = null;
+    p.i = k; ui.pvLong = false; initialiserCarte(false);
     sauver(); rendrePartie(); focusPartie("#pt-suiv");
   };
   ACTIONS["pt-detail"] = function () {
@@ -457,15 +463,16 @@
     if (!p.validation) p.validation = p.trous.map(function () { return "suggere"; });
     p.validation[p.i] = "confirme";
     memoriserPar(p, p.i);
+    var enCarte = ui.pvPanneau === "carte";
     vibrer(35); ui.pvLong = false; ui.pvCoup = null; ui.pvPanneau = null;
     if (p.i >= p.n - 1) { sauver(); terminerPartie(); return; }
-    p.i++;
+    p.i++; initialiserCarte(enCarte);
     sauver(); rendrePartie(); focusPartie("#pt-suiv");
     var c = document.getElementById("calque-partie"); if (c) c.scrollTop = 0;
   };
   ACTIONS["pt-prec"] = function () {
     var p = etat.partie; if (!p || p.i === 0) return;
-    p.i--; ui.pvLong = false; ui.pvPanneau = null;
+    p.i--; ui.pvLong = false; initialiserCarte(false);
     sauver(); rendrePartie(); focusPartie('[data-a="pt-prec"]:not([disabled]), #pt-suiv');
   };
   ACTIONS["pt-terminer"] = function () { if (etat.partie) terminerPartie(); };
