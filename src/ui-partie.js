@@ -262,9 +262,14 @@
     c.className = etat.ecranClair ? "clair" : "";
     /* Le panneau ouvert (coup, carte…) garde sa position de défilement quand il est redessiné :
        toucher l'ellipse ou un choix ne ramène plus en haut. Un autre panneau repart du haut. */
+    var scoreComplet = ui.pvPanneau === "carte" && ui.carteVolet === "score-complet";
+    var tiroir = scoreComplet && c.querySelector(".cg-tiroir");
+    if (tiroir) ui.carteScoreHaut = tiroir.scrollTop;
     var pan = c.querySelector(".pv-panneau"), cle = pan ? pan.className + "|" + (pan.getAttribute("aria-labelledby") || "") : null, haut = pan ? pan.scrollTop : 0, hautCalque = c.scrollTop;
     c.innerHTML = ui.partie === "bilan" ? bilanPartieHTML() : ui.partie === "express" ? expressHTML() : paveHTML();
     if (ui.partie === "saisie" && ui.pvPanneau === "carte") { lierPlanGPS(); majCartePanneau(); }
+    tiroir = scoreComplet && c.querySelector(".cg-tiroir");
+    if (tiroir) tiroir.scrollTop = ui.carteScoreHaut || 0;
     var pan2 = c.querySelector(".pv-panneau");
     if (pan2 && cle && pan2.className + "|" + (pan2.getAttribute("aria-labelledby") || "") === cle) pan2.scrollTop = haut;
     if (ui.pvPanneau === "carte") c.scrollTop = 0;

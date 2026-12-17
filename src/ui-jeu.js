@@ -112,33 +112,16 @@
     return '<small class="pv-recus">' + t((r > 0 ? (r > 1 ? r + " coups reçus" : "1 coup reçu") : r < 0 ? "1 coup rendu" : "Pas de coup reçu") + " · " + pluriel(pointsStableford(v[4], v[5], r), "point")) + '</small>';
   }
 
-  /* ---------- Le pavé ---------- */
-  function paveHTML() {
-    if (ui.pvPanneau === "carte") return cartePanneauHTML();
-    var p = etat.partie, v = trouCourant(), dernier = p.i === p.n - 1, pc = parcoursDe(p.pc), lg = longueurTrou(p, p.i);
-    var coups = coupsDuTrou(p, p.i), detail = etat.detail;
-    var h = '<section class="partie pave' + (etat.ecranClair ? " clair" : "") + '" role="dialog" aria-modal="true" aria-labelledby="pt-titre">' +
-      '<div class="pv-haut"><header class="pv-barre"><button class="fermer" type="button" data-a="pt-fermer">Fermer</button>' +
-      '<p class="pv-cumul" aria-live="polite">' + t((pc ? pc.nom + " · " : "") + cumulPartie(p)) + '</p>' +
-      '<button class="pt-theme" type="button" data-a="pt-theme" aria-pressed="' + !!etat.ecranClair + '" aria-label="Écran clair, pour le plein soleil">' + icone(etat.ecranClair ? "lune" : "soleil") + '</button></header>' +
-      '<div class="pv-trou"><h2 id="pt-titre">Trou <span class="main">' + numeroTrou(p, p.i) + '</span></h2>' +
-      '<button class="pv-info" type="button" data-a="pv-par" aria-label="' + at("Par " + v[5] + ". Toucher pour passer au par " + (v[5] === 5 ? 3 : v[5] + 1)) + '"><small>Par</small><b>' + v[5] + '</b></button>' +
+  /* Mêmes champs et mêmes actions sur la carte et sur le pavé. */
+  function infosTrouHTML(p, v) {
+    var lg = longueurTrou(p, p.i);
+    return '<button class="pv-info" type="button" data-a="pv-par" aria-label="' + at("Par " + v[5] + ". Toucher pour passer au par " + (v[5] === 5 ? 3 : v[5] + 1)) + '"><small>Par</small><b>' + v[5] + '</b></button>' +
       (ui.pvLong ? '<form class="pv-long" data-f="pv-long" novalidate><label class="vh" for="pv-long">Longueur du trou en mètres</label><input id="pv-long" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="' + (lg || "") + '" placeholder="m"><button class="btn" type="submit">OK</button></form>'
-        : '<button class="pv-info" type="button" data-a="pv-long" aria-label="' + at(lg ? "Longueur : " + lg + " mètres. Toucher pour corriger" : "Longueur du trou inconnue. Toucher pour la noter") + '"><small>Longueur</small><b>' + (lg ? lg + '<i>m</i>' : '?') + '</b></button>') +
-      '</div>' + bandeHTML(p) + '</div>';
-
-    var niv = niveauSaisie(), expr = niv === 0, std = niv === 1;
-    h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
-      '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
-      '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
-      '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
-      '<div class="pv-duo"><div class="pv-putts" role="group" aria-label="Putts"><span>Putts</span>' +
-      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="-1" aria-label="Un putt de moins"' + (v[2] <= 0 ? " disabled" : "") + '>−</button>' +
-      '<b class="main" aria-live="polite">' + (v[2] >= 4 ? "4+" : v[2]) + '</b>' +
-      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="1" aria-label="Un putt de plus"' + (v[2] >= 4 ? " disabled" : "") + '>+</button></div>' +
-      '<div class="pv-penal-bloc"><button class="pv-penal" type="button" data-a="pv-penal" data-d="1"' + (v[3] >= 3 ? " disabled" : "") + ' aria-label="' + at("Pénalité ou drop : un coup de plus" + (v[3] ? ". " + v[3] + " déjà noté" + (v[3] > 1 ? "es" : "e") : "")) + '">' +
-      '<span>Pénalité<br>ou drop</span><b>' + (v[3] ? "+" + v[3] : "+1") + '</b></button>' +
-      (v[3] ? '<button class="pv-penal-moins" type="button" data-a="pv-penal" data-d="-1" aria-label="Retirer une pénalité">−1</button>' : '') + '</div></div>' +
+        : '<button class="pv-info" type="button" data-a="pv-long" aria-label="' + at(lg ? "Longueur : " + lg + " mètres. Toucher pour corriger" : "Longueur du trou inconnue. Toucher pour la noter") + '"><small>Longueur</small><b>' + (lg ? lg + '<i>m</i>' : '?') + '</b></button>');
+  }
+  function detailsScoreHTML(p, v, niv) {
+    var coups = coupsDuTrou(p, p.i), detail = etat.detail, expr = niv === 0;
+    var h =
       /* Putting (P08), en Standard et en Expert : longueur du premier putt, puis second putt difficile. Facultatifs. */
       (!expr && v[2] ? '<div class="pv-putt1">' + sousChoix("Premier putt (facultatif)", 8, v.length >= 11 ? PUTT1B : PUTT1, v) +
         (v[2] >= 2 && v.length >= 11 ? sousChoix("Second putt difficile, laissé par le premier ?", 11, ["", "Oui"], v) : "") + '</div>' : '') +
@@ -171,6 +154,34 @@
     /* Détails facultatifs */
     if (niv === 2) h += '<details class="pv-plus"' + (detail ? " open" : "") + '><summary data-a="pt-detail">Plus de détails</summary>' +
       (v.length >= 11 ? sousChoix("Bunker près du green", 10, ["", "Sorti sur le green", "Resté à côté"], v) : "") + '</details>';
+    return h;
+  }
+
+  /* ---------- Le pavé ---------- */
+  function paveHTML() {
+    if (ui.pvPanneau === "carte") return cartePanneauHTML();
+    var p = etat.partie, v = trouCourant(), dernier = p.i === p.n - 1, pc = parcoursDe(p.pc);
+    var h = '<section class="partie pave' + (etat.ecranClair ? " clair" : "") + '" role="dialog" aria-modal="true" aria-labelledby="pt-titre">' +
+      '<div class="pv-haut"><header class="pv-barre"><button class="fermer" type="button" data-a="pt-fermer">Fermer</button>' +
+      '<p class="pv-cumul" aria-live="polite">' + t((pc ? pc.nom + " · " : "") + cumulPartie(p)) + '</p>' +
+      '<button class="pt-theme" type="button" data-a="pt-theme" aria-pressed="' + !!etat.ecranClair + '" aria-label="Écran clair, pour le plein soleil">' + icone(etat.ecranClair ? "lune" : "soleil") + '</button></header>' +
+      '<div class="pv-trou"><h2 id="pt-titre">Trou <span class="main">' + numeroTrou(p, p.i) + '</span></h2>' +
+      infosTrouHTML(p, v) +
+      '</div>' + bandeHTML(p) + '</div>';
+
+    var niv = niveauSaisie();
+    h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
+      '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
+      '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
+      '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
+      '<div class="pv-duo"><div class="pv-putts" role="group" aria-label="Putts"><span>Putts</span>' +
+      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="-1" aria-label="Un putt de moins"' + (v[2] <= 0 ? " disabled" : "") + '>−</button>' +
+      '<b class="main" aria-live="polite">' + (v[2] >= 4 ? "4+" : v[2]) + '</b>' +
+      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="1" aria-label="Un putt de plus"' + (v[2] >= 4 ? " disabled" : "") + '>+</button></div>' +
+      '<div class="pv-penal-bloc"><button class="pv-penal" type="button" data-a="pv-penal" data-d="1"' + (v[3] >= 3 ? " disabled" : "") + ' aria-label="' + at("Pénalité ou drop : un coup de plus" + (v[3] ? ". " + v[3] + " déjà noté" + (v[3] > 1 ? "es" : "e") : "")) + '">' +
+      '<span>Pénalité<br>ou drop</span><b>' + (v[3] ? "+" + v[3] : "+1") + '</b></button>' +
+      (v[3] ? '<button class="pv-penal-moins" type="button" data-a="pv-penal" data-d="-1" aria-label="Retirer une pénalité">−1</button>' : '') + '</div></div>' +
+      detailsScoreHTML(p, v, niv);
     h += '<div class="ligne-liens"><button class="lien" type="button" data-a="pv-eveil" aria-pressed="' + (etat.ecranAllume !== false) + '">' + (etat.ecranAllume !== false ? "Écran toujours allumé" : "Garder l’écran allumé") + '</button>' +
       (dernier ? "" : '<button class="lien" type="button" data-a="pt-terminer">Terminer la partie ici</button>') + '</div>' +
       (statsTrous(p.trous).T ? '' : '<p class="pt-cumul">Score et putts sont déjà proposés : un toucher pour corriger, un pour valider. Tu peux aussi glisser le doigt vers la gauche pour valider.</p>') +
@@ -327,7 +338,7 @@
     var p = etat.partie; if (!p) return;
     var l = coupsDuTrou(p, p.i), c = i >= 0 ? l[i] : null;
     if (i < 0 && l.length >= 15) { message("15 coups déjà notés."); return; }
-    if (ui.pvPanneau === "carte") ui.carteVolet = null;
+    if (ui.pvPanneau === "carte" && ui.carteVolet !== "score-complet") ui.carteVolet = null;
     if (i >= 0 && !c) return;
     var prec = i < 0 ? l[l.length - 1] : l[i - 1];
     /* Le départ d'un coup reprend l'arrivée du coup précédent, quand elle a été marquée. */
@@ -441,7 +452,7 @@
       var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
       if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
     }
-    if (ui.pvPanneau === "carte") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
+    if (ui.pvPanneau === "carte" && ui.carteVolet !== "score-complet") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
     if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");

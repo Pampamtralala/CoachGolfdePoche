@@ -2347,3 +2347,19 @@ main.entree { animation: entreeVue .22s ease-out; }
 .cg-barre { border-radius: 6px; height: 6px; background: #dce5e1; display: flex; margin: 8px 0; overflow: hidden; }
 .cg-barre i { background: #2382bc; }
 .cg-barre i + i { background: #c78932; }
+
+/* La saisie détaillée reste dans le tiroir de la carte. */
+.cg-entete h3 { flex: 1; }
+.cg-tiroir { scroll-padding-block: 66px 72px; }
+.cg-valider { position: sticky; bottom: calc(-17px - env(safe-area-inset-bottom,0px)); background: white; padding: 8px 0 calc(17px + env(safe-area-inset-bottom,0px)); margin-bottom: calc(-17px - env(safe-area-inset-bottom,0px)); }
+.cg-details-score { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.cg-trou-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cg-trou-info .pv-recus { flex: 1; min-width: 90px; }
+.cg-details-score .pt-choix { flex-wrap: wrap; gap: 6px; }
+.cg-details-score .pt-choix.petit button { font-size: .9rem; min-width: 51px; }
+.cg-details-score .pv-putt1 { padding: 0; margin: 0; background: white; }
+.cg-details-score .pv-gir { margin: 0; }
+.cg-details-score .pv-joueur { grid-template-columns: minmax(0,1fr) 44px 48px 44px; }
+.cg-details-score .pv-joueur button { width: 100%; height: 46px; min-height: 46px; }
+.cg-details-score .pv-mej { grid-template-columns: 1fr 1fr; padding: 10px; }
+.cg-details-score .pv-mej span { grid-column: 1 / -1; }

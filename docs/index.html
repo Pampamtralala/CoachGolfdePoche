@@ -2365,6 +2365,22 @@ main.entree { animation: entreeVue .22s ease-out; }
 .cg-barre i { background: #2382bc; }
 .cg-barre i + i { background: #c78932; }
 
+/* La saisie détaillée reste dans le tiroir de la carte. */
+.cg-entete h3 { flex: 1; }
+.cg-tiroir { scroll-padding-block: 66px 72px; }
+.cg-valider { position: sticky; bottom: calc(-17px - env(safe-area-inset-bottom,0px)); background: white; padding: 8px 0 calc(17px + env(safe-area-inset-bottom,0px)); margin-bottom: calc(-17px - env(safe-area-inset-bottom,0px)); }
+.cg-details-score { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.cg-trou-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cg-trou-info .pv-recus { flex: 1; min-width: 90px; }
+.cg-details-score .pt-choix { flex-wrap: wrap; gap: 6px; }
+.cg-details-score .pt-choix.petit button { font-size: .9rem; min-width: 51px; }
+.cg-details-score .pv-putt1 { padding: 0; margin: 0; background: white; }
+.cg-details-score .pv-gir { margin: 0; }
+.cg-details-score .pv-joueur { grid-template-columns: minmax(0,1fr) 44px 48px 44px; }
+.cg-details-score .pv-joueur button { width: 100%; height: 46px; min-height: 46px; }
+.cg-details-score .pv-mej { grid-template-columns: 1fr 1fr; padding: 10px; }
+.cg-details-score .pv-mej span { grid-column: 1 / -1; }
+
 /* ---------- Accueil en paysage de golf ----------
    Jour en clair, soirée après 17 h, nuit en mode sombre. Les couleurs du dessin sont des variables. */
 .golf {
@@ -8317,7 +8333,7 @@ function filtrerChronologie(ev, f) {
   /* ---------- État et sauvegarde ---------- */
   var CLE = "coachgolf.v1";
   /* Date de fabrication de la page, écrite par le build : elle s'affiche dans le profil. */
-  var VERSION_APPLI = "2026-12-17T16:02:13.080Z";
+  var VERSION_APPLI = "2026-12-17T16:06:54.206Z";
   function etatNeuf() {
     return { v: 1, schemaDonnees: 2, profil: null, plan: null, fait: {}, scores: {}, cycle: 1, historique: [], maj: 0,
       carnet: { clubs: {}, references: {}, wedges: {}, sac: null, lofts: {}, wedgesPerso: [], series: [] }, defis: {}, parties: [], partie: null, parcours: [], detail: false, ecranClair: false, conditions: null };
@@ -11240,9 +11256,14 @@ function filtrerChronologie(ev, f) {
     c.className = etat.ecranClair ? "clair" : "";
     /* Le panneau ouvert (coup, carte…) garde sa position de défilement quand il est redessiné :
        toucher l'ellipse ou un choix ne ramène plus en haut. Un autre panneau repart du haut. */
+    var scoreComplet = ui.pvPanneau === "carte" && ui.carteVolet === "score-complet";
+    var tiroir = scoreComplet && c.querySelector(".cg-tiroir");
+    if (tiroir) ui.carteScoreHaut = tiroir.scrollTop;
     var pan = c.querySelector(".pv-panneau"), cle = pan ? pan.className + "|" + (pan.getAttribute("aria-labelledby") || "") : null, haut = pan ? pan.scrollTop : 0, hautCalque = c.scrollTop;
     c.innerHTML = ui.partie === "bilan" ? bilanPartieHTML() : ui.partie === "express" ? expressHTML() : paveHTML();
     if (ui.partie === "saisie" && ui.pvPanneau === "carte") { lierPlanGPS(); majCartePanneau(); }
+    tiroir = scoreComplet && c.querySelector(".cg-tiroir");
+    if (tiroir) tiroir.scrollTop = ui.carteScoreHaut || 0;
     var pan2 = c.querySelector(".pv-panneau");
     if (pan2 && cle && pan2.className + "|" + (pan2.getAttribute("aria-labelledby") || "") === cle) pan2.scrollTop = haut;
     if (ui.pvPanneau === "carte") c.scrollTop = 0;
@@ -11611,33 +11632,16 @@ function filtrerChronologie(ev, f) {
     return '<small class="pv-recus">' + t((r > 0 ? (r > 1 ? r + " coups reçus" : "1 coup reçu") : r < 0 ? "1 coup rendu" : "Pas de coup reçu") + " · " + pluriel(pointsStableford(v[4], v[5], r), "point")) + '</small>';
   }
 
-  /* ---------- Le pavé ---------- */
-  function paveHTML() {
-    if (ui.pvPanneau === "carte") return cartePanneauHTML();
-    var p = etat.partie, v = trouCourant(), dernier = p.i === p.n - 1, pc = parcoursDe(p.pc), lg = longueurTrou(p, p.i);
-    var coups = coupsDuTrou(p, p.i), detail = etat.detail;
-    var h = '<section class="partie pave' + (etat.ecranClair ? " clair" : "") + '" role="dialog" aria-modal="true" aria-labelledby="pt-titre">' +
-      '<div class="pv-haut"><header class="pv-barre"><button class="fermer" type="button" data-a="pt-fermer">Fermer</button>' +
-      '<p class="pv-cumul" aria-live="polite">' + t((pc ? pc.nom + " · " : "") + cumulPartie(p)) + '</p>' +
-      '<button class="pt-theme" type="button" data-a="pt-theme" aria-pressed="' + !!etat.ecranClair + '" aria-label="Écran clair, pour le plein soleil">' + icone(etat.ecranClair ? "lune" : "soleil") + '</button></header>' +
-      '<div class="pv-trou"><h2 id="pt-titre">Trou <span class="main">' + numeroTrou(p, p.i) + '</span></h2>' +
-      '<button class="pv-info" type="button" data-a="pv-par" aria-label="' + at("Par " + v[5] + ". Toucher pour passer au par " + (v[5] === 5 ? 3 : v[5] + 1)) + '"><small>Par</small><b>' + v[5] + '</b></button>' +
+  /* Mêmes champs et mêmes actions sur la carte et sur le pavé. */
+  function infosTrouHTML(p, v) {
+    var lg = longueurTrou(p, p.i);
+    return '<button class="pv-info" type="button" data-a="pv-par" aria-label="' + at("Par " + v[5] + ". Toucher pour passer au par " + (v[5] === 5 ? 3 : v[5] + 1)) + '"><small>Par</small><b>' + v[5] + '</b></button>' +
       (ui.pvLong ? '<form class="pv-long" data-f="pv-long" novalidate><label class="vh" for="pv-long">Longueur du trou en mètres</label><input id="pv-long" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="' + (lg || "") + '" placeholder="m"><button class="btn" type="submit">OK</button></form>'
-        : '<button class="pv-info" type="button" data-a="pv-long" aria-label="' + at(lg ? "Longueur : " + lg + " mètres. Toucher pour corriger" : "Longueur du trou inconnue. Toucher pour la noter") + '"><small>Longueur</small><b>' + (lg ? lg + '<i>m</i>' : '?') + '</b></button>') +
-      '</div>' + bandeHTML(p) + '</div>';
-
-    var niv = niveauSaisie(), expr = niv === 0, std = niv === 1;
-    h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
-      '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
-      '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
-      '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
-      '<div class="pv-duo"><div class="pv-putts" role="group" aria-label="Putts"><span>Putts</span>' +
-      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="-1" aria-label="Un putt de moins"' + (v[2] <= 0 ? " disabled" : "") + '>−</button>' +
-      '<b class="main" aria-live="polite">' + (v[2] >= 4 ? "4+" : v[2]) + '</b>' +
-      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="1" aria-label="Un putt de plus"' + (v[2] >= 4 ? " disabled" : "") + '>+</button></div>' +
-      '<div class="pv-penal-bloc"><button class="pv-penal" type="button" data-a="pv-penal" data-d="1"' + (v[3] >= 3 ? " disabled" : "") + ' aria-label="' + at("Pénalité ou drop : un coup de plus" + (v[3] ? ". " + v[3] + " déjà noté" + (v[3] > 1 ? "es" : "e") : "")) + '">' +
-      '<span>Pénalité<br>ou drop</span><b>' + (v[3] ? "+" + v[3] : "+1") + '</b></button>' +
-      (v[3] ? '<button class="pv-penal-moins" type="button" data-a="pv-penal" data-d="-1" aria-label="Retirer une pénalité">−1</button>' : '') + '</div></div>' +
+        : '<button class="pv-info" type="button" data-a="pv-long" aria-label="' + at(lg ? "Longueur : " + lg + " mètres. Toucher pour corriger" : "Longueur du trou inconnue. Toucher pour la noter") + '"><small>Longueur</small><b>' + (lg ? lg + '<i>m</i>' : '?') + '</b></button>');
+  }
+  function detailsScoreHTML(p, v, niv) {
+    var coups = coupsDuTrou(p, p.i), detail = etat.detail, expr = niv === 0;
+    var h =
       /* Putting (P08), en Standard et en Expert : longueur du premier putt, puis second putt difficile. Facultatifs. */
       (!expr && v[2] ? '<div class="pv-putt1">' + sousChoix("Premier putt (facultatif)", 8, v.length >= 11 ? PUTT1B : PUTT1, v) +
         (v[2] >= 2 && v.length >= 11 ? sousChoix("Second putt difficile, laissé par le premier ?", 11, ["", "Oui"], v) : "") + '</div>' : '') +
@@ -11670,6 +11674,34 @@ function filtrerChronologie(ev, f) {
     /* Détails facultatifs */
     if (niv === 2) h += '<details class="pv-plus"' + (detail ? " open" : "") + '><summary data-a="pt-detail">Plus de détails</summary>' +
       (v.length >= 11 ? sousChoix("Bunker près du green", 10, ["", "Sorti sur le green", "Resté à côté"], v) : "") + '</details>';
+    return h;
+  }
+
+  /* ---------- Le pavé ---------- */
+  function paveHTML() {
+    if (ui.pvPanneau === "carte") return cartePanneauHTML();
+    var p = etat.partie, v = trouCourant(), dernier = p.i === p.n - 1, pc = parcoursDe(p.pc);
+    var h = '<section class="partie pave' + (etat.ecranClair ? " clair" : "") + '" role="dialog" aria-modal="true" aria-labelledby="pt-titre">' +
+      '<div class="pv-haut"><header class="pv-barre"><button class="fermer" type="button" data-a="pt-fermer">Fermer</button>' +
+      '<p class="pv-cumul" aria-live="polite">' + t((pc ? pc.nom + " · " : "") + cumulPartie(p)) + '</p>' +
+      '<button class="pt-theme" type="button" data-a="pt-theme" aria-pressed="' + !!etat.ecranClair + '" aria-label="Écran clair, pour le plein soleil">' + icone(etat.ecranClair ? "lune" : "soleil") + '</button></header>' +
+      '<div class="pv-trou"><h2 id="pt-titre">Trou <span class="main">' + numeroTrou(p, p.i) + '</span></h2>' +
+      infosTrouHTML(p, v) +
+      '</div>' + bandeHTML(p) + '</div>';
+
+    var niv = niveauSaisie();
+    h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
+      '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
+      '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
+      '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
+      '<div class="pv-duo"><div class="pv-putts" role="group" aria-label="Putts"><span>Putts</span>' +
+      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="-1" aria-label="Un putt de moins"' + (v[2] <= 0 ? " disabled" : "") + '>−</button>' +
+      '<b class="main" aria-live="polite">' + (v[2] >= 4 ? "4+" : v[2]) + '</b>' +
+      '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="1" aria-label="Un putt de plus"' + (v[2] >= 4 ? " disabled" : "") + '>+</button></div>' +
+      '<div class="pv-penal-bloc"><button class="pv-penal" type="button" data-a="pv-penal" data-d="1"' + (v[3] >= 3 ? " disabled" : "") + ' aria-label="' + at("Pénalité ou drop : un coup de plus" + (v[3] ? ". " + v[3] + " déjà noté" + (v[3] > 1 ? "es" : "e") : "")) + '">' +
+      '<span>Pénalité<br>ou drop</span><b>' + (v[3] ? "+" + v[3] : "+1") + '</b></button>' +
+      (v[3] ? '<button class="pv-penal-moins" type="button" data-a="pv-penal" data-d="-1" aria-label="Retirer une pénalité">−1</button>' : '') + '</div></div>' +
+      detailsScoreHTML(p, v, niv);
     h += '<div class="ligne-liens"><button class="lien" type="button" data-a="pv-eveil" aria-pressed="' + (etat.ecranAllume !== false) + '">' + (etat.ecranAllume !== false ? "Écran toujours allumé" : "Garder l’écran allumé") + '</button>' +
       (dernier ? "" : '<button class="lien" type="button" data-a="pt-terminer">Terminer la partie ici</button>') + '</div>' +
       (statsTrous(p.trous).T ? '' : '<p class="pt-cumul">Score et putts sont déjà proposés : un toucher pour corriger, un pour valider. Tu peux aussi glisser le doigt vers la gauche pour valider.</p>') +
@@ -11826,7 +11858,7 @@ function filtrerChronologie(ev, f) {
     var p = etat.partie; if (!p) return;
     var l = coupsDuTrou(p, p.i), c = i >= 0 ? l[i] : null;
     if (i < 0 && l.length >= 15) { message("15 coups déjà notés."); return; }
-    if (ui.pvPanneau === "carte") ui.carteVolet = null;
+    if (ui.pvPanneau === "carte" && ui.carteVolet !== "score-complet") ui.carteVolet = null;
     if (i >= 0 && !c) return;
     var prec = i < 0 ? l[l.length - 1] : l[i - 1];
     /* Le départ d'un coup reprend l'arrivée du coup précédent, quand elle a été marquée. */
@@ -11940,7 +11972,7 @@ function filtrerChronologie(ev, f) {
       var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
       if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
     }
-    if (ui.pvPanneau === "carte") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
+    if (ui.pvPanneau === "carte" && ui.carteVolet !== "score-complet") { ui.carteSuivi = null; ui.carteMesure = null; ui.carteClub = null; }
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
     if (ajoute) message(nomClub(coup.c) + " ajouté à ton sac.");
@@ -13099,7 +13131,7 @@ function filtrerChronologie(ev, f) {
     var x = ctxCarte();
     POS.main = null; ui.carteMesure = null; ui.carteClub = null; ui.carteDessin = null;
     ui.carteMode = null; ui.carteZoom = "auto"; ui.carteVolet = null; ui.releve = null;
-    ui.carteSuivi = null; ui.cartePhotoKO = false;
+    ui.carteSuivi = null; ui.cartePhotoKO = false; ui.carteScoreHaut = 0;
     ui.pvPanneau = auto && x && x.trou ? "carte" : null;
   }
   function placerSurCarte(x) {
@@ -13183,7 +13215,7 @@ function filtrerChronologie(ev, f) {
   function voletGPS(nom, texte, classe) {
     return boutonGPS("gps-volet", texte, classe, 'data-v="' + nom + '"');
   }
-  function scoreGPS(x) {
+  function scoreGPS(x, complet) {
     var p = x.p, v = trouCourant();
     function compteur(action, lib, val, min, max) {
       function pas(d) {
@@ -13195,8 +13227,10 @@ function filtrerChronologie(ev, f) {
     return compteur("pt-score", "Score", v[4], scoreMini(v[2], v[3]), 15) +
       compteur("pv-putts", "Putts", v[2], 0, 4) + compteur("pv-penal", "Pénalités", v[3], 0, 3) +
       '<p class="cg-note">' + t(nomScore(v[4], v[5])) + ' · ' + t(cumulPartie(p)) + '</p>' +
-      boutonGPS("carte-fermer", "Saisie complète" + (p.joueurs && p.joueurs.length ? " et partenaires" : ""), "large") +
-      boutonGPS("pt-suiv", p.i === p.n - 1 ? "Terminer la partie" : "Valider et passer au trou " + numeroTrou(p, p.i + 1), "cg-go large", 'id="pt-suiv"');
+      (complet ? '<div class="cg-details-score"><div class="cg-trou-info">' + infosTrouHTML(p, v) +
+        recusTrouHTML(p, v) + '</div>' + detailsScoreHTML(p, v, 2) + '</div>' :
+        voletGPS("score-complet", "Saisie complète" + (p.joueurs && p.joueurs.length ? " et partenaires" : ""), "large")) +
+      '<div class="cg-valider">' + boutonGPS("pt-suiv", p.i === p.n - 1 ? "Terminer la partie" : "Valider et passer au trou " + numeroTrou(p, p.i + 1), "cg-go large", 'id="pt-suiv"') + '</div>';
   }
   function comparaisonGPS(x, pos) {
     if (!x || !x.trou || !pos) return null;
@@ -13260,7 +13294,10 @@ function filtrerChronologie(ev, f) {
     var v = ui.carteVolet, h = "", titre = "";
     if (!v) return "";
     if (v === "strategie") { titre = "Comparer les clubs"; h = comparerHTML(x,pos); }
-    if (v === "score") { titre = "Score du trou " + numeroTrou(x.p, x.p.i); h = scoreGPS(x); }
+    if (v === "score" || v === "score-complet") {
+      titre = (v === "score" ? "Score du trou " : "Saisie complète · trou ") + numeroTrou(x.p, x.p.i);
+      h = scoreGPS(x, v === "score-complet");
+    }
     if (v === "options") {
       titre = "Carte et GPS";
       h = carteReglagesHTML() +
@@ -13295,7 +13332,8 @@ function filtrerChronologie(ev, f) {
       h += '<p class="cg-note">Les coups et le score se valident séparément.</p>';
     }
     return '<div class="cg-voile" data-a="gps-retour"></div><section class="cg-tiroir" role="dialog" aria-modal="true" aria-labelledby="gps-titre">' +
-      '<div class="cg-entete"><h3 id="gps-titre">' + t(titre) + '</h3>' + boutonGPS("gps-retour", "×", "cg-pas", 'aria-label="Fermer le panneau"') + '</div>' + h + '</section>';
+      '<div class="cg-entete">' + (v === "score-complet" ? boutonGPS("gps-volet", icone("retour"), "cg-pas", 'data-v="score" aria-label="Revenir au score rapide"') : "") +
+      '<h3 id="gps-titre">' + t(titre) + '</h3>' + boutonGPS("gps-retour", "×", "cg-pas", 'aria-label="Fermer le panneau"') + '</div>' + h + '</section>';
   }
   function fixPourCoup(x) {
     var f = positionJoueur(x);
@@ -13390,12 +13428,20 @@ function filtrerChronologie(ev, f) {
     rendrePartie(); focusPartie(".pv-emf");
   };
   ACTIONS["gps-volet"] = function (el) {
+    var ancien = ui.carteVolet;
     ui.carteVolet = el.getAttribute("data-v");
+    if (ancien === "score-complet") ui.pvLong = false;
+    if (ui.carteVolet === "score-complet") ui.carteScoreHaut = 0;
     if (ui.carteVolet === "coup" || ui.carteVolet === "strategie") affinerGPS();
-    majCartePanneau(); focusPartie('.cg-tiroir button');
+    majCartePanneau();
+    var panneau = document.querySelector(".cg-tiroir");
+    if (panneau) panneau.scrollTop = 0;
+    focusPartie(ancien === "score-complet" ? '[data-v="score-complet"]' : '.cg-tiroir button');
   };
   ACTIONS["gps-retour"] = function () {
-    var v = ui.carteVolet; ui.carteVolet = null; majCartePanneau(); focusPartie('[data-a="gps-volet"][data-v="' + v + '"]');
+    var v = ui.carteVolet;
+    if (v === "score-complet") { v = "score"; ui.pvLong = false; }
+    ui.carteVolet = null; majCartePanneau(); focusPartie('[data-a="gps-volet"][data-v="' + v + '"]');
   };
   ACTIONS["gps-zoom"] = function () { ui.carteZoom = ui.carteZoom === "green" ? "auto" : "green"; majCartePanneau(); };
   ACTIONS["gps-dispersion"] = function () { ui.carteDispersion = ui.carteDispersion === false; majCartePanneau(); };

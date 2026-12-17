@@ -4,7 +4,7 @@
     var x = ctxCarte();
     POS.main = null; ui.carteMesure = null; ui.carteClub = null; ui.carteDessin = null;
     ui.carteMode = null; ui.carteZoom = "auto"; ui.carteVolet = null; ui.releve = null;
-    ui.carteSuivi = null; ui.cartePhotoKO = false;
+    ui.carteSuivi = null; ui.cartePhotoKO = false; ui.carteScoreHaut = 0;
     ui.pvPanneau = auto && x && x.trou ? "carte" : null;
   }
   function placerSurCarte(x) {
@@ -88,7 +88,7 @@
   function voletGPS(nom, texte, classe) {
     return boutonGPS("gps-volet", texte, classe, 'data-v="' + nom + '"');
   }
-  function scoreGPS(x) {
+  function scoreGPS(x, complet) {
     var p = x.p, v = trouCourant();
     function compteur(action, lib, val, min, max) {
       function pas(d) {
@@ -100,8 +100,10 @@
     return compteur("pt-score", "Score", v[4], scoreMini(v[2], v[3]), 15) +
       compteur("pv-putts", "Putts", v[2], 0, 4) + compteur("pv-penal", "Pénalités", v[3], 0, 3) +
       '<p class="cg-note">' + t(nomScore(v[4], v[5])) + ' · ' + t(cumulPartie(p)) + '</p>' +
-      boutonGPS("carte-fermer", "Saisie complète" + (p.joueurs && p.joueurs.length ? " et partenaires" : ""), "large") +
-      boutonGPS("pt-suiv", p.i === p.n - 1 ? "Terminer la partie" : "Valider et passer au trou " + numeroTrou(p, p.i + 1), "cg-go large", 'id="pt-suiv"');
+      (complet ? '<div class="cg-details-score"><div class="cg-trou-info">' + infosTrouHTML(p, v) +
+        recusTrouHTML(p, v) + '</div>' + detailsScoreHTML(p, v, 2) + '</div>' :
+        voletGPS("score-complet", "Saisie complète" + (p.joueurs && p.joueurs.length ? " et partenaires" : ""), "large")) +
+      '<div class="cg-valider">' + boutonGPS("pt-suiv", p.i === p.n - 1 ? "Terminer la partie" : "Valider et passer au trou " + numeroTrou(p, p.i + 1), "cg-go large", 'id="pt-suiv"') + '</div>';
   }
   function comparaisonGPS(x, pos) {
     if (!x || !x.trou || !pos) return null;
@@ -165,7 +167,10 @@
     var v = ui.carteVolet, h = "", titre = "";
     if (!v) return "";
     if (v === "strategie") { titre = "Comparer les clubs"; h = comparerHTML(x,pos); }
-    if (v === "score") { titre = "Score du trou " + numeroTrou(x.p, x.p.i); h = scoreGPS(x); }
+    if (v === "score" || v === "score-complet") {
+      titre = (v === "score" ? "Score du trou " : "Saisie complète · trou ") + numeroTrou(x.p, x.p.i);
+      h = scoreGPS(x, v === "score-complet");
+    }
     if (v === "options") {
       titre = "Carte et GPS";
       h = carteReglagesHTML() +
@@ -200,7 +205,8 @@
       h += '<p class="cg-note">Les coups et le score se valident séparément.</p>';
     }
     return '<div class="cg-voile" data-a="gps-retour"></div><section class="cg-tiroir" role="dialog" aria-modal="true" aria-labelledby="gps-titre">' +
-      '<div class="cg-entete"><h3 id="gps-titre">' + t(titre) + '</h3>' + boutonGPS("gps-retour", "×", "cg-pas", 'aria-label="Fermer le panneau"') + '</div>' + h + '</section>';
+      '<div class="cg-entete">' + (v === "score-complet" ? boutonGPS("gps-volet", icone("retour"), "cg-pas", 'data-v="score" aria-label="Revenir au score rapide"') : "") +
+      '<h3 id="gps-titre">' + t(titre) + '</h3>' + boutonGPS("gps-retour", "×", "cg-pas", 'aria-label="Fermer le panneau"') + '</div>' + h + '</section>';
   }
   function fixPourCoup(x) {
     var f = positionJoueur(x);
@@ -295,12 +301,20 @@
     rendrePartie(); focusPartie(".pv-emf");
   };
   ACTIONS["gps-volet"] = function (el) {
+    var ancien = ui.carteVolet;
     ui.carteVolet = el.getAttribute("data-v");
+    if (ancien === "score-complet") ui.pvLong = false;
+    if (ui.carteVolet === "score-complet") ui.carteScoreHaut = 0;
     if (ui.carteVolet === "coup" || ui.carteVolet === "strategie") affinerGPS();
-    majCartePanneau(); focusPartie('.cg-tiroir button');
+    majCartePanneau();
+    var panneau = document.querySelector(".cg-tiroir");
+    if (panneau) panneau.scrollTop = 0;
+    focusPartie(ancien === "score-complet" ? '[data-v="score-complet"]' : '.cg-tiroir button');
   };
   ACTIONS["gps-retour"] = function () {
-    var v = ui.carteVolet; ui.carteVolet = null; majCartePanneau(); focusPartie('[data-a="gps-volet"][data-v="' + v + '"]');
+    var v = ui.carteVolet;
+    if (v === "score-complet") { v = "score"; ui.pvLong = false; }
+    ui.carteVolet = null; majCartePanneau(); focusPartie('[data-a="gps-volet"][data-v="' + v + '"]');
   };
   ACTIONS["gps-zoom"] = function () { ui.carteZoom = ui.carteZoom === "green" ? "auto" : "green"; majCartePanneau(); };
   ACTIONS["gps-dispersion"] = function () { ui.carteDispersion = ui.carteDispersion === false; majCartePanneau(); };
