@@ -355,5 +355,24 @@ const T = D.trous().map(t => Object.assign({}, t, { dep: P(t.dep), green: P(t.gr
   ok(C.positionStableGPS(marche.concat([3,3,3].map((x,i)=>({ll:ll(x,0),pr:4,t:3000+i*1000}))),5000),"nouvelle position après arrêt");
 }
 
+/* En marche, éviter le retard de plusieurs mètres. À l'arrêt, filtrer
+   chaque extrémité sans inventer une précision meilleure que celle du mobile. */
+{
+  const point = (y,t,pr=5) => ({ll:C.deprojeter(D.O,0,y),t,pr});
+  const marche = [0,1,2,3,4].map(i=>point(i,750*i));
+  const l = C.lisserGPS(marche,3000);
+  proche(C.projeter(D.O,...l.ll)[1],4,0.1,'marche régulière sans vitesse fournie');
+  ok(!C.positionStableGPS(marche.slice(0,3),1500),'ne pas valider une marche avec trois lectures rapprochées');
+  const arret = [0,750,1500].map(t=>point(0,t));
+  ok(C.positionStableGPS(arret,1500).pr === 5,'trois points précis en 1,5 s');
+  ok(!C.positionStableGPS(arret.map(x=>({...x,vitesse:1.2})),1500),'vitesse annoncée exclut la validation');
+  for (const pr of [6,10,12,25]) {
+    ok(!C.positionStableGPS(arret.map(x=>({...x,pr})),1500),'précision insuffisante '+pr);
+  }
+  ok(!C.positionStableGPS(arret,4001),'la dernière lecture a plus de 2,5 s');
+  ok(!C.positionStableGPS(arret.concat(point(0,2000,12),point(0,2750)),2750),'nouvelle série après perte du signal');
+  ok(C.lireFixGPS({coords:{latitude:46,longitude:2,accuracy:4,speed:1.2},timestamp:1000},1000,1000).vitesse===1.2,'prise en compte de la vitesse');
+}
+
 console.log(n + ' vérifications · ' + ko + ' échec' + (ko > 1 ? 's' : ''));
 process.exit(ko ? 1 : 0);

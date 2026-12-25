@@ -26,13 +26,13 @@
   /* ---------- Position suivie pendant la partie ---------- */
   var POS = { veille: null, ll: null, pr: null, t: 0, main: null, abonnes: [], hist: [] };
   function suiviVoulu() { return ui.partie === "saisie" && !!etat.partie && gpsPossible() && document.visibilityState !== "hidden"; }
-  var GPS_MAX = 25, GPS_DUREE = 20000;
+  var GPS_MAX = 10, GPS_DUREE = 10000;
   function arreterSuivi() {
     if (POS.veille != null) {
       try { navigator.geolocation.clearWatch(POS.veille); } catch (e) { /* rien */ }
       POS.veille = null;
     }
-    clearTimeout(POS.minuteur); clearTimeout(POS.relance);
+    clearTimeout(POS.minuteur); clearTimeout(POS.relance); POS.forceJusqua = 0;
     POS.suspect = null; POS.demande = null; POS.ll = null; POS.t = 0; POS.hist = []; POS.pr = null; POS.erreur = "";
   }
   function erreurGPS(e) {
@@ -42,9 +42,10 @@
   }
   function majSuivi() {
     if (!suiviVoulu()) { arreterSuivi(); return; }
-    if (POS.veille != null) return;
+    if (POS.veille != null) { programmerRelanceGPS(); return; }
     try {
-      POS.veille = navigator.geolocation.watchPosition(surPosition, erreurGPS, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      POS.veille = navigator.geolocation.watchPosition(surPosition, erreurGPS, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+      programmerRelanceGPS();
     } catch (e) { POS.veille = null; erreurGPS(e); }
   }
   /* Certains téléphones ne notifient le suivi que lorsque le joueur se déplace. */
@@ -59,38 +60,46 @@
     }
     try {
       navigator.geolocation.getCurrentPosition(function (p) { terminer(p); }, function (e) { terminer(null, e); },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 4000 });
     } catch (e) { terminer(null, e); }
   }
-  /* Relance bornée pour les appareils qui cessent de signaler la position à l’arrêt. */
-  function affinerGPS(force) {
+  /* Le suivi natif reste prioritaire. Sur la carte visible, compléter
+     seulement ses silences, sans empiler les demandes ponctuelles. */
+  function programmerRelanceGPS() {
     clearTimeout(POS.relance);
-    var fin = Date.now() + 12000;
-    function verifier() {
-      if (!suiviVoulu() || (POS.main && !POS.abonnes.length) || Date.now() >= fin ||
-          !(force || ui.carteSuivi || ui.carteVolet === "coup" || ui.carteVolet === "strategie" || POS.abonnes.length)) return;
-      if (!POS.abonnes.length && POS.ll && positionStableGPS(POS.hist, Date.now())) return;
+    var now = Date.now(), actif = POS.abonnes.length || now < POS.forceJusqua;
+    if (!suiviVoulu() || (POS.main && !POS.abonnes.length) ||
+        (!actif && (ui.pvPanneau !== "carte" || ui.pvCoup))) return;
+    var dernier = POS.suspect || POS.hist[POS.hist.length-1];
+    var intervalle = actif || ui.carteSuivi || ui.carteVolet === "coup" ? 750 : 1100;
+    if (!actif && POS.ll && positionStableGPS(POS.hist, now)) intervalle = 1400;
+    var age = dernier ? now - dernier.t : intervalle;
+    if (age >= intervalle) {
       demanderFixGPS();
-      POS.relance = setTimeout(verifier, 1100);
+      age = 0;
     }
-    verifier();
+    if (suiviVoulu()) POS.relance = setTimeout(programmerRelanceGPS, Math.max(100, intervalle - age));
+  }
+  function affinerGPS(force) {
+    if (force) POS.forceJusqua = Date.now() + 12000;
+    demanderFixGPS();
+    programmerRelanceGPS();
   }
   function actualiserAgeGPS() {
     clearTimeout(POS.minuteur);
     if (!POS.ll) return;
     var age = Date.now() - POS.t;
-    if (age >= 5000 && age < 9000 && (ui.carteSuivi || ui.carteVolet === "coup" || ui.carteVolet === "strategie")) affinerGPS();
     if (age < GPS_DUREE) {
-      var delai = (age < 5000 ? 5000 : age < 9000 ? 9000 : GPS_DUREE) - age;
-      /* Réévaluer le bouton dès que les trois points sortent de la fenêtre. */
-      if (age < 5000 && positionStableGPS(POS.hist, Date.now())) delai = Math.min(500, delai);
+      var delai = (age < 4000 ? 4000 : GPS_DUREE) - age;
+      /* Dès que la dernière lecture devient trop ancienne, masquer la validation. */
+      if (positionStableGPS(POS.hist, Date.now())) delai = Math.min(500, delai);
       POS.minuteur = setTimeout(actualiserAgeGPS, delai + 5);
     }
     majCarteDirect();
   }
   function surPosition(p) {
     if (!suiviVoulu()) return;
-    var now = Date.now(), fix = lireFixGPS(p, now, 10000);
+    var now = Date.now(), fix = lireFixGPS(p, now, 4000);
     if (!fix || (POS.hist.length && fix.t <= POS.hist[POS.hist.length - 1].t)) return;
     if (sautGPS(POS.hist[POS.hist.length-1], fix)) {
       if (!POS.suspect || fix.t - POS.suspect.t > 5000 || sautGPS(POS.suspect, fix)) {
@@ -102,7 +111,8 @@
     POS.suspect = null;
     POS.hist.push(fix);
     POS.hist = POS.hist.filter(function (x) { return now - x.t <= 10000; }).slice(-120);
-    var L = lisserGPS(POS.hist, now);
+    /* Une position rejetée par la carte ne doit pas décaler la suivante. */
+    var L = fix.pr > GPS_MAX ? fix : lisserGPS(POS.hist.filter(function (p) { return p.pr <= GPS_MAX; }), now);
     if (!L) return;
     /* Lisser les coordonnées, jamais la précision annoncée par le récepteur. */
     var stable = positionStableGPS(POS.hist, now);
@@ -176,7 +186,7 @@
     var pc = parcoursDe(p.pc), h = trouPhysique(p, p.i), c = pc ? carteDe(pc.id) : null;
     return { p: p, pc: pc, h: h, carte: c, trou: c ? trouCarte(c, h) : null };
   }
-  /* Position GPS utilisable pour ce trou : moins de 20 secondes (le joueur a pu marcher), à moins de 1 500 m du green. */
+  /* Position GPS utilisable pour ce trou : moins de 10 secondes, à moins de 1 500 m du green. */
   function positionGPS(x) {
     if (!x || !x.carte || !POS.ll || POS.pr > GPS_MAX || Date.now() - POS.t >= GPS_DUREE) return null;
     var q = projeter(x.carte.o, POS.ll[0], POS.ll[1]);
@@ -202,10 +212,10 @@
     if (!x.trou) return gpsPossible() ? "Green à relever sur place" : "Green absent de la carte";
     var g = x.trou.est ? "Green estimé · " : x.trou.app ? "Green appris · " : "";
     if (pos && !pos.gps) return g + "Balle placée";
-    if (pos) return g + (pos.age > 8 ? "GPS ancien" : pos.pr > 12 ? "GPS faible" : "GPS") + " ± " + pos.pr + " m";
+    if (pos) return g + (pos.age >= 4 ? "GPS ancien" : pos.pr > GPS_PRECISION_COUP ? "GPS approximatif" : "GPS");
     if (GPS.refuse) return "GPS refusé";
     if (POS.ll && Date.now() - POS.t >= GPS_DUREE) return "Position expirée";
-    if (POS.ll && POS.pr > GPS_MAX) return "GPS imprécis ± " + POS.pr + " m";
+    if (POS.ll && POS.pr > GPS_MAX) return "GPS faible";
     if (POS.erreur) return POS.erreur;
     if (gpsPossible()) return POS.ll ? "Hors du trou" : "Recherche GPS…";
     return "GPS indisponible";
@@ -213,7 +223,7 @@
   ACTIONS["gps-precision"] = function () {
     if (POS.main) { message("Balle placée à la main. Utilise Recentrer pour revenir au GPS."); return; }
     GPS.refuse = false; majSuivi(); affinerGPS(true);
-    message(positionStableGPS(POS.hist, Date.now()) && POS.ll ? "Position stable. Précision annoncée ± " + POS.pr + " m." : "Reste immobile pendant la vérification du GPS.");
+    message(positionStableGPS(POS.hist, Date.now()) && POS.ll ? "Position stable. Tu peux marquer ta balle." : "Reste immobile pendant la vérification du GPS.");
   };
   function emfAria(x, pos, d) {
     return (d ? "Green" + (x.trou && x.trou.est ? " estimé" : "") + " : entrée à " + d.entree + " mètres, milieu à " + d.milieu + ", fond à " + d.fond + ". " : "") + emfEtat(x, pos, d) + ". Ouvrir la carte du trou";
@@ -418,7 +428,7 @@
   ACTIONS["carte-mode"] = function (el) { ui.carteMode = el.getAttribute("data-v") === "mesure" ? "mesure" : "position"; ui.carteVolet = null; ui.carteDessin = null; majCartePanneau(); };
   /* Retour à la position GPS après avoir posé la balle à la main. */
   ACTIONS["carte-gps"] = function () { POS.main = null; ui.carteMode = null; ui.carteZoom = "auto"; ui.carteMesure = null; ui.carteVolet = null; ui.carteDessin = null;
-    GPS.refuse = false; majSuivi(); demanderFixGPS(); affinerGPS(true); majCartePanneau(); };
+    GPS.refuse = false; majSuivi(); affinerGPS(true); majCartePanneau(); };
   /* Club du cône : plus long, plus court, ou choisi par l'appli d'après la distance. */
   ACTIONS["carte-club"] = function (el) {
     var x = ctxCarte(), cn = coneCourant(x, positionJoueur(x)), l = clubsCone();
@@ -460,7 +470,7 @@
     var poser = function (ll, pr) {
       if (ui.releve !== R) return;
       if (!ll) R.msg = GPS.refuse ? "Position refusée par le téléphone." : "Aucune position GPS récente. Réessaie à découvert.";
-      else if (pr > 25) R.msg = "Le GPS est encore imprécis (± " + pr + " m). Attends quelques secondes et recommence.";
+      else if (pr > GPS_PRECISION_COUP) R.msg = "Le GPS est encore imprécis. Attends quelques secondes et recommence.";
       else {
         R.msg = ""; R[k] = ll;
         if (R.e && R.f) {
@@ -485,11 +495,11 @@
     positionFraiche(function (ll, pr, err) {
       R.attente = null;
       if (err === "instable" && ui.releve === R && !GPS.refuse) {
-        R.msg = "GPS instable. Reste immobile et réessaie pour obtenir trois positions à ± 12 m ou mieux.";
+        R.msg = "GPS instable. Reste immobile à découvert et réessaie.";
         majCartePanneau(); return;
       }
       poser(ll, pr);
-    }, { stable: true, age: 2000, n: 5, prMax: 8, attente: 10000 });
+    }, { stable: true, age: 2000, n: 5, prMax: GPS_PRECISION_COUP, attente: 10000 });
   };
   ACTIONS["sjc-carte"] = function () { var s = etatSjc(); s.brut = null; rePanneau('[data-a="sjc-brut"][data-d="1"]'); };
 

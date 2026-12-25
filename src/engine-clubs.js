@@ -51,14 +51,40 @@ function coupsDuClub(parties, club) {
   return out;
 }
 
-function directionDe(l) {
-  var r = { n: 0, gauche: 0, centre: 0, droite: 0, moyenne: null }, s = 0;
+/* L'arrivée par rapport à la cible et la courbure du vol sont deux
+   observations indépendantes. Une catégorie ne vaut jamais un écart en mètres. */
+var COTES_COUP = ["gauche", "centre", "droite"];
+var EFFETS_COUP = ["hook", "draw", "droit", "fade", "slice"];
+function coteCoup(c) {
+  if (!c || c.x) return null;
+  if (nombreClub(c.l)) return c.l < -SEUIL_LATERAL ? "gauche" : c.l > SEUIL_LATERAL ? "droite" : "centre";
+  return COTES_COUP.indexOf(c.cote) >= 0 ? c.cote : null;
+}
+function effetCoup(c) {
+  return c && !c.x && EFFETS_COUP.indexOf(c.effet) >= 0 ? c.effet : null;
+}
+function effetsClub(l) {
+  var r = { n: 0, parEffet: {} };
   l.forEach(function (x) {
-    if (x.lateral == null) return;
-    r.n++; s += x.lateral;
-    if (x.lateral < -SEUIL_LATERAL) r.gauche++; else if (x.lateral > SEUIL_LATERAL) r.droite++; else r.centre++;
+    var id = effetCoup(x.coup);
+    if (!id) return;
+    var e = r.parEffet[id] || (r.parEffet[id] = { n: 0, gauche: 0, centre: 0, droite: 0 });
+    r.n++; e.n++;
+    var cote = coteCoup(x.coup);
+    if (cote) e[cote]++;
   });
-  if (r.n) { r.moyenne = Math.round(s / r.n); r.partGauche = partClub(r.gauche, r.n); r.partCentre = partClub(r.centre, r.n); r.partDroite = partClub(r.droite, r.n); }
+  return r;
+}
+function directionDe(l) {
+  var r = { n: 0, gauche: 0, centre: 0, droite: 0, moyenne: null }, s = 0, mesures = 0;
+  l.forEach(function (x) {
+    var cote = coteCoup(x.coup);
+    if (!cote) return;
+    r.n++; r[cote]++;
+    if (x.lateral != null) { s += x.lateral; mesures++; }
+  });
+  if (mesures) r.moyenne = Math.round(s / mesures);
+  if (r.n) { r.partGauche = partClub(r.gauche, r.n); r.partCentre = partClub(r.centre, r.n); r.partDroite = partClub(r.droite, r.n); }
   return r;
 }
 function arriveesDe(l) {
@@ -115,7 +141,7 @@ function profilClub(parties, club) {
   var vues = {};
   l.forEach(function (x) { vues[x.partieId || "i" + x.partie] = true; });
   return { club: club, n: l.length, parties: Object.keys(vues).length, premier: jours[0] || null, dernier: jours[jours.length - 1] || null,
-    direction: directionDe(l), arrivees: arriveesDe(l), departs: departsDe(l), distance: distanceIndicative(l), tendance: tendanceClub(l) };
+    direction: directionDe(l), effets: effetsClub(l), arrivees: arriveesDe(l), departs: departsDe(l), distance: distanceIndicative(l), tendance: tendanceClub(l) };
 }
 
 /* Clubs qui ont au moins un coup noté, avec leur nombre de coups. ordre : identifiants dans l'ordre du sac. */
@@ -165,5 +191,5 @@ function comparerClubs(a, b) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { profilClub, coupsDuClub, clubsNotes, departsParFamille, comparerClubs, arriveeCoup, distanceIndicative, SEUIL_LATERAL, MIN_DISTANCES, MIN_TENDANCE };
+  module.exports = { coteCoup, effetCoup, profilClub, coupsDuClub, clubsNotes, departsParFamille, comparerClubs, arriveeCoup, distanceIndicative, SEUIL_LATERAL, MIN_DISTANCES, MIN_TENDANCE };
 }

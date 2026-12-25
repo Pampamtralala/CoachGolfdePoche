@@ -107,7 +107,7 @@ function repondre(id, parties, ctx) {
     var g = 0, d = 0, c = 0, n = 0, cg = 0, cd = 0, cn = 0;
     l.forEach(function (p) {
       var m = misesEnJeu(p.trous, p.renseigne); g += m.gauche; d += m.droite; c += m.courtes; n += m.n;
-      (p.coups || []).forEach(function (cp) { var x = cp && cp[0]; if (x && typeof x.l === "number" && (!x.p || x.p === "dep")) { cn++; if (x.l < -5) cg++; else if (x.l > 5) cd++; } });
+      (p.coups || []).forEach(function (cp) { var x = cp && cp[0], cote = coteCoup(x); if (cote && (!x.p || x.p === "dep")) { cn++; if (cote === "gauche") cg++; else if (cote === "droite") cd++; } });
     });
     var chiffres = [{ lib: "Mises en jeu ratées à gauche", val: String(g), base: n + " renseignées" }, { lib: "Mises en jeu ratées à droite", val: String(d), base: n + " renseignées" }];
     if (cn) chiffres.push({ lib: "Coups de départ notés hors de l'axe", val: cg + " à gauche, " + cd + " à droite", base: cn + " coups avec direction" });
@@ -121,8 +121,8 @@ function repondre(id, parties, ctx) {
   if (id === "club") {
     var notes = clubsNotes(l, ctx.ordreClubs || []).map(function (x) { var pr = profilClub(l, x.club); return { club: x.club, n: pr.direction.n, axe: pr.direction.partCentre }; })
       .filter(function (x) { return x.n >= MIN_ANALYSTE.coupsClub; }).sort(function (a, b) { return b.axe - a.axe || b.n - a.n; });
-    var coupsDir = 0; l.forEach(function (p) { (p.coups || []).forEach(function (cp) { (cp || []).forEach(function (x) { if (x && typeof x.l === "number") coupsDir++; }); }); });
-    if (notes.length < 2) return reponse(q, { statut: "insuffisant", periode: P, effectifs: eff, chiffres: notes.map(function (x) { return { lib: nomClub(x.club), val: x.axe + " % dans l'axe", base: x.n + " coups" }; }), phrase: "Pas encore assez de coups notés avec une direction pour comparer tes clubs.", manque: "Il faut au moins 2 clubs avec " + MIN_ANALYSTE.coupsClub + " coups notés avec une direction chacun (" + coupsDir + " coups avec direction en tout) : en saisie Expert, touche le côté de l'ellipse quand tu notes un coup." });
+    var coupsDir = 0; l.forEach(function (p) { (p.coups || []).forEach(function (cp) { (cp || []).forEach(function (x) { if (coteCoup(x)) coupsDir++; }); }); });
+    if (notes.length < 2) return reponse(q, { statut: "insuffisant", periode: P, effectifs: eff, chiffres: notes.map(function (x) { return { lib: nomClub(x.club), val: x.axe + " % dans l'axe", base: x.n + " coups" }; }), phrase: "Pas encore assez de coups notés avec une direction pour comparer tes clubs.", manque: "Il faut au moins 2 clubs avec " + MIN_ANALYSTE.coupsClub + " coups notés avec une direction chacun (" + coupsDir + " coups avec direction en tout) : en saisie Expert, choisis où la balle a terminé." });
     var top = notes[0], sec = notes[1], net = top.axe - sec.axe >= SEUILS_ANALYSTE.axe;
     return reponse(q, { periode: P, effectifs: { parties: l.length, trous: T, coups: notes.reduce(function (t, x) { return t + x.n; }, 0) },
       phrase: (net ? "Le " + nomClub(top.club).toLowerCase() : "Pas de club nettement plus régulier ; en tête, le " + nomClub(top.club).toLowerCase()) + " : " + top.axe + " % de coups dans l'axe (sur " + top.n + "), " + (net ? "devant le " : "proche du ") + nomClub(sec.club).toLowerCase() + " (" + sec.axe + " % sur " + sec.n + ").",
@@ -183,6 +183,6 @@ function repondre(id, parties, ctx) {
 if (typeof module !== "undefined") {
   var EP = require("./engine-plus.js"), ES = require("./engine-stats.js"), EU = require("./engine-putting.js"), EC = require("./engine-clubs.js"), EJ = require("./engine-journal.js"), EX2 = require("./engine-estimation.js");
   var tableauStats = ES.tableauStats, agregatPutts = EU.agregatPutts, statsTrous = EP.statsTrous, misesEnJeu = EP.misesEnJeu, analyseParcours = EP.analyseParcours,
-    coupsGagnes = EP.coupsGagnes, clubsNotes = EC.clubsNotes, profilClub = EC.profilClub, associationsNotes = EJ.associationsNotes, limitesEstimation = EX2.limitesEstimation;
+    coupsGagnes = EP.coupsGagnes, coteCoup = EC.coteCoup, clubsNotes = EC.clubsNotes, profilClub = EC.profilClub, associationsNotes = EJ.associationsNotes, limitesEstimation = EX2.limitesEstimation;
   module.exports = { repondre, chercherQuestions, QUESTIONS_ANALYSTE, SEUILS_ANALYSTE, MIN_ANALYSTE };
 }

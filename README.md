@@ -57,3 +57,11 @@ Cette branche conserve les formats historiques v1 et enrichit le modèle (schém
 Exécuter `npm test`, puis `node build.js` et vérifier les modifications générées dans `docs/` avant de fusionner sur `app`. **Ne pas fusionner cette branche sans mettre à jour `docs/`** : GitHub Pages sert les fichiers de `docs/`, pas les sources `src/` directement.
 
 Pour les anciennes sauvegardes : faire un export dans le profil avant une mise à jour majeure. Les anciens scores ont une confirmation « inconnue » et les anciennes distances sans métadonnées n'ont pas de provenance reconstituée artificiellement.
+
+### GPS et trajectoire des coups
+
+Sur la carte, le suivi demande une nouvelle position si le téléphone tarde à en envoyer une. Pour marquer le départ ou l’arrivée, reste à côté de la balle. La validation exige trois relevés récents et concordants, avec une précision annoncée de 5 m ou mieux par point. La précision réelle dépend du téléphone et des conditions. Si le signal reste faible, utilise « Sans GPS ». Les mesures GPS comprennent la roule.
+
+Dans « Noter le coup », choisis où finit la balle et, si tu l’as observée, la courbure du vol. Un second appui efface un choix. Le bouton « Droit » signifie que la balle a volé sans effet latéral, même si elle termine à droite ou à gauche. Le dessin des courbes suit la latéralité du profil. « Préciser l’écart en mètres » donne accès au graphique. Les choix rapides alimentent les statistiques par club sans créer de mesure fictive. Dans le sac, ouvre « Effets en vol » sur la fiche du club pour voir les arrivées par effet.
+
+Après `node build.js`, `node test-terrain.js` vérifie le parcours de saisie avec des positions et une horloge simulées. Les essais navigateur `essai34.js` et `essai43.js` utilisent Playwright.

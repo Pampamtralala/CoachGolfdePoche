@@ -81,6 +81,8 @@
         if (Array.isArray(c.precGPS) && c.precGPS.length === 2 && c.precGPS.every(function(n){ return nombre(n) && n>0 && n<=12; })) r.precGPS = c.precGPS.slice();
       }
       if (l != null) r.l = l;
+      else if (COTES_COUP.indexOf(c.cote) >= 0) r.cote = c.cote;
+      if (EFFETS_COUP.indexOf(c.effet) >= 0) r.effet = c.effet;
       if (LIES.some(function (x) { return x.id === c.p; })) r.p = c.p;
       if (c.t && TYPES_COUP.some(function (x) { return x.id === c.t; })) r.t = c.t;
       if (c.dm === 1 && r.d) r.dm = 1;
@@ -209,7 +211,7 @@
       var cp2 = liste(pc.coups);
       e.partie.coups = tous.map(function (k) { return assainirCoups(cp2[k]); });
       var dep = pc.departGPS;
-      if (dep && dep.i === e.partie.i && coordGolf(dep.ll) && nombre(dep.pr) && dep.pr>0 && dep.pr<=12 &&
+      if (dep && dep.i === e.partie.i && coordGolf(dep.ll) && nombre(dep.pr) && dep.pr>0 && dep.pr<=GPS_PRECISION_COUP &&
           nombre(dep.t) && dep.t<=Date.now() && Date.now()-dep.t<=7200000) {
         e.partie.departGPS = { i:dep.i,ll:dep.ll.slice(),pr:dep.pr,t:dep.t,
           club:typeof dep.club==="string" && a(CLUB,dep.club) ? dep.club : null, butGPS:coordGolf(dep.butGPS) ? dep.butGPS.slice() : null };

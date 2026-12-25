@@ -82,7 +82,7 @@
     var sc = echelleEll(e, pts), nv = o.l != null ? { x: o.l, y: o.dd || 0 } : null;
     return '<div class="ell-poseur"><p class="ell-titre">' + t(o.titre || "Où la balle s'est-elle arrêtée ?") + '</p>' +
       '<button class="ell-cible" type="button" data-a="ell-poser" data-ctx="' + o.ctx + '" data-rx="' + sc.rx + '" data-ry="' + sc.ry + '" data-ref="' + (e ? e.d : "") + '" aria-label="' +
-      at((o.ctx === "coup" ? "Touche l'ellipse à gauche ou à droite de la ligne de visée, là où la balle est partie. " : "Touche l'endroit où la balle s'est arrêtée : à gauche ou à droite de la ligne de visée, plus court ou plus long que d'habitude. ") + libLat(o.l) + ".") + '">' +
+      at((o.ctx === "coup" ? "Touche l'ellipse à gauche ou à droite de la ligne de visée, là où la balle a terminé. " : "Touche l'endroit où la balle s'est arrêtée : à gauche ou à droite de la ligne de visée, plus court ou plus long que d'habitude. ") + libLat(o.l) + ".") + '">' +
       ellipseSVG({ ell: e, pts: pts, sc: sc, nouveau: nv, ref: e ? e.d : null }) + '</button>' +
       '<div class="ell-reglage"><button class="pv-pm petit" type="button" data-a="ell-l" data-ctx="' + o.ctx + '" data-d="-1" aria-label="Un mètre plus à gauche">◀</button>' +
       '<p aria-live="polite"><b>' + t(libLat(o.l)) + '</b>' + (o.l != null ? '<button class="lien" type="button" data-a="ell-l" data-ctx="' + o.ctx + '" data-d="x">Effacer</button>' : '<small>' + t("facultatif : un toucher sur l'ellipse") + '</small>') + '</p>' +
@@ -107,7 +107,7 @@
     if (ctx === "coup") {
       var C = ui.pvCoup; if (!C) return;
       /* Seule la direction compte : la hauteur du toucher ne change pas la distance. */
-      C.l = l;
+      C.l = l; C.cote = null; C.ecartOuvert = true;
       rendrePartie();
     }
   }

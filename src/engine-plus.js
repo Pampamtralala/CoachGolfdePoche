@@ -4,6 +4,7 @@
    ============================================================ */
 
 if (typeof module !== "undefined") {
+  var { coteCoup, effetCoup } = require("./engine-clubs.js");
   Object.assign(globalThis, require("./data-plus.js"), require("./data-strategie.js"));
 }
 
@@ -690,7 +691,8 @@ function observationsGolf(parties, carnet, parcours) {
           trouParcours: longueur[partie.pc] ? ((partie.o || 0) + trou) % longueur[partie.pc] + 1 : (partie.o || 0) + trou + 1,
           distance: typeof c.d === "number" && !c.dm ? c.d : null,   /* une estimation n'est pas une observation */
           distanceStatut: statutDistance(c) === "estimee" ? "inconnue" : statutDistance(c),
-          direction: estNombre(c.l) ? c.l : null,   /* mètres, négatif à gauche ; null : non renseignée */
+          direction: !c.x && estNombre(c.l) ? c.l : null,   /* écart chiffré uniquement */
+          cote: coteCoup(c), effet: effetCoup(c),
           distanceType: c.distanceType || "inconnu", positions: c.g || null,
           lie: c.p || null, typeCoup: c.t || null,
           confiance: c.source === "gps" ? "mesuree" : c.source === "manuel" ? "declaree" : "inconnue"
@@ -714,7 +716,7 @@ function qualiteObservations(observations) {
   a.forEach(function (o) {
     if (o.distance != null) q.distance++;
     if (o.distanceStatut && q.statuts[o.distanceStatut] != null) q.statuts[o.distanceStatut]++;
-    if (o.direction != null || o.deviation != null) q.direction++;
+    if (o.direction != null || o.deviation != null || o.cote) q.direction++;
     if (o.origine === "gps") q.gps++;
     if (o.date) q.dates++;
     if (o.origine !== "inconnu") q.origineConnue++;

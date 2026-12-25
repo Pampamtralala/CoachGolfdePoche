@@ -25,7 +25,8 @@
       ligneInventaire("Mises en jeu renseignées", I.mej + " / " + I.mejPossibles, "sur les par 4 et 5 joués") +
       ligneInventaire("Premiers putts notés", I.premiersPutts, "longueur, en Standard ou Expert") +
       ligneInventaire("Coups notés", I.coups, I.coupsExclus ? I.coupsExclus + " exclu" + (I.coupsExclus > 1 ? "s" : "") + " des calculs" : "") +
-      ligneInventaire("Directions connues", I.directions, "gauche ou droite notée sur un coup") +
+      ligneInventaire("Directions connues", I.directions, "gauche, axe ou droite") +
+      ligneInventaire("Effets renseignés", I.effets, "y compris les coups sans effet") +
       ligneInventaire("Distances GPS", D.gps, "roulé compris, approximatives") +
       ligneInventaire("Distances déclarées", D.declaree, "tapées par toi") +
       ligneInventaire("Distances estimées", D.estimee, "jamais dans les moyennes") +

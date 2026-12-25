@@ -95,7 +95,40 @@
     var D = distanceCoup(c, moyennesSac());
     return D.statut === "declaree" ? " · " + D.v + " m" : D.statut === "gps" ? " · " + D.v + " m GPS" : D.statut === "estimee" ? " · ≈ " + D.v + " m (moyenne)" : "";
   }
-  function libCoup(c, n) { return n + " · " + (c.t ? nomType(c.t).toLowerCase() + " · " : "") + (c.p && c.p !== "dep" ? nomLie(c.p).toLowerCase() + " · " : "") + nomClub(c.c) + (c.a && c.a !== "plein" ? " " + AMPLITUDES.filter(function (x) { return x.id === c.a; })[0].nom : "") + libDistanceCoup(c) + (c.l != null ? " · " + libLat(c.l).toLowerCase() : ""); }
+  function nomEffet(id) {
+    return id === "droit" ? "Sans effet" : id.charAt(0).toUpperCase() + id.slice(1);
+  }
+  function resumeTrajectoire(c) {
+    var cote = c.l != null ? libLat(c.l).toLowerCase() : c.cote === "centre" ? "dans l’axe" : c.cote ? "à " + c.cote : "";
+    return (cote ? " · " + cote : "") + (c.effet ? " · " + nomEffet(c.effet) : "");
+  }
+  /* Vue depuis la balle. Les cinq choix restent accessibles quel que soit
+     le côté final : un fade peut aussi revenir dans l'axe. */
+  function choixTrajectoireHTML(C) {
+    var cote = coteCoup(C), effets = EFFETS_COUP.slice();
+    if (lateralite() === "G") effets.reverse();
+    function choix(action, id, actif, contenu, lib) {
+      return '<button type="button" data-a="' + action + '" data-v="' + id + '" aria-pressed="' + actif + '"' +
+        (lib ? ' aria-label="' + at(lib) + '"' : '') + '>' + contenu + '</button>';
+    }
+    var h = '<div class="pv-traj"><p class="pv-etiq">Où finit la balle ?</p>' +
+      '<div class="pv-cotes" role="group" aria-label="Arrivée par rapport à la cible">' +
+      COTES_COUP.map(function (id, i) {
+        return choix("pv-cote", id, cote === id, ["Gauche", "Dans l’axe", "Droite"][i]);
+      }).join("") + '</div><p class="pv-etiq">Effet en vol <span>Facultatif</span></p>' +
+      '<div class="pv-effets" role="group" aria-label="Effet en vol">' +
+      effets.map(function (id, i) {
+        var sens = i - 2, x = 20 + sens * 8, nom = nomEffet(id);
+        var lib = sens ? nom + ", courbe " + (Math.abs(sens) === 2 ? "forte" : "légère") + " vers la " + (sens < 0 ? "gauche" : "droite") : nom;
+        var svg = '<svg viewBox="0 0 40 34" width="40" height="34" aria-hidden="true" focusable="false">' +
+          '<path d="M20 31 V2" stroke="currentColor" opacity=".35" stroke-dasharray="2 3"/>' +
+          '<path d="M20 31 Q20 9 ' + x + ' 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/>' +
+          '<circle cx="' + x + '" cy="4" r="3" fill="currentColor"/></svg>';
+        return choix("pv-effet", id, C.effet === id, svg + '<span>' + (id === "droit" ? "Droit" : nom) + '</span>', lib);
+      }).join("") + '</div></div>';
+    return h;
+  }
+  function libCoup(c, n) { return n + " · " + (c.t ? nomType(c.t).toLowerCase() + " · " : "") + (c.p && c.p !== "dep" ? nomLie(c.p).toLowerCase() + " · " : "") + nomClub(c.c) + (c.a && c.a !== "plein" ? " " + AMPLITUDES.filter(function (x) { return x.id === c.a; })[0].nom : "") + libDistanceCoup(c) + resumeTrajectoire(c); }
   /* Résumé du trou en cours, pour le bandeau : « Trou 7 · par 4 · 5 + 2 putts ». */
   function resumeTrou(p) {
     var x = p.trous[p.i], par = x ? x[5] : trouCourant()[5];
@@ -136,7 +169,7 @@
       (v[3] ? '<p class="pv-evit-pen">' + t(pluriel(v[3], "pénalité") + " comptée" + (v[3] > 1 ? "s" : "")) + '</p>' : '') + '</div></div>';
 
     /* Coups : club et distance, qui nourrissent le sac */
-    if (niv === 2) h += '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction, distance facultative") + '</small></div>' +
+    if (niv === 2) h += '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction et effet") + '</small></div>' +
       (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + '<span>' + t(libCoup(c, i + 1)) + '</span>' + icone("chevron") + '</button></li>'; }).join("") + '</ol>' : '') +
       '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + '+ ' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
 
@@ -232,15 +265,17 @@
       (sacCompose() ? "" : '<p class="aide">' + t("La liste du haut : les clubs que tu as déjà mesurés. Compose ton sac dans « Mon sac » pour la fixer.") + '</p>') + '</details>';
     if (club) {
       var el = ellipseDe(C.c);
-      h += poseurHTML({ ell: el, ctx: "coup", l: C.l, dd: C.d != null && el ? C.d - el.d : 0, titre: "À gauche ou à droite ?" });
+      h += choixTrajectoireHTML(C);
+      h += '<details class="pv-ecart"' + (C.ecartOuvert ? " open" : "") + '><summary data-a="pv-ecart">' +
+        t(C.l == null ? "Préciser l’écart en mètres" : "Écart · " + libLat(C.l)) + '</summary>' +
+        poseurHTML({ ell: el, ctx: "coup", l: C.l, dd: C.d != null && el ? C.d - el.d : 0, titre: "Écart latéral à la cible" }) + '</details>';
     }
     var moyC = club && (C.a || "plein") === "plein" ? moyenneClub(mesuresTout(), C.c) : null;
     h += '<div class="pv-dist"><label for="pv-dist">Distance (m) · facultative</label><div class="pv-dist-reglage">' +
       [-5, -1].map(function (d) { return '<button class="pv-pm petit" type="button" data-a="pv-dist" data-d="' + d + '" aria-label="' + at(Math.abs(d) + " mètre" + (d < -1 ? "s" : "") + " de moins") + '">' + d + '</button>'; }).join("") +
       '<input id="pv-dist" type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-i="pv-dist" value="' + (C.d || "") + '" placeholder="' + (moyC ? "moy. " + moyC : "m") + '" aria-describedby="pv-dist-aide">' +
       [1, 5].map(function (d) { return '<button class="pv-pm petit" type="button" data-a="pv-dist" data-d="' + d + '" aria-label="' + at(d + " mètre" + (d > 1 ? "s" : "") + " de plus") + '">+' + d + '</button>'; }).join("") + '</div></div>';
-    h += '<p class="aide" id="pv-dist-aide">' + t(C.source === "gps" ? "Distance totale GPS, roule comprise. Une modification manuelle la remplace par une distance de vol." : moyC ? "Facultatif. Laisse vide si tu ne la connais pas : la distance reste inconnue, et ta moyenne au " + nomClub(C.c).replace(/^Fer /, "fer ") + " (" + moyC + " m) sert seulement d'estimation dans les calculs, sans jamais compter comme une mesure." : "Facultatif : laisse vide si tu ne la connais pas.") + '</p>';
-    if (C.source === "gps" && C.gpsMsg) h += '<p class="aide">' + t(C.gpsMsg) + '</p>';
+    h += '<p class="aide" id="pv-dist-aide">' + t(C.source === "gps" ? "Total GPS, roule comprise. Une saisie manuelle indique le vol seul." : moyC ? "À défaut, la moyenne du club sert uniquement d’estimation." : "Laisse vide si tu ne connais pas la distance.") + '</p>';
     if (club && club.fam === "w") {
       plusH += '<p class="pv-etiq">Amplitude</p><div class="pv-amplitudes" role="group" aria-label="Amplitude du swing">' + [{ id: "plein", nom: "Plein" }].concat(AMPLITUDES.slice().reverse()).map(function (am) {
         return '<button type="button" data-a="pv-amplitude" data-v="' + am.id + '" aria-pressed="' + ((C.a || "plein") === am.id) + '">' + t(am.nom) + '</button>';
@@ -342,14 +377,16 @@
     if (i >= 0 && !c) return;
     var prec = i < 0 ? l[l.length - 1] : l[i - 1];
     /* Le départ d'un coup reprend l'arrivée du coup précédent, quand elle a été marquée. */
-    var g = c && c.g ? c.g.slice() : (prec && prec.g && prec.g[2] != null ? [prec.g[2], prec.g[3], null, null] : null);
-    ui.pvCoup = c ? { i: i, c: c.c, d: c.dm ? null : c.d, a: c.a, g: g, l: c.l != null ? c.l : null, p: c.p || null, t: c.t || "",
-        precGPS:c.precGPS, butGPS:c.butGPS, precDepart:c.precGPS && c.precGPS[0], source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
-      : { i: -1, c: null, d: null, a: "plein", g: g, l: null, p: l.length ? lieDepuisCarte(g) : "dep", t: "",
+    var reprise = prec && prec.g && prec.g[2] != null && prec.precGPS && prec.precGPS[1] <= GPS_PRECISION_COUP;
+    var g = c && c.g ? c.g.slice() : (reprise ? [prec.g[2], prec.g[3], null, null] : null);
+    var precDepart = c && c.g ? c.precGPS && c.precGPS[0] : reprise ? prec.precGPS[1] : null;
+    ui.pvCoup = c ? { i: i, c: c.c, d: c.dm ? null : c.d, a: c.a, g: g, l: c.l != null ? c.l : null, cote: c.cote, effet: c.effet, p: c.p || null, t: c.t || "",
+        precGPS:c.precGPS, butGPS:c.butGPS, precDepart:precDepart, source: c.source || "inconnu", distanceType: c.distanceType || "inconnu", mesureLe: c.mesureLe || null }
+      : { i: -1, c: null, d: null, a: "plein", g: g, precDepart:precDepart, l: null, p: l.length ? lieDepuisCarte(g) : "dep", t: "",
         source: "inconnu", distanceType: "inconnu", mesureLe: null };
     if (id && CLUB[id]) ui.pvCoup.c = id;
     if (mesure) {
-      Object.assign(ui.pvCoup, mesure, { source: "gps", distanceType: "total", mesureLe: Date.now() });
+      Object.assign(ui.pvCoup, mesure, { precDepart: mesure.precGPS[0], source: "gps", distanceType: "total", mesureLe: Date.now() });
       if (l.length) ui.pvCoup.p = lieDepuisCarte(mesure.g);
       if (mesure.rapide) { ACTIONS["pv-coup-ok"](); return; }
     }
@@ -381,6 +418,22 @@
     /* Pas de distance pré-remplie : la moyenne du sac est un repère affiché en grisé, jamais une mesure. */
     if (avant !== id) { rendrePartie(); focusPartie('[data-a="pv-club"][data-id="' + id + '"]'); }
   };
+  ACTIONS["pv-ecart"] = function (el) {
+    if (ui.pvCoup) ui.pvCoup.ecartOuvert = !el.parentNode.open;
+  };
+  ACTIONS["pv-cote"] = function (el) {
+    var C = ui.pvCoup, id = el.getAttribute("data-v");
+    if (!C || COTES_COUP.indexOf(id) < 0) return;
+    C.cote = coteCoup(C) === id ? null : id;
+    C.l = null;
+    rendrePartie(); focusPartie('[data-a="pv-cote"][data-v="' + id + '"]');
+  };
+  ACTIONS["pv-effet"] = function (el) {
+    var C = ui.pvCoup, id = el.getAttribute("data-v");
+    if (!C || EFFETS_COUP.indexOf(id) < 0) return;
+    C.effet = C.effet === id ? null : id;
+    rendrePartie(); focusPartie('[data-a="pv-effet"][data-v="' + id + '"]');
+  };
   ACTIONS["pv-amplitude"] = function (el) {
     var C = ui.pvCoup; if (!C) return;
     C.a = el.getAttribute("data-v");
@@ -389,40 +442,43 @@
   SAISIES["pv-dist"] = function (el) {
     var C = ui.pvCoup; if (!C) return;
     var v = el.value.trim(); C.d = /^\d{1,3}$/.test(v) ? parseInt(v, 10) : null;
-    C.demande = null; C.gpsMsg = ""; C.g = null;
+    C.demande = null; C.gpsMsg = ""; C.g = null; C.precDepart = C.precGPS = C.butGPS = null;
     C.source = C.d != null ? "manuel" : "inconnu";
     C.distanceType = C.d != null ? "carry" : "inconnu"; C.mesureLe = C.d != null ? Date.now() : null;
   };
   ACTIONS["pv-dist"] = function (el) {
     var C = ui.pvCoup; if (!C) return;
     C.d = Math.max(1, Math.min(400, (C.d || moyenneClub(mesuresTout(), C.c) || 100) + parseInt(el.getAttribute("data-d"), 10)));
-    C.demande = null; C.gpsMsg = ""; C.g = null; C.source = "manuel"; C.distanceType = "carry"; C.mesureLe = Date.now();
+    C.demande = null; C.gpsMsg = ""; C.g = null; C.precDepart = C.precGPS = C.butGPS = null; C.source = "manuel"; C.distanceType = "carry"; C.mesureLe = Date.now();
     var i = document.getElementById("pv-dist"); if (i) i.value = C.d;
   };
   ACTIONS["pv-gps"] = function (el) {
-    var C = ui.pvCoup, k = el.getAttribute("data-v"); if (!C) return;
-    C.gpsMsg = "Mesure GPS : reste immobile quelques secondes…"; var e = document.getElementById("pv-gps-etat"); if (e) e.textContent = C.gpsMsg;
+    var C = ui.pvCoup, k = el.getAttribute("data-v"); if (!C || (k === "b" && (!C.g || C.g[0] == null))) return;
+    C.gpsMsg = "Mesure en cours. Reste immobile quelques secondes…"; var e = document.getElementById("pv-gps-etat"); if (e) e.textContent = C.gpsMsg;
     var demande = C.demande = {};
     positionFraiche(function (pos, prec, err) {
       if (ui.pvCoup !== C || C.demande !== demande) return;
-      if (!pos) { C.gpsMsg = GPS.refuse ? "Position refusée : saisis la distance." : "Position instable. Reste immobile et réessaie à découvert."; rendrePartie(); focusPartie('[data-a="pv-gps"][data-v="' + k + '"], #pv-dist'); return; }
-      if (prec > GPS_MAX) { C.gpsMsg = "GPS trop imprécis (± " + prec + " m). Réessaie à découvert."; rendrePartie(); return; }
+      if (!pos) { C.gpsMsg = GPS.refuse ? "Position refusée. Saisis la distance." : "Position instable. Reste immobile et réessaie à découvert."; rendrePartie(); focusPartie('[data-a="pv-gps"][data-v="' + k + '"], #pv-dist'); return; }
+      if (prec > GPS_PRECISION_COUP) { C.gpsMsg = "GPS trop imprécis. Réessaie à découvert."; rendrePartie(); return; }
       var g = C.g ? C.g.slice() : [null, null, null, null];
       if (k === "a") {
         if (C.source === "gps") { C.d = null; C.source = "inconnu"; C.distanceType = "inconnu"; C.mesureLe = null; }
-        C.butGPS = null; C.precGPS = null; C.precDepart = prec; g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué, à " + prec + " m près. Marque l'arrivée quand tu es à la balle."; }
+        C.butGPS = null; C.precGPS = null; C.precDepart = prec; g[0] = pos[0]; g[1] = pos[1]; g[2] = null; g[3] = null; C.gpsMsg = "Départ marqué. Marque l'arrivée quand tu es à la balle."; }
       else {
         g[2] = pos[0]; g[3] = pos[1];
         var d = distanceGPS([g[0], g[1]], [g[2], g[3]]);
-        if (d <= (C.precDepart || 12) + prec) {
+        if (!C.precDepart || C.precDepart > GPS_PRECISION_COUP) {
+          C.gpsMsg = "Marque un nouveau départ précis avant de mesurer l’arrivée."; rendrePartie(); return;
+        }
+        if (d <= C.precDepart + prec) {
           g[2] = null; g[3] = null; C.gpsMsg = "Coup trop court pour la précision du GPS."; rendrePartie(); return;
         }
-        if (d >= 1 && d <= 400) { C.precGPS = C.precDepart ? [C.precDepart,prec] : null; C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
+        if (d >= 1 && d <= 400) { C.precGPS = [C.precDepart,prec]; C.d = d; C.source = "gps"; C.distanceType = "total"; C.mesureLe = Date.now(); }
         else { C.gpsMsg = "Distance hors limites. Vérifie les deux positions."; rendrePartie(); return; }
-        C.gpsMsg = "Distance totale mesurée : " + d + " m. GPS à l’arrivée ± " + prec + " m.";
+        C.gpsMsg = "Distance totale mesurée de " + d + " m, roule comprise.";
       }
       C.g = g; rendrePartie(); focusPartie(k === "a" ? '[data-a="pv-gps"][data-v="b"]' : "#pv-coup-ok");
-    }, { stable: true, age: 2000, n: 3, prMax: 10, attente: 9000 });
+    }, { stable: true, age: 2000, n: 3, prMax: GPS_PRECISION_COUP, attente: 9000 });
   };
   ACTIONS["pv-coup-ok"] = function () {
     var p = etat.partie, C = ui.pvCoup; if (!p || !C) return;
@@ -438,10 +494,14 @@
       if (C.butGPS) coup.butGPS = C.butGPS.slice();
     }
     if (C.l != null) coup.l = C.l;
+    else if (C.cote) coup.cote = C.cote;
+    if (C.effet) coup.effet = C.effet;
     if (C.p) coup.p = C.p;
     if (C.t) coup.t = C.t;
     /* Identifiant stable : celui du coup modifié, sinon un nouveau. */
     var ancien = C.i >= 0 && p.coups && p.coups[p.i] ? p.coups[p.i][C.i] : null;
+    if (ancien && ancien.x) coup.x = 1;
+    if (ancien && ancien.ok && ancien.d === coup.d && ancien.c === coup.c) coup.ok = 1;
     coup.id = ancien && idValide(ancien.id, "c") ? ancien.id : nouvelId("c");
     /* Un club joué qui n'est pas dans le sac composé y entre (dans la limite de la règle). */
     var ajoute = sacCompose() && sacActuel().indexOf(C.c) < 0 && sacActuel().length < 13;

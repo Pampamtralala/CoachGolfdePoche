@@ -171,7 +171,7 @@
     h += traitsGPS(l,S,false,s.numero)+'</svg><div class="replay-choix">'+l.map(function(a){
       return boutonGPS("gps-replay",a.numero+" · "+t(nomClub(a.club))+" · "+a.d+" m","",'data-v="'+trou.i+'-'+a.numero+'" aria-pressed="'+(a===s)+'"');
     }).join("")+'</div><p class="cg-note">Trou '+numeroTrou(p,trou.i)+' · Départ et arrivée GPS'+
-      (s.prec ? ' à ± '+s.prec[0]+' et ± '+s.prec[1]+' m' : '')+'.'+(s.but ? ' Le cercle blanc indique ta cible.' : '')+(tr ? '' : ' Plan indisponible, nord en haut.')+'</p></div>';
+      t(resumeTrajectoire(p.coups[trou.i][s.numero-1]))+'.'+(s.but ? ' Le cercle blanc indique ta cible.' : '')+(tr ? '' : ' Plan indisponible, nord en haut.')+'</p></div>';
     return h;
   }
   function archiveGPS(pt) {

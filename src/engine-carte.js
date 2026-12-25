@@ -376,30 +376,47 @@ function lireFixGPS(p, maintenant, ageMax) {
   var c = p && p.coords, t = p && p.timestamp;
   if (!c || !carteNb(c.latitude) || !carteNb(c.longitude) || Math.abs(c.latitude) > 90 || Math.abs(c.longitude) > 180 ||
       !carteNb(c.accuracy) || c.accuracy <= 0 || !carteNb(t) || t > maintenant + 1000 || maintenant - t > ageMax) return null;
-  return { ll: [c.latitude, c.longitude], pr: Math.ceil(c.accuracy), t: Math.min(t, maintenant) };
+  var fix = { ll: [c.latitude, c.longitude], pr: Math.ceil(c.accuracy), t: Math.min(t, maintenant) };
+  if (carteNb(c.speed) && c.speed >= 0) fix.vitesse = c.speed;
+  return fix;
 }
 
-/* Trois mesures brutes réellement espacées. La moyenne réduit la dérive
-   aléatoire, sans réduire artificiellement la précision du récepteur. */
+/* Deux extrémités annoncées à 5 m au plus. Ce filtre ne garantit pas
+   l'erreur réelle, notamment en cas de biais commun aux échantillons. */
+var GPS_PRECISION_COUP = 5;
+function enMarcheGPS(hist) {
+  if (!hist.length) return false;
+  var fin = hist[hist.length-1];
+  if (fin.vitesse >= 0.8) return true;
+  /* Certains navigateurs ne donnent pas la vitesse. Une progression
+     cohérente se distingue d'un nuage qui oscille autour de la balle. */
+  var trajet = 0;
+  for (var i = hist.length-2; i >= 0; i--) {
+    var p = hist[i], dt = fin.t - p.t;
+    if (dt > 4500) break;
+    trajet += dist2(projeter(p.ll, hist[i+1].ll[0], hist[i+1].ll[1]), [0,0]);
+    if (i === hist.length-2 || dt < 1000) continue;
+    var net = dist2(projeter(fin.ll, p.ll[0], p.ll[1]), [0,0]);
+    if (net >= 1.5 && net >= trajet * 0.86 && net > dt * 0.0008) return true;
+  }
+  return false;
+}
+
+/* Trois lectures consécutives, récentes, distinctes et concordantes.
+   Un arrêt ou une perte de signal impose de reconstituer le groupe. */
 function positionStableGPS(hist, now) {
   var l = [], fin = hist && hist[hist.length-1];
-  if (!fin || fin.pr > 12 || now - fin.t > 5000) return null;
+  if (!fin || now - fin.t > 2500 || fin.t > now) return null;
   for (var i = hist.length-1; i >= 0; i--) {
     var p = hist[i];
-    if (now-p.t > 5000) break;
-    if (p.pr > 12 || (l.length && l[l.length-1].t - p.t < 500)) continue;
-    if (dist2(projeter(fin.ll, p.ll[0], p.ll[1]), [0,0]) > 7) continue;
-    l.push(p);
+    if (now-p.t > 5000 || !carteNb(p.pr) || p.pr <= 0 || p.pr > GPS_PRECISION_COUP || p.vitesse >= 0.8) break;
+    if (l.length && l[0].t - p.t < 500) continue;
+    if (dist2(projeter(fin.ll, p.ll[0], p.ll[1]), [0,0]) > GPS_PRECISION_COUP) break;
+    l.unshift(p);
   }
-  if (l.length < 3 || fin.t - l[l.length-1].t < 1200) return null;
-  /* Une marche régulière peut produire trois points proches. Attendre
-     l'arrêt si le déplacement est cohérent et dépasse le bruit immédiat. */
-  var trajet = 0, depart = l[l.length-1];
-  for (var j=1; j<l.length; j++) trajet += dist2(projeter(l[j-1].ll,l[j].ll[0],l[j].ll[1]),[0,0]);
-  var net = dist2(projeter(fin.ll,depart.ll[0],depart.ll[1]),[0,0]);
-  if (net >= 2.5 && net >= trajet*0.86 && net > (fin.t-depart.t)*0.0008) return null;
+  if (l.length < 3 || fin.t - l[0].t < 1200 || enMarcheGPS(l)) return null;
   var m = moyenneGPS(l);
-  if (m.n < 3 || dist2(projeter(m.ll, fin.ll[0], fin.ll[1]), [0,0]) > 5) return null;
+  if (m.n < 3 || dist2(projeter(m.ll, fin.ll[0], fin.ll[1]), [0,0]) > 3) return null;
   return { ll: m.ll, pr: Math.max.apply(null, l.map(function (p) { return p.pr; })), n: m.n, t: fin.t };
 }
 
@@ -414,7 +431,7 @@ function lisserGPS(hist, maintenant) {
     if (bon && maintenant - bon.t <= 5000) der = bon;
   }
   var recents = l.filter(function (x) { return maintenant - x.t <= 6000 && x.pr <= Math.max(15, best * 2.5); }), garde = [der];
-  if (recents.length >= 2) {
+  if (recents.length >= 2 && !enMarcheGPS(recents)) {
     /* Immobile ou en marche ? On compare la moyenne des points anciens et celle des récents. */
     var moy = function (t) { var a = 0, b = 0; t.forEach(function (x) { a += x.ll[0]; b += x.ll[1]; }); return [a / t.length, b / t.length]; };
     var mi = recents.length >> 1, A = moy(recents.slice(0, Math.max(1, mi))), B = moy(recents.slice(Math.max(1, mi)));
@@ -872,7 +889,7 @@ function assainirCarte(c) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { coordGolf, segmentGolf, tracesGolf, pointTotalGPS, traverseesGPS, volUtilisable, bilanVisee, positionStableGPS, fusionCarte, sautGPS, procheTrace, projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
+  module.exports = { GPS_PRECISION_COUP, coordGolf, segmentGolf, tracesGolf, pointTotalGPS, traverseesGPS, volUtilisable, bilanVisee, positionStableGPS, fusionCarte, sautGPS, procheTrace, projeter, deprojeter, dist2, centrePoly, airePoly, pointDansPoly, distSegment, distLigne, longueurLigne, simplifier, aPlat, dePlat, anneaux, lireOSM, genreOSM,
     construireCarte, numeroterGreen, greenReleve, carteVide, poserReleve, distancesGreen, trouCarte, distancesTrou, longueurTrouCarte, repereTrou, versVue, depuisVue, cadreGPS, cibleGPS,
     motsNom, motifNom, requeteNom, requeteAutour, requeteGolf, lireGolfs, assainirForme, assainirCarte, CARTE_MAX_TROUS,
     greenEstime, urlRechercheGolf, urlGolfsAutour, lireNominatim, urlCarteOSM, tuileXY, tuileLL, urlTuile, photoPossible, zoomPhoto, tuilesPour, tuilesParcours, noterFinTrou, noterDepart, ellipseNuage, joursDistincts, CARTE_APPRIS, axeTir, dangersDepuis, coneTir, lireFixGPS, lisserGPS, moyenneGPS };

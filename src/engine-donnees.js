@@ -68,7 +68,7 @@ function attribuerIds(e) {
    Pour chaque groupe : effectif, distances déclarées (seules à servir de moyenne), distances GPS à part
    (approximatives, roulé compris), directions gauche / centre / droite parmi les coups où elle est connue.
    Rien n'est extrapolé : un groupe sans donnée garde des effectifs à 0 et des valeurs null. */
-var AXES_CROISEMENT = ["club", "trou", "parcours", "periode", "type"];
+var AXES_CROISEMENT = ["club", "trou", "parcours", "periode", "type", "effet"];
 function jourIso(v) { return typeof v === "string" ? v.slice(0, 10) : typeof v === "number" && isFinite(v) ? new Date(v).toISOString().slice(0, 10) : null; }
 function medianeL(l) { if (!l.length) return null; var s = l.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 function resumeDistances(l) {
@@ -82,6 +82,7 @@ function cleCroisement(o, axe) {
   if (axe === "trou") return o.type === "coup" ? (o.parcours || "sans-parcours") + "#" + (o.trouParcours || o.trou) : null;
   if (axe === "periode") { var j = jourIso(o.jour || o.date); return j ? j.slice(0, 7) : "sans-date"; }
   if (axe === "type") return o.type;
+  if (axe === "effet") return effetCoup(o);
   return null;
 }
 function croiserObservations(obs, axe, f) {
@@ -100,7 +101,7 @@ function croiserObservations(obs, axe, f) {
     if (fin && j > fin) return;
     var k = cleCroisement(o, axe); if (k == null) return;
     var g = groupes[k];
-    if (!g) { g = groupes[k] = { cle: k, n: 0, dDeclarees: [], dGps: [], dir: [], distancesInconnues: 0, premier: j, dernier: j }; ordre.push(k); }
+    if (!g) { g = groupes[k] = { cle: k, n: 0, dDeclarees: [], dGps: [], dir: [], cotes: { gauche: 0, centre: 0, droite: 0 }, distancesInconnues: 0, premier: j, dernier: j }; ordre.push(k); }
     g.n++;
     if (j && (!g.premier || j < g.premier)) g.premier = j;
     if (j && (!g.dernier || j > g.dernier)) g.dernier = j;
@@ -110,11 +111,12 @@ function croiserObservations(obs, axe, f) {
     else g.distancesInconnues++;
     var d = o.direction != null ? o.direction : o.deviation != null ? o.deviation : null;
     if (typeof d === "number" && isFinite(d)) g.dir.push(d);
+    else { var cote = coteCoup(o); if (cote) g.cotes[cote]++; }
   });
   return ordre.map(function (k) {
-    var g = groupes[k], ga = 0, dr = 0, ce = 0, t = 0;
+    var g = groupes[k], ga = g.cotes.gauche, dr = g.cotes.droite, ce = g.cotes.centre, t = 0;
     g.dir.forEach(function (d) { if (d < -seuil) ga++; else if (d > seuil) dr++; else ce++; t += d; });
-    var nd = g.dir.length;
+    var nd = ga + dr + ce;
     return {
       cle: k, n: g.n, premier: g.premier || null, dernier: g.dernier || null,
       distances: resumeDistances(g.dDeclarees),
@@ -122,7 +124,7 @@ function croiserObservations(obs, axe, f) {
       distancesInconnues: g.distancesInconnues,
       direction: { n: nd, gauche: ga, centre: ce, droite: dr,
         partGauche: nd ? Math.round(100 * ga / nd) : null, partDroite: nd ? Math.round(100 * dr / nd) : null,
-        moyenne: nd ? Math.round(t / nd * 10) / 10 : null }
+        moyenne: g.dir.length ? Math.round(t / g.dir.length * 10) / 10 : null }
     };
   }).sort(function (a, b) { return b.n - a.n || (a.cle < b.cle ? -1 : 1); });
 }
@@ -139,7 +141,7 @@ function partiesPourCalculs(parties) {
     q.coups = p.coups.map(function (l) {
       return Array.isArray(l) ? l.map(function (c) {
         if (!c || !c.x) return c;
-        var r = {}; Object.keys(c).forEach(function (k) { if (k !== "d" && k !== "l" && k !== "g") r[k] = c[k]; });
+        var r = {}; Object.keys(c).forEach(function (k) { if (k !== "d" && k !== "l" && k !== "g" && k !== "cote" && k !== "effet") r[k] = c[k]; });
         r.d = null; r.source = "inconnu"; r.distanceType = "inconnu";
         return r;
       }) : l;
@@ -151,7 +153,7 @@ function partiesPourCalculs(parties) {
 /* Inventaire : provenance et effectif de chaque type de donnée. cartes : nombre de cartes GPS locales. */
 function inventaireDonnees(parties, carnet, cartes) {
   var r = { parties: 0, exclues: 0, trous: 0, trousSansScore: 0, mej: 0, mejPossibles: 0, premiersPutts: 0,
-    coups: 0, coupsExclus: 0, directions: 0, distances: { gps: 0, declaree: 0, estimee: 0, inconnue: 0 },
+    coups: 0, coupsExclus: 0, directions: 0, effets: 0, distances: { gps: 0, declaree: 0, estimee: 0, inconnue: 0 },
     seances: carnet && Array.isArray(carnet.series) ? carnet.series.length : 0, cartes: cartes || 0 };
   (parties || []).forEach(function (p) {
     if (!p || !Array.isArray(p.trous)) return;
@@ -168,7 +170,8 @@ function inventaireDonnees(parties, carnet, cartes) {
         if (!c) return;
         r.coups++;
         if (c.x) { r.coupsExclus++; return; }
-        if (typeof c.l === "number") r.directions++;
+        if (coteCoup(c)) r.directions++;
+        if (effetCoup(c)) r.effets++;
         r.distances[statutDistance(c)]++;
       });
     });
@@ -203,6 +206,7 @@ function distancesSuspectes(parties) {
 
 if (typeof module !== "undefined") {
   var EPd = require("./engine-plus.js");
+  var { coteCoup, effetCoup } = require("./engine-clubs.js");
   var statutDistance = EPd.statutDistance, trouNote = EPd.trouNote, coupPlein = EPd.coupPlein;
   module.exports = { idValide, nouvelId, hashTexte, attribuerIds, croiserObservations, AXES_CROISEMENT, partiesPourCalculs, inventaireDonnees, distancesSuspectes, MIN_SUSPECT };
 }

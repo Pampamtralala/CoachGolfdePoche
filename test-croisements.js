@@ -49,5 +49,16 @@ ok(erreur, 'axe inconnu refusé');
 /* Groupe sans aucune donnée exploitable : valeurs null, pas de chiffre inventé */
 const vide = I.croiserObservations([{ type: 'coup', club: 'sw', distance: null, distanceStatut: 'inconnue', direction: null, jour: '2026-11-01' }], 'club')[0];
 ok(vide.n === 1 && vide.distances.moyenne === null && vide.direction.partGauche === null && vide.distancesInconnues === 1, 'données insuffisantes : null');
+{
+  const p = [{trous:[[1,1,2,0,4,4]],coups:[[{c:'dr',cote:'droite',effet:'slice'},{c:'dr',l:-8,effet:'slice'},{c:'dr',cote:'droite'},{c:'dr',effet:'draw',x:1}]]}];
+  const o = E.observationsGolf(I.partiesPourCalculs(p),{},[]);
+  const groupes = I.croiserObservations(o,'effet');
+  ok(o[0].direction===null && o[0].cote==='droite' && o[0].effet==='slice','côté sans mesure inventée');
+  ok(groupes.length===1 && groupes[0].cle==='slice' && groupes[0].n===2,'sans effet renseigné et exclusions hors du croisement');
+  ok(groupes[0].direction.moyenne===-8 && groupes[0].direction.droite===1,'moyenne sur les écarts mesurés');
+  const inventaire = I.inventaireDonnees(p,{},0);
+  ok(inventaire.effets===2 && inventaire.directions===3,'inventaire des effets et arrivées');
+}
+
 console.log(n + ' vérifications · ' + ko + ' échec' + (ko > 1 ? 's' : ''));
 process.exit(ko ? 1 : 0);

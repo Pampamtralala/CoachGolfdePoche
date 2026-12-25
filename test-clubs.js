@@ -78,5 +78,18 @@ ok(ligne('distance').comparable === false && ligne('mej').b.v === null && ligne(
 const vide = K.profilClub([], 'dr');
 ok(vide.n === 0 && vide.direction.n === 0 && vide.distance.valeur === null && vide.tendance === null && vide.departs.part === null, 'aucun coup : profil vide sans erreur');
 
+/* Arrivée et effet sont indépendants. Une absence de réponse ne compte
+   jamais comme une balle dans l'axe ou sans effet. */
+{
+  const l = [{cote:'droite',effet:'slice'}, {cote:'droite',effet:'fade'}, {cote:'centre',effet:'slice'},
+    {effet:'droit'}, {l:-9}, {effet:'invalide'}, {x:1,effet:'hook',cote:'gauche'}].map(o=>coup('dr',o));
+  const p = K.profilClub([{coups:[l]}],'dr');
+  ok(p.direction.n===4 && p.direction.droite===2 && p.direction.centre===1 && p.direction.gauche===1,'arrivées qualitatives et chiffrées');
+  ok(p.direction.moyenne===-9,'seuls les écarts chiffrés influencent la moyenne');
+  ok(p.effets.n===4 && p.effets.parEffet.droit.n===1 && !p.effets.parEffet.hook,'effets explicites et valides uniquement');
+  ok(p.effets.parEffet.slice.n===2 && p.effets.parEffet.slice.droite===1 && p.effets.parEffet.slice.centre===1,'slice à droite et dans l’axe');
+  ok(K.profilClub([{coups:[l.slice(0,3)]}],'dr').direction.moyenne===null,'aucun écart artificiel en mètres');
+}
+
 console.log(n + ' vérifications · ' + ko + ' échec' + (ko > 1 ? 's' : ''));
 process.exit(ko ? 1 : 0);

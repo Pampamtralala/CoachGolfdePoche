@@ -5,13 +5,26 @@
      ============================================================ */
   function ordreClubs() { return sacActuel().concat(CLUBS.map(function (c) { return c.id; })); }
   function pctClub(v) { return v == null ? "–" : v + " %"; }
+  function effetsClubHTML(E) {
+    if (!E.n) return "";
+    var ids = EFFETS_COUP.filter(function (id) { return E.parEffet[id]; });
+    ids.sort(function (a,b) { return E.parEffet[b].n - E.parEffet[a].n; });
+    var resume = ids.map(function (id) { return nomEffet(id) + " " + E.parEffet[id].n; }).join(" · ");
+    return '<details class="club-effets"><summary>Effets en vol <span>('+ E.n + ')</span><small>' + t(resume) + '</small></summary>' +
+      '<table><caption>Arrivée selon l’effet</caption><thead><tr><th>Effet</th><th>Gauche</th><th>Axe</th><th>Droite</th><th>Total</th></tr></thead><tbody>' +
+      ids.map(function (id) {
+        var e = E.parEffet[id];
+        return '<tr><th scope="row">' + t(nomEffet(id)) + '</th><td>' + e.gauche + '</td><td>' + e.centre + '</td><td>' + e.droite + '</td><td>' + e.n + '</td></tr>';
+      }).join("") + '</tbody></table><p class="aide">Le total inclut les coups dont seule la courbure a été notée.</p></details>';
+  }
   function profilClubHTML(P, court) {
     var D = P.direction, A = P.arrivees, M = P.departs, d = P.distance, T = P.tendance, h = "";
     h += barreRepartitionHTML(court ? nomClub(P.club) + " : gauche ou droite" : "Gauche ou droite",
       [{ lib: "À gauche", v: D.gauche, c: "g" }, { lib: "Dans l'axe", v: D.centre, c: "c" }, { lib: "À droite", v: D.droite, c: "d" }],
-      pluriel(D.n, "coup") + " avec direction", court ? "" : "À plus de " + SEUIL_LATERAL + " m de la ligne de visée : gauche ou droite." + (P.n > D.n ? " " + pluriel(P.n - D.n, "coup") + " sans direction notée." : ""));
+      pluriel(D.n, "coup") + " avec direction", court ? "" : "Côté indiqué ou écart de plus de " + SEUIL_LATERAL + " m par rapport à la cible." + (P.n > D.n ? " " + pluriel(P.n - D.n, "coup") + " sans direction notée." : ""));
     if (court) return h || '<p class="aide">' + t(nomClub(P.club) + " : aucune direction notée.") + '</p>';
-    if (!D.n) h += '<p class="aide">' + t("Aucune direction notée : touche le côté de l'ellipse quand tu notes un coup.") + '</p>';
+    h += effetsClubHTML(P.effets);
+    if (!D.n) h += '<p class="aide">' + t("Indique où termine la balle quand tu notes un coup.") + '</p>';
     h += barreRepartitionHTML("Où la balle arrive",
       [{ lib: "En jeu", v: A.jeu + A.green, c: "c" }, { lib: "Rough", v: A.rough, c: "k" }, { lib: "Bunker ou arbres", v: A.obstacle, c: "d" }],
       pluriel(A.n, "coup"), "D'après la position du coup suivant ; « en jeu » : fairway, avant-green ou green (déduit du score du trou)." + (A.inconnues ? " " + pluriel(A.inconnues, "coup") + " sans suite connue, non comptés." : ""));

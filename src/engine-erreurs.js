@@ -15,7 +15,6 @@ var ERREURS = [
 var MIN_OCCURRENCES = 5;        /* en dessous, une erreur n'est pas « documentée » */
 var MIN_ASSOCIATION = 5;        /* occasions minimum pour citer un club ou un parcours */
 var ECART_EVOLUTION = 10;       /* points d'écart entre les deux moitiés pour parler de hausse ou de baisse */
-var LATERAL_ERREUR = 5;         /* mètres : au-delà, le coup est hors de l'axe (comme le profil des clubs) */
 var FAMILLES_ERREUR = ["", "Driver", "Bois", "Hybride", "Fer"];
 
 function partErr(a, b) { return b ? Math.round(100 * a / b) : null; }
@@ -39,9 +38,9 @@ function evenementsErreurs(p) {
     if (!t[1]) push("approche", t[4] - putts - pen - (par - 2) >= 2);
     push("troisPutts", putts >= 3);
     coups.forEach(function (c) {
-      if (!c || typeof c.l !== "number" || !isFinite(c.l) || typeof c.c !== "string") return;
-      var hors = Math.abs(c.l) > LATERAL_ERREUR;
-      push("direction", hors, c.c, { cote: hors ? (c.l < 0 ? 1 : 3) : 0 });
+      var cote = coteCoup(c);
+      if (!cote || typeof c.c !== "string") return;
+      push("direction", cote !== "centre", c.c, { cote: cote === "gauche" ? 1 : cote === "droite" ? 3 : 0 });
     });
   });
   return ev;
@@ -97,6 +96,7 @@ function erreursRecurrentes(parties) {
 function cleClubErreur(cle) { return /^f[1-4]$/.test(cle) ? { famille: true, nom: FAMILLES_ERREUR[+cle.slice(1)] } : { famille: false, id: cle }; }
 
 if (typeof module !== "undefined") {
+  var coteCoup = require("./engine-clubs.js").coteCoup;
   var EPe = require("./engine-plus.js");
   var trouNote = EPe.trouNote;
   module.exports = { erreursRecurrentes, evenementsErreurs, cleClubErreur, ERREURS, MIN_OCCURRENCES, MIN_ASSOCIATION, ECART_EVOLUTION };

@@ -140,11 +140,11 @@
       (etat.carnet.sac && sacActuel().indexOf(id) < 0 ? '<p class="marque-retire">' + t("Hors du sac · historique gardé") + '</p>' : '');
     h += ficheClubSyntheseHTML(id) + '</section>';
     /* Direction en trois catégories : jamais de dispersion métrique dessinée ici. */
-    h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction des coups", { aide: '<p>' + t("Gauche ou droite : à plus de " + SEUIL_LATERAL + " m de la ligne de visée, d'après le côté noté pour chaque coup. Trois catégories seulement, pas une mesure de dispersion.") + '</p>' }) +
+    h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction des coups", { aide: '<p>' + t("Le côté indiqué est repris tel quel. Si tu précises un écart, la balle est classée dans l’axe jusqu’à " + SEUIL_LATERAL + " m de la ligne de visée.") + '</p>' }) +
       (D.n ? '<div class="club-dir3">' + [["Gauche", D.partGauche], ["Axe", D.partCentre], ["Droite", D.partDroite]].map(function (x) {
         return '<div class="' + (x[0] === "Axe" ? "axe" : "") + '"><span class="main">' + x[1] + ' %</span><span>' + x[0] + '</span></div>'; }).join("") + '</div>' +
         '<p class="aide">' + t(pluriel(D.n, "direction") + " renseignée" + (D.n > 1 ? "s" : "") + (P.n > D.n ? " · " + (P.n - D.n) + " sans direction" : "")) + '</p>'
-      : '<p class="aide">' + t("Aucune direction notée : touche le côté de l'ellipse quand tu notes un coup.") + '</p>') + '</section>';
+      : '<p class="aide">' + t("Indique où termine la balle quand tu notes un coup.") + '</p>') + effetsClubHTML(P.effets) + '</section>';
     h += '<section class="bloc">' + kpisHTML([
       { t: "Arrivées en jeu", v: Ar.partEnJeu == null ? "–" : Ar.partEnJeu + " %", u: Ar.n ? pluriel(Ar.n, "arrivée") + " connue" + (Ar.n > 1 ? "s" : "") : "aucune arrivée connue" },
       { t: "Utilisation", v: P.parties ? String(Math.round(10 * P.n / P.parties) / 10).replace(".", ",") : "–", u: "coups par partie où il sert" },
@@ -155,7 +155,7 @@
     var coups = coupsDuClub(partiesAnalyse(), id).slice(-30).reverse();
     var hist = coups.length ? '<ul class="club-hist">' + coups.map(function (x) {
         var c = x.coup, d = estNombre(c.d) ? (c.dm ? "≈ " : "") + c.d + " m" + (c.dm ? " (estimée)" : c.source === "gps" ? " (GPS)" : "") : "distance non notée";
-        var dir = x.lateral == null ? "" : x.lateral < -SEUIL_LATERAL ? " · à gauche" : x.lateral > SEUIL_LATERAL ? " · à droite" : " · dans l'axe";
+        var dir = resumeTrajectoire(c);
         return '<li><span>' + t((x.jour ? dateCourte(x.jour) : "") + " · trou " + (x.trou + 1)) + '</span><span>' + t(d + dir) + '</span></li>';
       }).join("") + '</ul>' + (P.n > 30 ? '<p class="aide">' + t("Les 30 coups les plus récents sur " + P.n + ".") + '</p>' : '') : '<p class="aide">' + t("Aucun coup noté avec ce club.") + '</p>';
     /* Dispersion en mètres, repliée : l'ellipse seulement quand des écarts latéraux ont vraiment été notés et que les

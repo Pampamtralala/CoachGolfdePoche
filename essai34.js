@@ -1,5 +1,5 @@
 /* UX09 : saisie d'un coup sur le parcours — club, direction et distance d'abord, le reste replié avec sa valeur
-   visible ; distance vide par défaut ; un coup en trois interactions (club, direction, enregistrer) ; correction ;
+   visible ; distance vide par défaut ; côté et effet, écart chiffré facultatif ; correction ;
    pas de double comptage ; grandes zones tactiles ; pas de débordement. */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -7,7 +7,7 @@ const CLE = 'coachgolf.v1';
 const norm = s => s.replace(/[\s  ]+/g, ' ').trim();
 (async () => {
   const D = 'shots34'; fs.mkdirSync(D, { recursive: true });
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const res = {}, errs = [], ko = [];
   const verifie = (c, m) => { if (!c) ko.push(m); };
   for (const [w, h, sombre] of [[390, 844, false], [360, 760, true]]) {
@@ -35,21 +35,27 @@ const norm = s => s.replace(/[\s  ]+/g, ' ').trim();
     verifie(/Plus de détails ?Balle : départ/.test(r.resume), nom + ' valeur visible dans le titre : ' + r.resume);
     r.distance = await page.inputValue('#pv-dist');
     verifie(r.distance === '', nom + ' distance vide par défaut');
-    /* Trois interactions : club, direction, enregistrer */
+    /* Saisie rapide puis précision de l’écart */
     await page.click('.pv-panneau [data-a="pv-club"][data-id="dr"]');
+    await page.click('[data-a="pv-cote"][data-v="droite"]');
+    await page.click('[data-a="pv-effet"][data-v="slice"]');
+    verifie(await page.inputValue('#pv-dist') === '', nom + ' direction et effet indépendants de la distance');
+    await page.click('.pv-ecart > summary');
     const cible = page.locator('.pv-panneau .ell-cible'), bb = await cible.boundingBox();
-    await page.mouse.click(bb.x + bb.width * 0.8, bb.y + bb.height / 2);
+    await cible.click({ position: { x: bb.width * 0.8, y: bb.height / 2 } });
     verifie(await page.inputValue('#pv-dist') === '', nom + ' la direction ne remplit pas la distance');
     await page.screenshot({ path: `${D}/${nom}-coup.png` });
     await page.click('#pv-coup-ok'); await page.waitForSelector('.pv-panneau', { state: 'detached' });
     let l = await coups(), c = (l[0] || [])[0] || {};
-    verifie(l.flat().length === 1 && c.c === 'dr' && c.l > 0 && (c.d == null || c.dm) && c.source !== 'gps', nom + ' coup en trois interactions, distance inconnue, direction droite : ' + JSON.stringify(c));
+    verifie(l.flat().length === 1 && c.c === 'dr' && c.effet === 'slice' && !c.cote && c.l > 0 && (c.d == null || c.dm) && c.source !== 'gps', nom + ' coup avec écart chiffré, distance inconnue, direction droite : ' + JSON.stringify(c));
     /* Correction : le coup se rouvre, la distance reste vide, une modification ne crée pas de second coup */
     await page.click('[data-a="pv-coup"][data-v="0"]'); await page.waitForSelector('.pv-panneau');
     verifie(await page.inputValue('#pv-dist') === '', nom + ' correction : distance toujours vide');
+    verifie(await page.locator('[data-a="pv-effet"][data-v="slice"][aria-pressed="true"]').count() === 1, nom + ' effet conservé');
+    await page.click('[data-a="pv-effet"][data-v="fade"]');
     await page.click('.pv-panneau [data-a="pv-club"][data-id="f7"]'); await page.click('#pv-coup-ok'); await page.waitForSelector('.pv-panneau', { state: 'detached' });
     l = await coups();
-    verifie(l.flat().length === 1 && l[0][0].c === 'f7', nom + ' correction sans double comptage : ' + l.flat().map(x => x.c).join(','));
+    verifie(l.flat().length === 1 && l[0][0].c === 'f7' && l[0][0].effet === 'fade' && l[0][0].id === c.id, nom + ' correction sans double comptage : ' + l.flat().map(x => x.c).join(','));
     /* Deuxième coup sans GPS : position non inventée */
     await page.click('[data-a="pv-coup"][data-v="-1"]'); await page.waitForSelector('.pv-panneau');
     r.resume2 = norm(await page.textContent('.pv-plus-coup > summary'));
