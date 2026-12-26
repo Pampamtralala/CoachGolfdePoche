@@ -104,18 +104,19 @@
   }
   /* Vue depuis la balle. Les cinq choix restent accessibles quel que soit
      le côté final : un fade peut aussi revenir dans l'axe. */
-  function choixTrajectoireHTML(C) {
+  function choixTrajectoireHTML(C, rapide) {
     var cote = coteCoup(C), effets = EFFETS_COUP.slice();
     if (lateralite() === "G") effets.reverse();
     function choix(action, id, actif, contenu, lib) {
       return '<button type="button" data-a="' + action + '" data-v="' + id + '" aria-pressed="' + actif + '"' +
         (lib ? ' aria-label="' + at(lib) + '"' : '') + '>' + contenu + '</button>';
     }
-    var h = '<div class="pv-traj"><p class="pv-etiq">Où finit la balle ?</p>' +
+    var h = '<div class="pv-traj">' + (rapide && C.l != null ? '<p class="aide">Écart mesuré · ' + t(libLat(C.l)) + '</p>' :
+      '<p class="pv-etiq">Où finit la balle ?</p>' +
       '<div class="pv-cotes" role="group" aria-label="Arrivée par rapport à la cible">' +
       COTES_COUP.map(function (id, i) {
-        return choix("pv-cote", id, cote === id, ["Gauche", "Dans l’axe", "Droite"][i]);
-      }).join("") + '</div><p class="pv-etiq">Effet en vol <span>Facultatif</span></p>' +
+        return choix(rapide ? "gps-cote" : "pv-cote", id, cote === id, ["Gauche", "Dans l’axe", "Droite"][i]);
+      }).join("") + '</div>') + '<p class="pv-etiq">Effet en vol <span>Facultatif</span></p>' +
       '<div class="pv-effets" role="group" aria-label="Effet en vol">' +
       effets.map(function (id, i) {
         var sens = i - 2, x = 20 + sens * 8, nom = nomEffet(id);
@@ -124,19 +125,19 @@
           '<path d="M20 31 V2" stroke="currentColor" opacity=".35" stroke-dasharray="2 3"/>' +
           '<path d="M20 31 Q20 9 ' + x + ' 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/>' +
           '<circle cx="' + x + '" cy="4" r="3" fill="currentColor"/></svg>';
-        return choix("pv-effet", id, C.effet === id, svg + '<span>' + (id === "droit" ? "Droit" : nom) + '</span>', lib);
+        return choix(rapide ? "gps-effet" : "pv-effet", id, C.effet === id, svg + '<span>' + nom + '</span>', lib);
       }).join("") + '</div></div>';
     return h;
   }
   function libCoup(c, n) { return n + " · " + (c.t ? nomType(c.t).toLowerCase() + " · " : "") + (c.p && c.p !== "dep" ? nomLie(c.p).toLowerCase() + " · " : "") + nomClub(c.c) + (c.a && c.a !== "plein" ? " " + AMPLITUDES.filter(function (x) { return x.id === c.a; })[0].nom : "") + libDistanceCoup(c) + resumeTrajectoire(c); }
-  /* Résumé du trou en cours, pour le bandeau : « Trou 7 · par 4 · 5 + 2 putts ». */
+  /* Le score inclut les putts. Les valeurs proposées ne sont pas cumulées. */
   function resumeTrou(p) {
-    var x = p.trous[p.i], par = x ? x[5] : trouCourant()[5];
-    return "Trou " + numeroTrou(p, p.i) + " · par " + par + (x ? " · " + x[4] + " + " + pluriel(x[2], "putt") : " · à noter");
+    var x = trousValides(p)[p.i], par = x ? x[5] : trouCourant()[5];
+    return "Trou " + numeroTrou(p, p.i) + " · par " + par + (x ? " · " + x[4] + " coups dont " + pluriel(x[2], "putt") : " · en cours");
   }
   function cumulPartie(p) {
-    var s = statsTrous(p.trous), R = recusPartie(p);
-    return s.T ? (s.N === s.T ? ecartLib(s.S - s.PAR) + (R && R.notes ? " · " + R.points + " pts" : "") : pluriel(s.P, "putt")) + " après " + pluriel(s.T, "trou") : "premier trou";
+    var tr = trousValides(p), s = statsTrous(tr), R = recusPartie(Object.assign({}, p, { trous: tr }));
+    return s.T ? (s.N === s.T ? ecartLib(s.S - s.PAR) + (R && R.notes ? " · " + R.points + " pts" : "") : pluriel(s.P, "putt")) + " après " + pluriel(s.T, "trou") : "Trou en cours";
   }
   /* Coups reçus sur le trou en cours et points Stableford du score affiché. */
   function recusTrouHTML(p, v) {
@@ -152,8 +153,15 @@
       (ui.pvLong ? '<form class="pv-long" data-f="pv-long" novalidate><label class="vh" for="pv-long">Longueur du trou en mètres</label><input id="pv-long" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="' + (lg || "") + '" placeholder="m"><button class="btn" type="submit">OK</button></form>'
         : '<button class="pv-info" type="button" data-a="pv-long" aria-label="' + at(lg ? "Longueur : " + lg + " mètres. Toucher pour corriger" : "Longueur du trou inconnue. Toucher pour la noter") + '"><small>Longueur</small><b>' + (lg ? lg + '<i>m</i>' : '?') + '</b></button>');
   }
+  function listeCoupsHTML(coups) {
+    /* Coups : club et distance, qui nourrissent le sac */
+    return '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction et effet") + '</small></div>' +
+      (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + '<span>' + t(libCoup(c, i + 1)) + '</span>' + icone("chevron") + '</button></li>'; }).join("") + '</ol>' : '') +
+      '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + '+ ' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
+
+  }
   function detailsScoreHTML(p, v, niv) {
-    var coups = coupsDuTrou(p, p.i), detail = etat.detail, expr = niv === 0;
+    var detail = etat.detail, expr = niv === 0;
     var h =
       /* Putting (P08), en Standard et en Expert : longueur du premier putt, puis second putt difficile. Facultatifs. */
       (!expr && v[2] ? '<div class="pv-putt1">' + sousChoix("Premier putt (facultatif)", 8, v.length >= 11 ? PUTT1B : PUTT1, v) +
@@ -167,11 +175,6 @@
       '<button type="button" class="pv-evit-b" data-a="pv-evit" data-v="' + EVIT_DOUBLE + '" aria-pressed="' + !!(v[9] & EVIT_DOUBLE) + '">Double approche<small>deux coups pour rejoindre le green</small></button>' +
       '<button type="button" class="pv-evit-b" data-a="pv-evit" data-v="' + EVIT_PUTT3 + '" aria-pressed="' + !!p3 + '"' + (v[2] < 3 || p3auto ? " disabled" : "") + '>3 putts à moins de 5 m<small>' + t(v[2] < 3 ? "avec 3 putts ou plus" : p3auto ? "déduit du premier putt" : "premier putt court") + '</small></button>' +
       (v[3] ? '<p class="pv-evit-pen">' + t(pluriel(v[3], "pénalité") + " comptée" + (v[3] > 1 ? "s" : "")) + '</p>' : '') + '</div></div>';
-
-    /* Coups : club et distance, qui nourrissent le sac */
-    if (niv === 2) h += '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction et effet") + '</small></div>' +
-      (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + '<span>' + t(libCoup(c, i + 1)) + '</span>' + icone("chevron") + '</button></li>'; }).join("") + '</ol>' : '') +
-      '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + '+ ' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
 
     /* Mode marqueur */
     if (p.joueurs && p.joueurs.length) {
@@ -203,7 +206,7 @@
       '</div>' + bandeHTML(p) + '</div>';
 
     var niv = niveauSaisie();
-    h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
+    h += '<div class="pv-corps">' + (niv === 2 ? listeCoupsHTML(coupsDuTrou(p, p.i)) : '') + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
       '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
       '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
       '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
@@ -212,21 +215,19 @@
       '<b class="main" aria-live="polite">' + (v[2] >= 4 ? "4+" : v[2]) + '</b>' +
       '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="1" aria-label="Un putt de plus"' + (v[2] >= 4 ? " disabled" : "") + '>+</button></div>' +
       '<div class="pv-penal-bloc"><button class="pv-penal" type="button" data-a="pv-penal" data-d="1"' + (v[3] >= 3 ? " disabled" : "") + ' aria-label="' + at("Pénalité ou drop : un coup de plus" + (v[3] ? ". " + v[3] + " déjà noté" + (v[3] > 1 ? "es" : "e") : "")) + '">' +
-      '<span>Pénalité<br>ou drop</span><b>' + (v[3] ? "+" + v[3] : "+1") + '</b></button>' +
+      '<span>Pénalités · ' + v[3] + '</span><b>+1</b></button>' +
       (v[3] ? '<button class="pv-penal-moins" type="button" data-a="pv-penal" data-d="-1" aria-label="Retirer une pénalité">−1</button>' : '') + '</div></div>' +
       detailsScoreHTML(p, v, niv);
     h += '<div class="ligne-liens"><button class="lien" type="button" data-a="pv-eveil" aria-pressed="' + (etat.ecranAllume !== false) + '">' + (etat.ecranAllume !== false ? "Écran toujours allumé" : "Garder l’écran allumé") + '</button>' +
       (dernier ? "" : '<button class="lien" type="button" data-a="pt-terminer">Terminer la partie ici</button>') + '</div>' +
-      (statsTrous(p.trous).T ? '' : '<p class="pt-cumul">Score et putts sont déjà proposés : un toucher pour corriger, un pour valider. Tu peux aussi glisser le doigt vers la gauche pour valider.</p>') +
-      '';
-    h += '<div class="pv-validation"><p class="aide">' + t((p.validation || [])[p.i] === "confirme" ? "Score confirmé par toi." : "Score proposé automatiquement : confirme-le avant de terminer le trou.") + '</p>' +
-      '<button class="btn" type="button" data-a="pt-confirmer">' + ((p.validation || [])[p.i] === "confirme" ? "Score confirmé ✓" : "Confirmer le score") + '</button></div>';
+      (nbSaisis(p) ? '' : '<p class="pt-cumul">Score et putts sont déjà proposés : un toucher pour corriger, un pour valider. Tu peux aussi glisser le doigt vers la gauche pour valider.</p>');
+    h += '<p class="aide pv-etat-score">' + t(p.validation[p.i] === "confirme" ? "Score confirmé" : "Vérifie le score proposé avant de valider.") + '</p>';
     h += '<div class="pv-mode trois" role="group" aria-label="Niveau de saisie">' + MODES_SAISIE.map(function (x) {
       return '<button type="button" data-a="mode-saisie" data-v="' + x.id + '" aria-pressed="' + (modeSaisie() === x.id) + '">' + x.t + '</button>';
     }).join("") + '</div>' + (p.edition ? '<p class="aide">' + t("Tu complètes une partie déjà enregistrée : elle sera remplacée quand tu la termineras. « Fermer » garde l'originale telle quelle.") + '</p>' : '') + '</div>';
 
     h += '<footer class="pv-pied"><button class="btn" type="button" data-a="pt-prec"' + (p.i === 0 ? " disabled" : "") + ' aria-label="' + at(p.i === 0 ? "Trou précédent" : "Revenir au trou " + numeroTrou(p, p.i - 1)) + '">' + (p.i === 0 ? "‹" : "‹ " + numeroTrou(p, p.i - 1)) + '</button>' +
-      '<button class="btn principal" type="button" data-a="pt-suiv" id="pt-suiv">' + (dernier ? "Terminer la partie" : t("Valider · trou " + numeroTrou(p, p.i + 1))) + '</button></footer>';
+      '<button class="btn principal" type="button" data-a="pt-suiv" id="pt-suiv">' + (dernier ? "Terminer la partie" : t("Valider et passer au " + numeroTrou(p, p.i + 1))) + '</button></footer>';
     if (ui.pvCoup) h += coupPanneauHTML();
     else if (ui.pvPanneau === "sjc") h += sjcPanneauHTML();
     else if (ui.pvPanneau === "strat") h += stratPanneauHTML();
@@ -512,11 +513,9 @@
     p.coups[p.i] = l.slice(0, 15);
     var n = C.i >= 0 ? C.i + 1 : l.length;
     if (n === 1 && coup.g) apprendreDepart([coup.g[0], coup.g[1]]);
-    /* Club de départ (détails du trou) : déduit du premier coup, pour ne pas le noter deux fois. */
-    if (n === 1 && (!coup.p || coup.p === "dep")) {
-      var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
-      if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
-    }
+    /* Le club choisi explicitement sur le trou reste prioritaire. */
+    if (n === 1) synchroniserClubDepart(p, coup);
+    if (p.trous[p.i] && p.trous[p.i][4] < minimumCoups(p, p.i, p.trous[p.i])) p.validation[p.i] = "suggere";
     if (C.i < 0) {
       if (C.suivant) p.departGPS = C.suivant;
       else delete p.departGPS;
@@ -532,9 +531,18 @@
     else if (coup.d && coup.distanceType === "total") message("Distance totale GPS enregistrée : elle ne remplace pas ta distance de vol.");
     else if (coup.d) message("Coup noté. Il ne compte pas dans les distances du sac.");
   };
+  function synchroniserClubDepart(p, coup) {
+    var v = trouCourant().slice(), i = p.i;
+    if (!p.clubAuto) p.clubAuto = [];
+    if (!p.clubAuto[i] && (renseigneTrou(p.renseigne, i, RENS_CLUB) && v[7])) return;
+    var fam = coup && (!coup.p || coup.p === "dep") && v[5] >= 4 ? clubDepartDe(coup.c) : 0;
+    if (!fam && !p.clubAuto[i]) return;
+    p.clubAuto[i] = !!fam; v[7] = fam; marquerRenseigne(RENS_CLUB, !!fam); poserTrou(v);
+  }
   ACTIONS["pv-coup-suppr"] = function () {
     var p = etat.partie, C = ui.pvCoup; if (!p || !C || C.i < 0) return;
     var l = (p.coups[p.i] || []).slice(); l.splice(C.i, 1); p.coups[p.i] = l;
+    if (C.i === 0 && p.clubAuto && p.clubAuto[p.i]) synchroniserClubDepart(p, null);
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
   };
@@ -542,7 +550,7 @@
   /* ---------- Bandeau du trou en cours, en haut de toutes les pages ---------- */
   function bandeauPartieHTML() {
     var p = etat.partie; if (!p) return "";
-    var s = statsTrous(p.trous), tot = s.T && s.N === s.T ? ecartLib(s.S - s.PAR) : "";
+    var s = statsTrous(trousValides(p)), tot = s.T && s.N === s.T ? ecartLib(s.S - s.PAR) : "";
     return '<button class="bandeau-partie" type="button" data-a="pt-reprendre" aria-label="' + at("Partie en cours. " + resumeTrou(p) + (tot ? ". Total " + tot : "") + ". Reprendre la saisie") + '">' +
       icone("partie") + '<span class="bp-txt">' + t(resumeTrou(p)) + '</span>' + (tot ? '<span class="bp-total main">' + tot + '</span>' : '') + icone("chevron") + '</button>';
   }

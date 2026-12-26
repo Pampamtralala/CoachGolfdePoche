@@ -2435,6 +2435,74 @@ main.entree { animation: entreeVue .22s ease-out; }
 .club-effets th, .club-effets td { text-align: center; padding: 7px 2px; border-bottom: 1px solid var(--filet); }
 .club-effets th:first-child { text-align: left; }
 
+/* Accès directs et contrôles accessibles au pouce. */
+.profil-mobile { display: none; }
+.tete .statut-tete { border: 0; cursor: pointer; min-height: 36px; }
+.titre-performance { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.titre-performance h1 { margin: 0; }
+.titre-performance .lien { padding-inline: 0; min-height: 40px; }
+.vue-bilan .rubriques { flex-wrap: wrap; overflow: visible; }
+.vue-bilan .rubriques .puce { flex: 1 1 auto; min-height: 42px; padding: 6px 9px; }
+.rappel-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: .89rem; color: var(--encre-2); overflow-wrap: anywhere; }
+.rappel-filtres .lien { font-size: .9rem; min-height: 40px; margin-left: auto; }
+.journal-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin: 14px 0; }
+.journal-actions button, .sac-propose, .prepa-carte {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+  border-radius: 14px; padding: 12px 14px; border: 1px solid var(--filet); width: 100%; min-height: 48px;
+  color: var(--action-texte); background: var(--action-fond); font: 700 15px/1.3 var(--f-display);
+}
+.journal-actions button { justify-content: start; padding: 12px 10px; }
+.journal-actions .ico, .prepa-carte .ico { width: 21px; height: 21px; flex: none; }
+.prepa-carte span { flex: 1; }
+.prepa-mode { margin: 10px 0; }
+.prepa-mode .modes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.vue-parcours .prepa-mode .mode { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 8px 2px; min-height: 44px; text-align: center; }
+.vue-parcours .prepa-mode .mode::before { display: none; }
+.prepa-mode .mode small { display: none; }
+.prepa-mode .mode b { font-size: clamp(13px,3.8vw,15px); overflow-wrap: anywhere; }
+.prepa-mode .surtitre { margin-bottom: 5px; }
+.prepa-carte { margin: 8px 0; }
+.pv-pied .btn.principal { min-width: 0; font-size: clamp(16px,4.7vw,21px); }
+.pv-etat-score { margin: 12px auto; text-align: center; }
+.pv-effets button { min-width: 0; padding-inline: 1px; line-height: 1.05; }
+.pv-effets span { overflow-wrap: anywhere; }
+.cg-gps #cg-signal { display: inline-flex; gap: 6px; align-items: center; padding: 6px 9px; min-height: 36px; border: 1px solid #ffffff45; border-radius: 12px; }
+#cg-signal::after { content: "↻"; font-size: 16px; }
+.cg-gps .cg-dernier { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 7px; color: #0a4637; background: #e6f4eb; margin-bottom: 5px; font-size: 14px; padding: 7px 10px; }
+body:has(#calque-partie .cg-gps) #message { bottom: 42%; }
+.cg-dernier span { text-align: left; }
+.cg-dernier b { text-align: right; }
+.cg-tiroir .pv-traj { margin-block: 12px; }
+.cg-tiroir .pv-traj button { padding: 6px 2px; min-width: 0; min-height: 44px; }
+@media (max-width: 519px) {
+  .tete { gap: 6px; }
+  .tete .ident { display: flex; flex-direction: column-reverse; gap: 1px; padding: 2px; }
+  .tete .ident .ico { width: 27px; height: 27px; padding: 3px; }
+  .tete .profil-mobile { display: block; font-size: 12px; line-height: 1.1; }
+  .tete .statut-tete span { display: inline; font-size: 12px; line-height: 1.15; }
+  .tete .statut-tete { padding: 4px; }
+  .barre .barre-item { font-size: clamp(11px,3vw,13px); }
+  .vue-bilan .familles .puce { min-height: 42px; }
+  .titre-performance .lien { max-width: 8.5em; font-size: 14px; line-height: 1.18; }
+}
+@media (max-width: 395px) {
+  .tete .marque-app span { display: none; }
+  .journal-actions button { font-size: 14px; }
+  .pv-effets button { font-size: 13px; }
+}
+@media (max-height: 680px) {
+  .cg-gps .cg-dernier { padding-block: 4px; min-height: 34px; margin-bottom: 3px; }
+}
+.prepa-plus { margin: 8px 0; }
+.prepa-plus summary { display: list-item; cursor: pointer; font-weight: 700; padding-block: 12px; }
+.prepa-mode .aide { margin: 5px 0 0; }
+.vue-bilan .titre-performance .lien { padding: 8px 11px; border-radius: 12px; text-decoration: none; background: var(--action-fond); color: var(--action-texte); font-weight: 700; }
+@media (max-width: 520px) {
+  .vue-bilan .titre-performance h1 { font-size: clamp(24px,7vw,32px); }
+  .vue-parcours .depart .choix-ligne { display: flex; flex-wrap: wrap; gap: 5px; }
+  .depart .choix-ligne .opt { flex: 1 1 auto; padding: 8px; min-height: 44px; }
+}
+
 /* ---------- Accueil en paysage de golf ----------
    Jour en clair, soirée après 17 h, nuit en mode sombre. Les couleurs du dessin sont des variables. */
 .golf {
@@ -5455,7 +5523,7 @@ function coteDominant(cotes, mini) {
 
 /* ---------- Relevés de la saisie détaillée, sur les parties récentes (maxTrous au plus) ---------- */
 function releveDetail(parties, maxTrous) {
-  var r = { T: 0, cotes: [0, 0, 0, 0], clubs: [null, [0, 0], [0, 0], [0, 0], [0, 0]],
+  var r = { T: 0, tranches: [], cotes: [0, 0, 0, 0], clubs: [null, [0, 0], [0, 0], [0, 0], [0, 0]],
     p1: [null, [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], app: [0, 0, 0, 0, 0], nApp: 0 }, n = 0;
   for (var i = (parties || []).length - 1; i >= 0; i--) {
     var p = parties[i];
@@ -5468,6 +5536,12 @@ function releveDetail(parties, maxTrous) {
       /* Échelle du pavé ramenée aux quatre rangs des relevés : < 1 m, 1 à 2 m, 2 à 10 m, plus de 10 m. */
       var rg = t.length >= 11 ? [0, 1, 2, 3, 3, 4][t[8]] || 0 : t[8];
       if (t[2] > 0 && rg) {
+        var lib = (t.length >= 11 ? PUTT1B : PUTT1)[t[8]];
+        var tranche = r.tranches.find(function (x) { return x.lib === lib; });
+        if (!tranche) { tranche = { lib: lib, n: 0, rentres: 0, trois: 0 }; r.tranches.push(tranche); }
+        tranche.n++;
+        if (t[2] === 1) tranche.rentres++;
+        if (t[2] >= 3) tranche.trois++;
         var b = r.p1[rg];
         b[0]++; if (t[2] === 1) b[1]++; if (t[2] >= 3) b[2]++;
         if (!t[1]) { r.app[rg]++; r.nApp++; }
@@ -8514,7 +8588,7 @@ function filtrerChronologie(ev, f) {
   /* ---------- État et sauvegarde ---------- */
   var CLE = "coachgolf.v1";
   /* Date de fabrication de la page, écrite par le build : elle s'affiche dans le profil. */
-  var VERSION_APPLI = "2026-12-25T16:57:47.267Z";
+  var VERSION_APPLI = "2026-12-26T11:16:11.003Z";
   function etatNeuf() {
     return { v: 1, schemaDonnees: 2, profil: null, plan: null, fait: {}, scores: {}, cycle: 1, historique: [], maj: 0,
       carnet: { clubs: {}, references: {}, wedges: {}, sac: null, lofts: {}, wedgesPerso: [], series: [] }, defis: {}, parties: [], partie: null, parcours: [], detail: false, ecranClair: false, conditions: null };
@@ -8742,7 +8816,7 @@ function filtrerChronologie(ev, f) {
   function nomsLieux(ids) { return enListe(ids.map(nomLieu)); }
   function indexLib(i) { return String(i).replace(".", ","); }
   function copie(o) { return JSON.parse(JSON.stringify(o)); }
-  function pluriel(n, mot) { return n + " " + mot + (n > 1 ? "s" : ""); }
+  function pluriel(n, mot) { return n + " " + mot + (n > 1 && !/s$/.test(mot) ? "s" : ""); }
   function message(txt) {
     var el = document.getElementById("message");
     el.textContent = txt; el.hidden = false;
@@ -9137,9 +9211,9 @@ function filtrerChronologie(ev, f) {
     /* Partie en cours : le trou en cours reste en haut de chaque page. */
     app.innerHTML =
       '<header class="tete"><button class="marque-app" type="button" data-a="onglet" data-v="accueil" aria-label="Coach de poche : écran d’accueil">' + logoGolfHTML() + '<span>Coach de poche</span></button>' +
-      '<span class="statut-tete ' + (distant.etat === "actif" ? "synchro" : "local") + '" id="statut-tete" role="img" aria-label="' + at(texteStatut()) + '" title="' + at(texteStatut()) + '">' + icone("coche") + '<span>' + (distant.etat === "actif" ? "Synchronisé" : "Enregistré") + '</span></span>' +
+      '<button type="button" data-a="aller-a" data-v="profil" data-s="donnees" class="statut-tete ' + (distant.etat === "actif" ? "synchro" : "local") + '" id="statut-tete" aria-label="' + at(texteStatut()) + '" title="' + at(texteStatut()) + '">' + icone("coche") + '<span>' + (distant.etat === "actif" ? "Synchronisé" : "Enregistré") + '</span></button>' +
       '<button class="tete-btn" type="button" data-a="recherche" aria-label="Rechercher une fonction">' + icone("loupe") + '</button>' +
-      '<button class="ident" type="button" data-a="onglet" data-v="profil"' + (PAGES_PROFIL.indexOf(ui.onglet) >= 0 ? ' aria-current="page"' : '') + ' aria-label="' + at("Profil : " + ident) + '"><span>' + t(ident) + '</span>' + icone("profil") + '</button></header>' +
+      '<button class="ident" type="button" data-a="onglet" data-v="profil"' + (PAGES_PROFIL.indexOf(ui.onglet) >= 0 ? ' aria-current="page"' : '') + ' aria-label="' + at("Profil : " + ident) + '"><span>' + t(ident) + '</span><b class="profil-mobile">Profil</b>' + icone("profil") + '</button></header>' +
       bandeauPartieHTML() +
       '<main id="vue" class="' + (ui.anime ? 'anime' : '') + (ui.entree ? ' entree' : '') + '">' + VUES[ui.onglet]() + '</main>' +
       '';
@@ -9327,7 +9401,8 @@ function filtrerChronologie(ev, f) {
     /* UX06 : en-tête commun (sous-navigation, rubriques, filtre commun), puis la rubrique choisie. */
     var rb = rubriqueCourante();
     /* V4-07 : plus de sous-navigation (Enseignements et Comprendre fusionnés dans la famille « Comprendre mon jeu »). */
-    var h = '<section class="bloc premier">' + '<h1>Performance</h1>' + rubriquesNavHTML(rb) +
+    var h = '<section class="bloc premier"><div class="titre-ligne titre-performance"><h1>Performance</h1>' +
+      '<button type="button" class="lien" data-a="an-ouvrir" aria-label="Poser une question sur mon jeu">Questions</button></div>' + rubriquesNavHTML(rb) +
       tableauStatsHTML("filtres") /* V4-07 : aussi pour Comprendre (questions en place) */ + '</section>';
     /* V4-07 : le palier (déclaré, coaching) passe en pli : les chiffres des parties d'abord. */
     var sPalier = pliHTML("palier-bloc", "Palier " + pal + " · " + P.nom, ("Palier des index " + P.plage.replace(/^Index /, "").replace(/^inférieur à/, "inférieurs à")).toLowerCase(),
@@ -9359,7 +9434,7 @@ function filtrerChronologie(ev, f) {
 
     var sg = coupsGagnesHTML(), rel = relevesHTML(), no = notesHTML(false), ev = erreursGlobalesHTML();
     var sNotes = pliHTML("notes", "Ton jeu sur 100", no.resume, no.html, 2);
-    var sSG = pliHTML("sg", "Ton objectif d’index", sg.resume, sg.corps, 3);
+    var sSG = pliHTML("sg", p.indexVise == null ? "Index de référence" : "Ton objectif d’index", sg.resume, sg.corps, 3);
     var sEvit = ev ? pliHTML("evitables", "Erreurs évitables", ev.resume, ev.html, 4) : "";
     var sRel = rel ? pliHTML("releves", "Relevés détaillés", rel.resume, rel.corps, 4) : "";
 
@@ -9642,6 +9717,7 @@ function filtrerChronologie(ev, f) {
         '<div class="champ"><label for="d-index">Index <small>(laisse vide si tu ne le connais pas)</small></label><input id="d-index" type="text" inputmode="decimal" maxlength="4" value="' + at(idx == null ? "" : indexLib(idx)) + '"></div>' +
         '<p class="erreur" id="d-err" role="alert" hidden></p>',
         boutons: [{ l: "Annuler", a: "fermer-dialogue" }, { l: "Enregistrer", a: "ac-profil-ok", c: "principal" }] });
+      document.getElementById("d-index").focus();
     },
     "ac-profil-ok": function () {
       var p = etat.profil, err = document.getElementById("d-err"), brut = (document.getElementById("d-index").value || "").trim().replace(",", "."), index = null;
@@ -10152,6 +10228,8 @@ function filtrerChronologie(ev, f) {
       var r = { d: dateOk(p.d), trous: tr, pc: pc, o: decalage(p, pc, tr.length) }, cp = liste(p.coups);
       if (idValide(p.id, "p")) r.id = p.id;
       if (p.exclue === 1) r.exclue = 1;
+      if (p.source === "import") r.source = p.source;
+      if (Array.isArray(p.clubAuto)) r.clubAuto = idx.map(function (i) { return p.clubAuto[i] === true; });
       var nt = noteValide(p.note); if (nt) r.note = nt;
       if (Array.isArray(p.renseigne)) r.renseigne = idx.map(function (i) { return entier(p.renseigne[i], 0, 7, 0); });
       if (pc && entier(p.rep, 0, 7, null) != null) r.rep = p.rep;
@@ -10161,6 +10239,7 @@ function filtrerChronologie(ev, f) {
       var js = assainirJoueurs(p.joueurs, idx); if (js.length) r.joueurs = js;
       return r;
     }).filter(Boolean);
+    e.parties = trierParties(e.parties);
     var pc = o.partie;
     if (pc && typeof pc === "object" && (pc.n === 9 || pc.n === 18) && Array.isArray(pc.trous)) {
       var tr2 = [], pc2 = lien(pc);
@@ -10172,7 +10251,8 @@ function filtrerChronologie(ev, f) {
         if (tr && !tr[4]) tr[4] = scoreSuggere(tr[5], tr[1], tr[2], tr[3]);
         tr2.push(tr);
       }
-      e.partie = { d: dateOk(pc.d), n: pc.n, i: entier(pc.i, 0, pc.n - 1, 0), trous: tr2, pc: pc2, o: decalage(pc, pc2, pc.n), validation: tr2.map(function (tr, i) { return liste(pc.validation)[i] === "confirme" ? "confirme" : "suggere"; }) };
+      e.partie = { d: dateOk(pc.d), n: pc.n, i: entier(pc.i, 0, pc.n - 1, 0), trous: tr2, pc: pc2, o: decalage(pc, pc2, pc.n), validation: tr2.map(function (tr, i) { return liste(pc.validation)[i] === "confirme" ? "confirme" : pc.edition && liste(pc.validation)[i] === "inconnu" ? "inconnu" : "suggere"; }) };
+      if (Array.isArray(pc.clubAuto)) e.partie.clubAuto = tr2.map(function (tr, i) { return pc.clubAuto[i] === true; });
       if (pc2 && entier(pc.rep, 0, 7, null) != null) e.partie.rep = pc.rep;
       if (idValide(pc.id, "p")) e.partie.id = pc.id;
       if (Array.isArray(pc.renseigne)) e.partie.renseigne = tr2.map(function (x, i) { return entier(pc.renseigne[i], 0, 7, 0); });
@@ -10244,7 +10324,7 @@ function filtrerChronologie(ev, f) {
       ligneJouerHTML("aller-a", "Mes parcours et GPS", etat.parcours.length ? pluriel(etat.parcours.length, "parcours") + " · préparer et visualiser" : "Ajouter un golf et sa carte", ' data-v="parcours" data-s="' + (etat.parcours.length ? "c-parcours" : "c-carte") + '"') +
       ligneJouerHTML("cond-ouvrir", "Conditions de jeu", c ? [c.vent ? VENTS[c.vent].nom : "", c.temp ? TEMPS[c.temp].nom : ""].filter(Boolean).join(" · ") : "Vent et température du jour") +
       '</ul></section>';
-    h += '<section class="bloc"><h2>' + t("Niveau de saisie") + '</h2>' + modesHTML() + '<p class="aide">' + t("Modifiable pendant la partie ; la distance reste facultative.") + '</p></section>';
+    if (!ui.depart) h += '<section class="bloc" id="niveau-saisie"><h2>' + t("Niveau de saisie") + '</h2>' + modesHTML() + '<p class="aide">' + t("Modifiable pendant la partie ; la distance reste facultative.") + '</p></section>';
     return h + parcoursListeHTML() + carteAppelHTML();
   };
   /* V4-S02 : trois onglets — Distances (par défaut), Performance, Wedges — et la configuration derrière une icône.
@@ -10276,8 +10356,9 @@ function filtrerChronologie(ev, f) {
         return '<button class="opt" type="button" data-a="sac-onglet" data-v="' + x.id + '" aria-pressed="' + (x.id === o) + '"' + (x.id === o ? ' aria-current="true"' : '') + '>' + t(x.court) + '</button>';
       }).join("") + '</nav></section>';
     /* V4-S05 : seul endroit des statistiques par club ; même filtre de période que Performance (même état, mêmes calculs). */
-    if (o === "performance") return h + '<section class="bloc sac-perf-intro" id="c-perf-clubs">' + pastillesPeriodeHTML() + '<p class="aide">' + t(perimetreTexte(partiesFiltrees()) + " Même période que Performance.") + '</p></section>' + clubsStatsHTML();
+    if (o === "performance") return h + '<section class="bloc sac-perf-intro" id="c-perf-clubs">' + pastillesPeriodeHTML() + rappelFiltresHTML() + '<p class="aide">' + t(perimetreTexte(partiesFiltrees()) + " Même période que Performance.") + '</p></section>' + clubsStatsHTML();
     if (o === "wedges") return h + '<section class="bloc" id="c-wedges"><h2>Ma matrice de wedges</h2>' + wedgesHTML() + '</section>';
+    if (!sacCompose()) h += '<button type="button" class="sac-propose" data-a="sac-composer" data-id="sac"><span>Sac proposé</span><b>Personnaliser ›</b></button>';
     return h + '<section class="bloc sac-resume-chiffres">' + chiffresSacHTML() + '</section>' + syntheseSacHTML() +
       vigilanceSacHTML() + clubsRetiresHTML() + archiveSeriesHTML();
   };
@@ -10416,7 +10497,7 @@ function filtrerChronologie(ev, f) {
   }
   /* P10 : écart des dernières parties au jeu habituel, sans index cible ni distance. */
   function habituelHTML() {
-    var H = ecartsHabituels(partiesAnalyse());
+    var H = ecartsHabituels(partiesFiltrees());
     var h = '<h3 class="titre-bloc">Par rapport à ton jeu habituel</h3>';
     if (!H.ok) return h + '<p class="aide">' + t(H.raison === "parties" ? "Il faut au moins deux parties pour comparer les dernières à ton jeu habituel." :
       "Il faut au moins " + HABITUEL_MIN_RECENT + " trous récents et " + HABITUEL_MIN_BASE + " trous de référence" + (H.manqueBase ? " (encore " + H.manqueBase + " trous de référence)" : "") + " pour une comparaison qui ait du sens.") + '</p>';
@@ -10431,16 +10512,18 @@ function filtrerChronologie(ev, f) {
   }
   function coupsGagnesHTML() {
     var p = etat.profil, cible = indexVise();
-    var r = coupsGagnes(partiesAnalyse(), cible);
+    var selection = partiesFiltrees(), r = coupsGagnes(selection, cible);
     var h = "";
     if (!r) {
+      if (etat.parties.length) return { resume: "sélection insuffisante", corps: "<p>Choisis au moins neuf trous pour estimer les coups perdus.</p>" };
       return { resume: "à mesurer en partie", corps: '<p>Saisis une partie d’au moins 9 trous dans le carnet. L’appli te dira ce qu’il te manque pour jouer l’index que tu vises, et où tu gagnes et perds des coups, secteur par secteur.</p>' +
         '<button class="btn" type="button" data-a="partie-rapide">Commencer une partie</button>' };
     }
     var i = rangIndexVise();
     h += '<div class="cible"><button class="pm" type="button" data-a="sg-cible" data-d="-1" aria-label="Objectif plus ambitieux"' + (i <= 0 ? " disabled" : "") + '>−</button>' +
-      '<p aria-live="polite">Face à ton objectif : index <b class="main">' + cible + '</b><small>sur 18 trous</small></p>' +
+      '<p aria-live="polite">' + (p.indexVise == null ? "Index de référence " : "Objectif d’index ") + '<b class="main">' + cible + '</b><small>sur 18 trous</small></p>' +
       '<button class="pm" type="button" data-a="sg-cible" data-d="1" aria-label="Objectif moins ambitieux"' + (i >= OBJ_INDEX.length - 1 ? " disabled" : "") + '>+</button></div>' +
+      '<p class="aide" style="margin-top:12px">' + t("Estimation sur " + r.T + " trous, soit " + pluriel(r.n, "partie") + (r.n < selection.length ? " parmi les plus récentes de la sélection (limite de 90 trous)." : " de la sélection.") + (r.T < 36 ? " En dessous de 36 trous, lis-la comme une tendance." : "")) + '</p>' +
       deuxSecteursHTML(cible) + objectifsHTML(cible) + reperesPlusHTML(cible) +
       '<h3 class="titre-bloc">Estimation des coups gagnés ou perdus par secteur</h3>' +
       '<p class="aide estimation-avertissement">' + t("Estimation à partir de ton score, de tes greens en régulation (déduits), de tes mises en jeu renseignées, de tes putts et de tes pénalités. Ce n'est pas du Strokes Gained, qui compare chaque coup selon sa distance et la position de la balle.") + '</p>' +
@@ -10451,14 +10534,13 @@ function filtrerChronologie(ev, f) {
     var pire = mesures.slice().sort(function (x, y) { return x.sg - y.sg; })[0];
     if (pire && pire.sg <= -0.5) {
       /* Putting : la longueur du premier putt dit s'il faut travailler les longs putts ou les courts. */
-      var rl = releveDetail(partiesAnalyse(), 90), p3 = rl.p1[1][2] + rl.p1[2][2] + rl.p1[3][2] + rl.p1[4][2];
+      var rl = releveDetail(selection, 90), p3 = rl.p1[1][2] + rl.p1[2][2] + rl.p1[3][2] + rl.p1[4][2];
       if (pire.id === "putting" && p3 >= 3 && rl.p1[4][2] * 2 < p3) pire = { nom: pire.nom, sg: pire.sg, d: "putt_court" };
       h += '<p>' + t("Le secteur qui te coûte le plus : " + pire.nom.toLowerCase() + ", " + coupsLib(pire.sg, "perdu") + " par partie.") + '</p>' +
         '<button class="btn large" type="button" data-a="voir-exos" data-v="' + pire.d + '">' + t("Exercices : " + DOM[pire.d].nom.toLowerCase()) + '</button>';
     } else {
       h += '<p>' + t("Aucun secteur ne te coûte un demi-coup face à cette cible." + (i > 0 ? " Vise un joueur plus fort avec le bouton −." : "")) + '</p>';
     }
-    h += '<p class="aide" style="margin-top:12px">' + t("Estimation sur " + r.T + " trous, soit " + pluriel(r.n, "partie") + "." + (r.T < 36 ? " En dessous de 36 trous, lis-la comme une tendance." : "")) + '</p>';
     if (r.joueur.e != null && r.N >= 18 && !r.corriges) {
       h += '<p class="note">Aucun de tes scores n’a été corrigé à la saisie. Si tu joues parfois plus de coups que le score calculé, ajuste-le sur le trou : sinon ton rattrapage est surestimé.</p>';
     }
@@ -10477,7 +10559,7 @@ function filtrerChronologie(ev, f) {
       '<p class="aide" style="margin-top:10px">Méthode : un green manqué coûte un coup pour le rejoindre, et les coups joués en plus (recentrages, coups grattés, approches en deux fois) sont comptés au rattrapage. Tes putts sont comparés à ceux de la cible : sur les greens touchés pour le putting, sur les greens manqués pour le petit jeu, où le nombre de putts dépend surtout de l’approche. Quand tu notes la longueur du premier putt, la distance laissée revient au coup d’avant et ton putting est jugé à distance égale. ' +
       (r.joueur.s != null && r.N === r.T ? "Avec un score à chaque trou, le total est exactement l’écart entre ton score moyen et celui de la cible. " : "Sans score à chaque trou, une mise en jeu ratée qui fait manquer le green est comptée un demi-coup de plus. ") +
       'Les repères de la cible sont des ordres de grandeur.</p></details>' + methodeEstimationHTML(r) + habituelHTML();
-    return { resume: (r.total < 0 ? coupsLib(r.total, "perdu") : r.total > 0 ? coupsLib(r.total, "gagné") : "à égalité") + " face à un index " + cible, corps: h };
+    return { resume: (r.total < 0 ? coupsLib(r.total, "perdu") : r.total > 0 ? coupsLib(r.total, "gagné") : "à égalité") + " face à un index " + cible + " · " + r.T + " trous", corps: h };
   }
 
   /* ---------- Actions du carnet et des coups gagnés ---------- */
@@ -10502,7 +10584,8 @@ function filtrerChronologie(ev, f) {
   ACTIONS["aller-carnet"] = function (el) {
     var cible = el.getAttribute("data-v");
     ui.feuille = null; ui.feuilleRetour = null; ui.retourFocus = null; rendreFeuille();
-    allerOnglet(cible === "c-distances" || cible === "c-wedges" ? "distances" : "parties", false); allerSection(cible);
+    if (cible === "c-partie") { ACTIONS["partie-rapide"](); return; }
+    allerA(cible === "c-parcours" ? "parcours" : "sac", cible);
   };
 
   var CHANGEMENTS = {
@@ -11003,15 +11086,22 @@ function filtrerChronologie(ev, f) {
 
   /* ---------- Toutes les fonctions, avec une recherche ---------- */
   function fonctions() {
-    var pt = etat.partie;
+    var pt = etat.partie, pc = etat.parcours.length, ids = clubsNavigables();
+    var fiches = ids.map(function (id) {
+      return { a: "sac-fiche-club", id: id, t: id === "putter" ? "Putter" : nomClub(id), k: id + " fiche distance dispersion" };
+    });
     return [
       { g: "Accueil", l: [
+        pt ? { a: "partie-rapide", t: "Reprendre au trou " + numeroTrou(pt, pt.i), k: "gps coup carte geolocalisation obstacles strategie effet" } : null,
         { p: "accueil", t: "Accueil : tendances et dernière partie", k: "accueil tableau de bord resume chiffres cles" }] },
       { g: "Performance", l: [
-        { p: "bilan", t: "Tableau de bord des statistiques", k: "stats chiffres cles tendances index" },
+        { p: "bilan", t: "Tableau de bord des statistiques", k: "stats chiffres cles tendances index estime" },
+        { p: "bilan", s: "rb-putting", t: "Putting et trois putts", k: "putter statistiques green premier putt" },
+        { p: "bilan", s: "rb-trous", t: "Mes trous difficiles", k: "trous noirs parcours" },
+        { a: "effets-recherche", t: "Effets et trajectoires par club", k: "effet slice fade hook draw direction droite gauche vol dispersion" },
         { a: "ens-ouvrir", t: "Enseignements : ce que disent mes données", k: "enseignements insights constats points forts vigilance erreurs records progression" },
         { a: "an-ouvrir", t: "Comprendre mon jeu : poser une question", k: "question comprendre analyse pourquoi mieux trois putts driver gauche droite club regulier trou difficile parcours forme" },
-        { a: "md-ouvrir", t: "Mes données : vérifier, corriger, sauvegarder", k: "donnees qualite provenance exclure corriger sauvegarde export restaurer" },
+        { a: "md-ouvrir", t: "Mes données : vérifier, corriger, sauvegarder", k: "donnees qualite provenance exclure corriger correction sauvegarde export restaurer" },
         { p: "bilan", s: "notes", t: "Ton jeu sur 100", k: "notes jauges priorite semaine" },
         { p: "bilan", s: "sg", t: "Objectif d’index et estimation des coups gagnés", k: "strokes gained coups gagnés perdus estimation cible" },
         { p: "bilan", s: "evitables", t: "Erreurs évitables", k: "penalites double approche trois putts" },
@@ -11025,7 +11115,10 @@ function filtrerChronologie(ev, f) {
         { p: "practice", s: "badges", t: "Badges de progression", k: "recompenses succes" },
         { a: "fin-cycle", t: "Faire le bilan du cycle", k: "fin cycle nouveau plan" }] },
       { g: "Jouer", l: [
-        { a: "partie-rapide", t: pt ? "Reprendre la partie au trou " + numeroTrou(pt, pt.i) : "Lancer une partie", k: "nouvelle partie carte score express detaillee" },
+        pt ? null : { a: "recherche-ancienne", t: "Saisir une ancienne partie", k: "historique ajouter date score" },
+        { p: "parcours", s: "niveau-saisie", t: "Niveau de saisie", k: "mode expert express standard noter coups strategie choix club cible" },
+        { p: "parcours", s: pc ? "c-parcours" : "c-carte", t: "Parcours, repères et cartes GPS", k: "slope sss stableford handicap traces hors ligne photos aeriennes obstacles geolocalisation" },
+        pt ? null : { a: "partie-rapide", t: "Lancer une partie", k: "nouvelle partie carte score express detaillee partenaires marqueur" },
         etat.parcours.length ? { p: "parcours", s: "c-parcours", t: "Mes parcours", k: "golf trous meilleurs pires dangers" } : null,
         { a: "carte-nouveau", t: "Carte GPS : ajouter mon golf", k: "gps green distance entree milieu fond openstreetmap carte parcours" },
         { a: "cond-ouvrir", t: "Conditions du jour", k: "vent temperature meteo" }] },
@@ -11034,11 +11127,15 @@ function filtrerChronologie(ev, f) {
         { p: "sac", s: "st-clubs", t: "Statistiques et comparaison des clubs", k: "profil club comparer direction arrivees departs comparateur" },
         { a: "sac-composer", t: "Configuration du sac : composition et lofts", k: "composer configuration clubs wedges loft reglages" },
         { p: "sac", s: "c-wedges", t: "Matrice de wedges", k: "amplitudes petit jeu" },
-        { p: "sac", s: "c-historique", t: "Séries de practice archivées", k: "series balles practice archive" }] },
+        etat.carnet.series.length ? { p: "sac", s: "c-historique", t: "Séries de practice archivées", k: "series balles practice archive" } : null
+      ].concat(fiches) },
       { g: "Activité", l: [
+        etat.parties.length ? { p: "journal", s: "c-parties", t: "Tableau de mes parties", k: "score correction modifier historique" } : null,
+        { a: "voir-traces", t: "Revoir mes coups GPS", k: "traces historique trajectoires replay" },
         { p: "journal", t: "Chronologie et mes parties", k: "historique cartes scores image partage" },
         { a: "j-ouvrir", t: "Bilans, notes et rapports", k: "journal bilan mois trimestre saison rapport export import csv notes forme meteo" }] },
       { g: "Profil", l: [
+        { a: "ac-profil", t: "Mon index, ma main et mon prénom", k: "index declare actuel profil officiel" },
         { p: "profil", t: "Profil et objectif d’index", k: "moi index prenom lieux" },
         { p: "profil", s: "donnees", t: "Sauvegarde et données", k: "moi export import code synchronisation" },
         { a: "modifier", t: "Modifier mes réponses", k: "moi questionnaire profil" }] }
@@ -11049,11 +11146,11 @@ function filtrerChronologie(ev, f) {
     return '<div class="feuille recherche" role="dialog" aria-modal="true" aria-labelledby="f-titre" id="feuille">' +
       '<header class="feuille-tete"><div><p class="surtitre">Coach de poche</p><h2 id="f-titre">Toutes les fonctions</h2></div><button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>' +
       '<label class="recherche-champ"><span class="vh">Rechercher une fonction</span>' + icone("loupe") +
-      '<input id="recherche-q" type="search" data-i="recherche" autocomplete="off" placeholder="Série, défi, wedges, carte…"></label>' +
+      '<input id="recherche-q" type="search" data-i="recherche" autocomplete="off" placeholder="Putting, slice, fer 7, carte…"></label>' +
       '<div id="recherche-l">' + fonctions().map(function (g) {
         return '<section class="recherche-groupe"><h3>' + t(g.g) + '</h3><ul>' + g.l.map(function (x) {
           return '<li data-k="' + at(sansAccent(g.g + " " + x.t + " " + (x.k || ""))) + '"><button type="button" class="recherche-item" data-a="fonction"' +
-            (x.a ? ' data-v="' + x.a + '"' : ' data-p="' + x.p + '"' + (x.s ? ' data-s="' + x.s + '"' : '')) + '><span>' + t(x.t) + '</span>' + icone("chevron") + '</button></li>';
+            (x.id ? ' data-id="' + at(x.id) + '"' : '') + (x.a ? ' data-v="' + x.a + '"' : ' data-p="' + x.p + '"' + (x.s ? ' data-s="' + x.s + '"' : '')) + '><span>' + t(x.t) + '</span>' + icone("chevron") + '</button></li>';
         }).join("") + '</ul></section>';
       }).join("") + '<p class="vide-recherche" hidden>Aucune fonction ne correspond. Essaie un autre mot.</p></div></div>';
   }
@@ -11069,12 +11166,49 @@ function filtrerChronologie(ev, f) {
   };
   ACTIONS.fonction = function (el) {
     var act = el.getAttribute("data-v"), page = el.getAttribute("data-p"), sec = el.getAttribute("data-s");
+    var q = document.getElementById("recherche-q");
+    if (act === "effets-recherche" && q) {
+      var effet = EFFETS_COUP.find(function (id) { return id !== "droit" && sansAccent(q.value).indexOf(id) >= 0; });
+      if (effet) el.setAttribute("data-effet", effet);
+    }
     ui.feuille = null; ui.feuilleVue = false; rendreFeuille();
+    if (act === "an-ouvrir") { ouvrirComprendre("#rb-questions"); return; }
     if (act) { if (ACTIONS[act]) ACTIONS[act](el); return; }
     allerA(page, sec);
   };
+  ACTIONS["recherche-ancienne"] = function (el) {
+    allerOnglet("parcours", true); ACTIONS["dp-ancienne"](el);
+  };
+  ACTIONS["effets-recherche"] = function (bouton) {
+    var l = partiesFiltrees(), F = filtresStats(), demande = bouton.getAttribute("data-effet");
+    var effets = l.flatMap(function (p) { return (p.coups || []).flat(); }).reverse()
+      .filter(function (c) { return c && c.effet && CLUB[c.c]; });
+    var trouve = effets.find(function (c) { return !demande || c.effet === demande; });
+    if (trouve || effets.length) F.club = (trouve || effets[0]).c;
+    F.club2 = "";
+    allerA("sac", "st-clubs");
+    var el = document.querySelector("#st-clubs .club-effets");
+    if (el) {
+      el.open = true; el.scrollIntoView({ block: "center" });
+      if (demande && !trouve) message("Aucun " + demande + " dans la sélection. Voici les autres effets enregistrés.");
+    } else message("Pour noter un effet, ouvre le détail du coup après le choix du club.");
+  };
+  ACTIONS["voir-traces"] = function () {
+    allerOnglet("journal", true);
+    for (var i = etat.parties.length - 1; i >= 0; i--) {
+      if (!listeReplay(etat.parties[i]).length) continue;
+      ui.feuille = { partie: i }; rendreFeuille();
+      var a = document.querySelector("#feuille .replay-archive");
+      if (a) { a.open = true; a.scrollIntoView({ block: "start" }); }
+      return;
+    }
+    message("Aucune trace enregistrée. Sur la carte, marque le départ GPS puis l’arrivée à la balle.");
+  };
   /* Va à une page, et à une de ses sections (ouverte si elle se replie). */
   function allerA(page, sec) {
+    if (page === "journal") ui.journalTableau = sec === "c-parties";
+    if (page === "exercices" && sec === "defis") ui.filtre.d = "tous";
+    if (sec === "c-parcours" && !etat.parcours.length) sec = "c-carte";
     if (sec) ui.plis[sec] = true;
     /* V4-S05 : les statistiques par club ont quitté Performance pour Sac ; les anciens liens y mènent. */
     if (page === "bilan" && sec === "st-clubs") page = "sac";
@@ -11087,6 +11221,7 @@ function filtrerChronologie(ev, f) {
     allerOnglet(page, !sec);
     if (sec) allerSection(sec);
     var cible = sec && document.getElementById(sec);
+    if (cible && sec === "c-historique") cible.querySelector("details").open = true;
     var f = cible ? cible.querySelector("h2 button, h2, button") : app.querySelector("h1");
     if (f) { if (!f.hasAttribute("tabindex") && f.tagName !== "BUTTON") f.setAttribute("tabindex", "-1"); f.focus({ preventScroll: true }); }
   }
@@ -11203,7 +11338,50 @@ function filtrerChronologie(ev, f) {
     return [1, 0, 2, 0, scoreSuggere(par, 0, 2, 0), par, 0, club, 0, 0, 0];
   }
   function trouCourant() { var p = etat.partie; return p.trous[p.i] ? trouOnze(p.trous[p.i]) : trouDefaut(p, p.i); }
-  function nbSaisis(p) { return p.trous.filter(Boolean).length; }
+  /* Conserver les indices physiques des trous et les anciennes cartes sans état de validation. */
+  function trousValides(p) {
+    return p.trous.map(function (tr, k) { return p.validation && p.validation[k] === "suggere" ? null : tr; });
+  }
+  function nbSaisis(p) { return trousValides(p).filter(Boolean).length; }
+  function trierParties(l) {
+    /* Tri stable, même pour deux cartes du même jour. Les références aux cartes restent identiques. */
+    return l.slice().sort(function (a, b) { return Date.parse(a.d) - Date.parse(b.d); });
+  }
+  function minimumCoups(p, k, v) {
+    return Math.max(1, (p.coups && p.coups[k] || []).length) + v[2] + v[3];
+  }
+  function verifierScore(p, k, v) {
+    var min = minimumCoups(p, k, v);
+    if (!v[4] || v[4] >= min) return true;
+    p.i = k;
+    p.validation[k] = "suggere";
+    sauver();
+    if (ui.pvPanneau === "carte") ui.carteVolet = "score-complet";
+    rendrePartie();
+    var boutons = [{ l: "Revoir les coups", a: "pt-revoir" }];
+    if (min <= 15) boutons.unshift({ l: "Corriger à " + min, a: "pt-minimum", c: "principal" });
+    dialogue({ titre: "Vérifie le score du trou " + numeroTrou(p, k), corps: "<p>" +
+      t(pluriel(coupsDuTrou(p, k).length, "coup") + " hors green, " + pluriel(v[2], "putt") +
+        (v[3] ? " et " + pluriel(v[3], "pénalité") : "") + " représentent au moins " + min + " coups. Ton score indique " + v[4] + ".") +
+      "</p>", boutons: boutons });
+    return false;
+  }
+  ACTIONS["pt-minimum"] = function () {
+    var p = etat.partie, v = trouCourant().slice();
+    v[4] = minimumCoups(p, p.i, v);
+    if (v[4] > 15) return;
+    ACTIONS["fermer-dialogue"](); poserTrou(v); p.validation[p.i] = "confirme";
+    rePave("#pt-suiv");
+  };
+  ACTIONS["pt-revoir"] = function () {
+    ACTIONS["fermer-dialogue"]();
+    if (ui.pvPanneau === "carte") ui.carteVolet = "score-complet";
+    else if (niveauSaisie() < 2) { ouvrirCoup(0); return; }
+    rendrePartie();
+    var b = document.querySelector('#calque-partie [data-a="pv-coup"][data-v="0"]');
+    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "center" }); }
+  };
+  ACTIONS["pt-pause"] = function () { ACTIONS["fermer-dialogue"](); ACTIONS["pt-fermer"](); };
   function cibleCourante() { return indexVise(); }
 
   var NOMS_SCORE = { "-3": "albatros", "-2": "eagle", "-1": "birdie", "0": "par", "1": "bogey", "2": "double bogey", "3": "triple bogey" };
@@ -11236,7 +11414,7 @@ function filtrerChronologie(ev, f) {
   function departHTML() {
     var d = ui.depart, nouveau = d.pc === "nouveau", pc = nouveau ? null : parcoursDe(d.pc), L = pc ? pc.pars.length : d.L;
     function opt(k, v, lib, cur) { return '<button class="opt" type="button" data-a="dp-set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(cur) === v) + '">' + t(lib) + '</button>'; }
-    var h = '<div class="depart">';
+    var h = '<div class="depart">', cond = !d.ancienne && d.date === jourLocal() && conditionsDuJour();
     /* V4-08 : ancienne partie → la date d'abord ; partie du jour → la date en dernier, déjà remplie. */
     var champDate = '<div class="champ"><label for="dp-date">' + t(d.ancienne ? "Date de la partie" : "Date") + '</label><input id="dp-date" type="date" max="' + jourLocal() + '" value="' + at(d.date || jourLocal()) + '" data-c="dp-date"></div>';
     if (d.ancienne) h += champDate;
@@ -11255,13 +11433,28 @@ function filtrerChronologie(ev, f) {
       (nouveau ? '<p class="aide">Tu indiques le par de chaque trou en jouant. L’appli s’en souvient pour les parties suivantes.</p>' : '') +
       (pc && pc.reps && pc.reps.length > 1 ? '<div class="champ"><label for="dp-rep">Tes repères de départ</label><select id="dp-rep" data-c="dp-rep">' +
         pc.reps.map(function (r, i) { return '<option value="' + i + '"' + (i === d.rep ? " selected" : "") + '>' + t(r.n || "Repère " + (i + 1)) + '</option>'; }).join("") + '</select></div>' : '') +
-      joueursDepartHTML() +
-      (d.ancienne ? '' : champDate) +
+      '<div class="prepa-mode" id="niveau-saisie"><p class="surtitre">Niveau de saisie</p>' + modesHTML() +
+      '<p class="aide">' + t(["Score, putts et pénalités", "Avec départs et premier putt", "Chaque coup, sa direction et son effet"][niveauSaisie()]) + '</p></div>' +
+      (d.ancienne ? "" : etatCarteDepartHTML(pc)) +
+      (cond ? '<button type="button" class="lien" data-a="cond-ouvrir">' + t([cond.vent ? VENTS[cond.vent].nom : "", cond.temp ? TEMPS[cond.temp].nom : ""].filter(Boolean).join(" · ")) + '</button>' : '') +
+      '<details class="prepa-plus"' + (d.plus || (d.joueurs && d.joueurs.length) ? ' open' : '') + '><summary>' +
+        t((d.ancienne ? "Partenaires" : "Date et partenaires") + (d.joueurs && d.joueurs.length ? " · " + d.joueurs.length : "")) +
+        '</summary>' + (d.ancienne ? '' : champDate) + joueursDepartHTML() + '</details>' +
       '<p class="erreur" id="dp-err" role="alert" hidden></p>' +
       '<div class="ligne-btn"><button class="btn principal" type="button" data-a="pt-nouvelle">Commencer</button><button class="btn" type="button" data-a="dp-annuler">Annuler</button></div></div>';
     return h;
   }
 
+  document.addEventListener("toggle", function (ev) {
+    var el = ev.target;
+    if (ui.depart && el.matches && el.matches(".prepa-plus") && el.isConnected) ui.depart.plus = el.open;
+  }, true);
+  function etatCarteDepartHTML(pc) {
+    var c = pc && carteDe(pc.id), tr = c && trouCarte(c, ui.depart.jeu === "retour" ? 9 : 0);
+    var lib = tr ? "Carte GPS prête" : c ? "Premier trou à compléter" : "Relier une carte GPS";
+    return '<button class="prepa-carte" type="button" data-a="carte-feuille" data-id="' + (pc ? at(pc.id) : "nouveau") + '">' +
+      icone("carte") + '<span>' + t(lib) + '</span>' + icone("chevron") + '</button>';
+  }
   function indexEstimeHTML() {
     var p = etat.profil, idx = indexDeclare(p), r = indexEstime(partiesAnalyse(), function (pt) { return parcoursDe(pt.pc); }, idx);
     if (!r.n) return "";
@@ -11475,7 +11668,19 @@ function filtrerChronologie(ev, f) {
   }
 
   function terminerPartie() {
-    var p = etat.partie, saisis = p.trous.filter(Boolean);
+    var p = etat.partie, saisis = trousValides(p).filter(Boolean);
+    for (var k = 0; k < p.n; k++) {
+      var tr = p.trous[k];
+      if (!tr && !coupsDuTrou(p, k).length) continue;
+      if (!tr || p.validation[k] === "suggere") {
+        p.i = k; sauver(); initialiserCarte(false); rendrePartie();
+        dialogue({ titre: "Trou " + numeroTrou(p, k) + " à confirmer",
+          corps: "<p>" + t(pluriel(saisis.length, "trou") + " avec score validé. Vérifie le score proposé avant de terminer.") + "</p>",
+          boutons: [{ l: "Reprendre le trou", a: "fermer-dialogue", c: "principal" }, { l: "Mettre en pause", a: "pt-pause" }] });
+        return;
+      }
+      if (!verifierScore(p, k, tr)) return;
+    }
     if (saisis.length < 9) {
       dialogue({ titre: "Partie trop courte",
         corps: '<p>' + t("Tu as saisi " + pluriel(saisis.length, "trou") + ". Il en faut au moins 9 pour que la partie compte dans tes statistiques.") + '</p>',
@@ -11487,7 +11692,8 @@ function filtrerChronologie(ev, f) {
     var pt = { id: idValide(p.id, "p") ? p.id : nouvelId("p"), d: p.d, trous: saisis, pc: parcoursDe(p.pc) ? p.pc : null, o: p.o || 0 };
     if (Array.isArray(p.renseigne)) pt.renseigne = idx.map(function (k) { return p.renseigne[k] || 0; });
     if (pt.pc && p.rep >= 0) pt.rep = p.rep;
-    pt.validation = idx.map(function (k) { return (p.validation || [])[k] === "confirme" ? "confirme" : "suggere"; });
+    pt.validation = idx.map(function (k) { return p.validation[k]; });
+    if (p.clubAuto) pt.clubAuto = idx.map(function (k) { return !!p.clubAuto[k]; });
     /* Coups et partenaires suivent les trous gardés. */
     var coups = idx.map(function (k) { return (p.coups && p.coups[k]) || []; });
     if (coups.some(function (l) { return l.length; })) pt.coups = coups;
@@ -11496,7 +11702,22 @@ function filtrerChronologie(ev, f) {
     var deja = p.edition ? etat.parties.map(function (x) { return x.id; }).indexOf(pt.id) : -1;
     /* Une partie exclue des calculs le reste après avoir été complétée. */
     if (deja >= 0 && etat.parties[deja].exclue) pt.exclue = 1;
-    if (deja >= 0) etat.parties[deja] = pt; else etat.parties.push(pt);
+    if (deja >= 0) {
+      var origine = etat.parties[deja];
+      /* Un ancien relevé à neuf cases a une autre échelle de premier putt.
+         La conserver si le joueur a simplement rouvert la carte et validé ce trou. */
+      idx.forEach(function (k, j) {
+        var ancien = origine.trous[k];
+        if (ancien && ancien.length === 9 && ancien[8] > 1 &&
+            trouOnze(ancien).every(function (x, i) { return x === pt.trous[j][i]; }) && !pt.trous[j][11]) {
+          pt.trous[j] = ancien.slice();
+        }
+      });
+      if (origine.note) pt.note = origine.note;
+      if (origine.source) pt.source = origine.source;
+      etat.parties[deja] = pt;
+    } else etat.parties.push(pt);
+    etat.parties = trierParties(etat.parties);
     etat.partie = null;
     majIndicateursParties();
     sauver();
@@ -11541,6 +11762,13 @@ function filtrerChronologie(ev, f) {
     var d = ui.depart; if (!d || etat.partie) return;
     var err = document.getElementById("dp-err"), pc = d.pc === "nouveau" ? null : parcoursDe(d.pc), i;
     function refuser(txt) { if (err) { err.textContent = txt; err.hidden = false; } var c = document.getElementById("dp-nom"); if (c) c.focus(); }
+    if (d.date && d.date > jourLocal()) {
+      refuser("La date ne peut pas être dans le futur.");
+      var date = document.getElementById("dp-date"), plus = app.querySelector(".prepa-plus");
+      if (plus && !d.ancienne) plus.open = true;
+      if (date) date.focus();
+      return;
+    }
     if (!pc) {
       var nom = texteCourt(d.nom, 40), num = 1, pars = [];
       if (!nom) { refuser("Donne un nom au parcours."); return; }
@@ -11553,7 +11781,6 @@ function filtrerChronologie(ev, f) {
     /* Date : aujourd'hui (heure réelle) ou une date passée choisie (ancienne partie, à midi) ; jamais dans le futur. */
     var dateP = auj();
     if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.date !== jourLocal()) {
-      if (d.date > jourLocal()) { if (err) { err.textContent = "La date ne peut pas être dans le futur."; err.hidden = false; } var dc = document.getElementById("dp-date"); if (dc) dc.focus(); return; }
       dateP = new Date(d.date + "T12:00:00").toISOString();
     }
     var n = pc.pars.length === 18 ? (d.jeu === "aller" || d.jeu === "retour" ? 9 : 18) : (d.jeu === "2x9" ? 18 : 9), tr = [];
@@ -11571,23 +11798,27 @@ function filtrerChronologie(ev, f) {
   /* Rouvrir une partie terminée dans le pavé (P03) : une copie, qui remplace l'originale seulement à la fin. */
   ACTIONS["pt-editer"] = function (el) {
     var i = parseInt(el.getAttribute("data-v"), 10), pt = etat.parties[i]; if (!pt) return;
-    if (etat.partie) { message("Termine ou ferme d'abord la partie en cours."); return; }
+    if (etat.partie) { dialogue({ titre: "Partie en pause", corps: "<p>Termine la partie en cours avant de corriger cette carte.</p>", boutons: [{ l: "Reprendre la partie", a: "pt-retour-en-cours", c: "principal" }, { l: "Fermer", a: "fermer-dialogue" }] }); return; }
     if (!idValide(pt.id, "p")) { pt.id = nouvelId("p"); }
     var L = pt.trous.length, n = L <= 9 ? 9 : 18, tr = [], cp = [], va = [], rs = [];
     for (var k = 0; k < n; k++) {
       tr.push(k < L ? trouOnze(pt.trous[k].slice()) : null);
       cp.push(k < L && pt.coups && pt.coups[k] ? JSON.parse(JSON.stringify(pt.coups[k])) : []);
-      va.push(k < L && pt.validation && pt.validation[k] === "confirme" ? "confirme" : "suggere");
+      va.push(k < L ? (pt.validation && pt.validation[k] || "inconnu") : "suggere");
       rs.push(k < L ? (Array.isArray(pt.renseigne) ? pt.renseigne[k] || 0 : 7) : 0);
     }
     etat.partie = { id: pt.id, d: pt.d, n: n, i: 0, trous: tr, pc: pt.pc, o: pt.o || 0, coups: cp, validation: va, renseigne: rs, edition: true,
       joueurs: (pt.joueurs || []).map(function (j) { var s = []; for (var k = 0; k < n; k++) s.push(k < L ? j.s[k] : null); return { nom: j.nom, s: s }; }) };
+    if (pt.clubAuto) etat.partie.clubAuto = pt.clubAuto.slice();
     if (pt.rep >= 0) etat.partie.rep = pt.rep;
     sauver();
     ui.feuille = null; rendreFeuille();
     ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; ui.pvPanneau = null;
     initialiserCarte(false); rendrePartie(); rendre(); focusPartie("#pt-suiv");
     message("Partie rouverte : complète-la puis termine-la.");
+  };
+  ACTIONS["pt-retour-en-cours"] = function () {
+    ACTIONS["fermer-dialogue"](); ui.feuille = null; rendreFeuille(); ACTIONS["pt-reprendre"]();
   };
   ACTIONS["pt-reprendre"] = function () { if (!etat.partie) return; ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; initialiserCarte(!etat.partie.edition); garderEcran(true); rendrePartie(); focusPartie("#pt-suiv"); };
   ACTIONS["pt-fermer"] = function () {
@@ -11604,7 +11835,7 @@ function filtrerChronologie(ev, f) {
     v[k] = k >= 6 && v[k] === val ? 0 : val;
     /* Côté d'une mise en jeu ratée : la mise en jeu est renseignée (ratée) ; club de départ, premier putt : renseignés. */
     if (k === 6) { if (v[6]) v[0] = 0; marquerRenseigne(RENS_MEJ, true); }
-    if (k === 7) marquerRenseigne(RENS_CLUB, !!v[7]);
+    if (k === 7) { marquerRenseigne(RENS_CLUB, !!v[7]); if (p.clubAuto) p.clubAuto[p.i] = false; }
     if (k === 8) marquerRenseigne(RENS_PUTT1, !!v[8]);
     if (k === 2 && v.length >= 11 && v[2] < 3) v[9] &= ~EVIT_PUTT3;
     if (k === 2 && v.length === 12 && v[2] < 2) v[11] = 0;
@@ -11619,17 +11850,10 @@ function filtrerChronologie(ev, f) {
     var v = trouCourant().slice(), d = el.getAttribute("data-d") === "1" ? 1 : -1;
     v[4] = Math.max(scoreMini(v[2], v[3]), Math.min(15, v[4] + d));
     if (!p.validation) p.validation = p.trous.map(function () { return "suggere"; });
-    p.validation[p.i] = "confirme";
+    p.validation[p.i] = v[4] >= minimumCoups(p, p.i, v) ? "confirme" : "suggere";
     poserTrou(v);
     sauver(); rendrePartie();
     focusPartie('[data-a="pt-score"][data-d="' + d + '"]:not([disabled]), [data-a="pt-score"]:not([disabled])');
-  };
-  ACTIONS["pt-confirmer"] = function () {
-    var p = etat.partie; if (!p) return;
-    poserTrou(trouCourant().slice());
-    if (!p.validation) p.validation = p.trous.map(function () { return "suggere"; });
-    p.validation[p.i] = "confirme";
-    sauver(); rendrePartie(); focusPartie('[data-a="pt-confirmer"]');
   };
   ACTIONS["pt-theme"] = function () {
     etat.ecranClair = !etat.ecranClair;
@@ -11648,8 +11872,9 @@ function filtrerChronologie(ev, f) {
   };
   ACTIONS["pt-suiv"] = function () {
     var p = etat.partie; if (!p) return;
-    if (!p.edition) apprendreFinTrou();   /* une partie complétée après coup : le joueur n'est plus au drapeau */
     var vs = trouCourant().slice();
+    if (!verifierScore(p, p.i, vs)) return;
+    if (!p.edition) apprendreFinTrou();
     /* Club de départ repris du trou précédent et laissé tel quel en standard ou expert : accepté. */
     if (niveauSaisie() >= 1 && vs[5] >= 4 && vs[7]) marquerRenseigne(RENS_CLUB, true);
     poserTrou(vs);
@@ -11818,18 +12043,19 @@ function filtrerChronologie(ev, f) {
   }
   /* Vue depuis la balle. Les cinq choix restent accessibles quel que soit
      le côté final : un fade peut aussi revenir dans l'axe. */
-  function choixTrajectoireHTML(C) {
+  function choixTrajectoireHTML(C, rapide) {
     var cote = coteCoup(C), effets = EFFETS_COUP.slice();
     if (lateralite() === "G") effets.reverse();
     function choix(action, id, actif, contenu, lib) {
       return '<button type="button" data-a="' + action + '" data-v="' + id + '" aria-pressed="' + actif + '"' +
         (lib ? ' aria-label="' + at(lib) + '"' : '') + '>' + contenu + '</button>';
     }
-    var h = '<div class="pv-traj"><p class="pv-etiq">Où finit la balle ?</p>' +
+    var h = '<div class="pv-traj">' + (rapide && C.l != null ? '<p class="aide">Écart mesuré · ' + t(libLat(C.l)) + '</p>' :
+      '<p class="pv-etiq">Où finit la balle ?</p>' +
       '<div class="pv-cotes" role="group" aria-label="Arrivée par rapport à la cible">' +
       COTES_COUP.map(function (id, i) {
-        return choix("pv-cote", id, cote === id, ["Gauche", "Dans l’axe", "Droite"][i]);
-      }).join("") + '</div><p class="pv-etiq">Effet en vol <span>Facultatif</span></p>' +
+        return choix(rapide ? "gps-cote" : "pv-cote", id, cote === id, ["Gauche", "Dans l’axe", "Droite"][i]);
+      }).join("") + '</div>') + '<p class="pv-etiq">Effet en vol <span>Facultatif</span></p>' +
       '<div class="pv-effets" role="group" aria-label="Effet en vol">' +
       effets.map(function (id, i) {
         var sens = i - 2, x = 20 + sens * 8, nom = nomEffet(id);
@@ -11838,19 +12064,19 @@ function filtrerChronologie(ev, f) {
           '<path d="M20 31 V2" stroke="currentColor" opacity=".35" stroke-dasharray="2 3"/>' +
           '<path d="M20 31 Q20 9 ' + x + ' 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/>' +
           '<circle cx="' + x + '" cy="4" r="3" fill="currentColor"/></svg>';
-        return choix("pv-effet", id, C.effet === id, svg + '<span>' + (id === "droit" ? "Droit" : nom) + '</span>', lib);
+        return choix(rapide ? "gps-effet" : "pv-effet", id, C.effet === id, svg + '<span>' + nom + '</span>', lib);
       }).join("") + '</div></div>';
     return h;
   }
   function libCoup(c, n) { return n + " · " + (c.t ? nomType(c.t).toLowerCase() + " · " : "") + (c.p && c.p !== "dep" ? nomLie(c.p).toLowerCase() + " · " : "") + nomClub(c.c) + (c.a && c.a !== "plein" ? " " + AMPLITUDES.filter(function (x) { return x.id === c.a; })[0].nom : "") + libDistanceCoup(c) + resumeTrajectoire(c); }
-  /* Résumé du trou en cours, pour le bandeau : « Trou 7 · par 4 · 5 + 2 putts ». */
+  /* Le score inclut les putts. Les valeurs proposées ne sont pas cumulées. */
   function resumeTrou(p) {
-    var x = p.trous[p.i], par = x ? x[5] : trouCourant()[5];
-    return "Trou " + numeroTrou(p, p.i) + " · par " + par + (x ? " · " + x[4] + " + " + pluriel(x[2], "putt") : " · à noter");
+    var x = trousValides(p)[p.i], par = x ? x[5] : trouCourant()[5];
+    return "Trou " + numeroTrou(p, p.i) + " · par " + par + (x ? " · " + x[4] + " coups dont " + pluriel(x[2], "putt") : " · en cours");
   }
   function cumulPartie(p) {
-    var s = statsTrous(p.trous), R = recusPartie(p);
-    return s.T ? (s.N === s.T ? ecartLib(s.S - s.PAR) + (R && R.notes ? " · " + R.points + " pts" : "") : pluriel(s.P, "putt")) + " après " + pluriel(s.T, "trou") : "premier trou";
+    var tr = trousValides(p), s = statsTrous(tr), R = recusPartie(Object.assign({}, p, { trous: tr }));
+    return s.T ? (s.N === s.T ? ecartLib(s.S - s.PAR) + (R && R.notes ? " · " + R.points + " pts" : "") : pluriel(s.P, "putt")) + " après " + pluriel(s.T, "trou") : "Trou en cours";
   }
   /* Coups reçus sur le trou en cours et points Stableford du score affiché. */
   function recusTrouHTML(p, v) {
@@ -11866,8 +12092,15 @@ function filtrerChronologie(ev, f) {
       (ui.pvLong ? '<form class="pv-long" data-f="pv-long" novalidate><label class="vh" for="pv-long">Longueur du trou en mètres</label><input id="pv-long" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="' + (lg || "") + '" placeholder="m"><button class="btn" type="submit">OK</button></form>'
         : '<button class="pv-info" type="button" data-a="pv-long" aria-label="' + at(lg ? "Longueur : " + lg + " mètres. Toucher pour corriger" : "Longueur du trou inconnue. Toucher pour la noter") + '"><small>Longueur</small><b>' + (lg ? lg + '<i>m</i>' : '?') + '</b></button>');
   }
+  function listeCoupsHTML(coups) {
+    /* Coups : club et distance, qui nourrissent le sac */
+    return '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction et effet") + '</small></div>' +
+      (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + '<span>' + t(libCoup(c, i + 1)) + '</span>' + icone("chevron") + '</button></li>'; }).join("") + '</ol>' : '') +
+      '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + '+ ' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
+
+  }
   function detailsScoreHTML(p, v, niv) {
-    var coups = coupsDuTrou(p, p.i), detail = etat.detail, expr = niv === 0;
+    var detail = etat.detail, expr = niv === 0;
     var h =
       /* Putting (P08), en Standard et en Expert : longueur du premier putt, puis second putt difficile. Facultatifs. */
       (!expr && v[2] ? '<div class="pv-putt1">' + sousChoix("Premier putt (facultatif)", 8, v.length >= 11 ? PUTT1B : PUTT1, v) +
@@ -11881,11 +12114,6 @@ function filtrerChronologie(ev, f) {
       '<button type="button" class="pv-evit-b" data-a="pv-evit" data-v="' + EVIT_DOUBLE + '" aria-pressed="' + !!(v[9] & EVIT_DOUBLE) + '">Double approche<small>deux coups pour rejoindre le green</small></button>' +
       '<button type="button" class="pv-evit-b" data-a="pv-evit" data-v="' + EVIT_PUTT3 + '" aria-pressed="' + !!p3 + '"' + (v[2] < 3 || p3auto ? " disabled" : "") + '>3 putts à moins de 5 m<small>' + t(v[2] < 3 ? "avec 3 putts ou plus" : p3auto ? "déduit du premier putt" : "premier putt court") + '</small></button>' +
       (v[3] ? '<p class="pv-evit-pen">' + t(pluriel(v[3], "pénalité") + " comptée" + (v[3] > 1 ? "s" : "")) + '</p>' : '') + '</div></div>';
-
-    /* Coups : club et distance, qui nourrissent le sac */
-    if (niv === 2) h += '<div class="pv-coups"><div class="pv-coups-tete"><h3>Coups</h3><small>' + t(coups.length ? pluriel(coups.length, "coup") + " enregistré" + (coups.length > 1 ? "s" : "") : "Club, direction et effet") + '</small></div>' +
-      (coups.length ? '<ol class="pv-coups-liste">' + coups.map(function (c, i) { return '<li><button class="puce neutre" type="button" data-a="pv-coup" data-v="' + i + '">' + '<span>' + t(libCoup(c, i + 1)) + '</span>' + icone("chevron") + '</button></li>'; }).join("") + '</ol>' : '') +
-      '<button class="btn pv-coup-ajout" type="button" data-a="pv-coup" data-v="-1">' + '+ ' + t("Noter le coup " + (coups.length + 1)) + '</button></div>';
 
     /* Mode marqueur */
     if (p.joueurs && p.joueurs.length) {
@@ -11917,7 +12145,7 @@ function filtrerChronologie(ev, f) {
       '</div>' + bandeHTML(p) + '</div>';
 
     var niv = niveauSaisie();
-    h += '<div class="pv-corps">' + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
+    h += '<div class="pv-corps">' + (niv === 2 ? listeCoupsHTML(coupsDuTrou(p, p.i)) : '') + emfLigneHTML() + (niv === 2 ? sjcLigneHTML() : '') + planDuTrou(p) +
       '<div class="pv-score" role="group" aria-label="Score du trou"><button class="pv-pm" type="button" data-a="pt-score" data-d="-1" aria-label="Un coup de moins"' + (v[4] <= scoreMini(v[2], v[3]) ? " disabled" : "") + '>−</button>' +
       '<p aria-live="polite"><span class="pv-score-lib">Score du trou</span><span class="main">' + v[4] + '</span><small>' + t(nomScore(v[4], v[5])) + '</small>' + recusTrouHTML(p, v) + '</p>' +
       '<button class="pv-pm" type="button" data-a="pt-score" data-d="1" aria-label="Un coup de plus"' + (v[4] >= 15 ? " disabled" : "") + '>+</button></div>' +
@@ -11926,21 +12154,19 @@ function filtrerChronologie(ev, f) {
       '<b class="main" aria-live="polite">' + (v[2] >= 4 ? "4+" : v[2]) + '</b>' +
       '<button class="pv-pm petit" type="button" data-a="pv-putts" data-d="1" aria-label="Un putt de plus"' + (v[2] >= 4 ? " disabled" : "") + '>+</button></div>' +
       '<div class="pv-penal-bloc"><button class="pv-penal" type="button" data-a="pv-penal" data-d="1"' + (v[3] >= 3 ? " disabled" : "") + ' aria-label="' + at("Pénalité ou drop : un coup de plus" + (v[3] ? ". " + v[3] + " déjà noté" + (v[3] > 1 ? "es" : "e") : "")) + '">' +
-      '<span>Pénalité<br>ou drop</span><b>' + (v[3] ? "+" + v[3] : "+1") + '</b></button>' +
+      '<span>Pénalités · ' + v[3] + '</span><b>+1</b></button>' +
       (v[3] ? '<button class="pv-penal-moins" type="button" data-a="pv-penal" data-d="-1" aria-label="Retirer une pénalité">−1</button>' : '') + '</div></div>' +
       detailsScoreHTML(p, v, niv);
     h += '<div class="ligne-liens"><button class="lien" type="button" data-a="pv-eveil" aria-pressed="' + (etat.ecranAllume !== false) + '">' + (etat.ecranAllume !== false ? "Écran toujours allumé" : "Garder l’écran allumé") + '</button>' +
       (dernier ? "" : '<button class="lien" type="button" data-a="pt-terminer">Terminer la partie ici</button>') + '</div>' +
-      (statsTrous(p.trous).T ? '' : '<p class="pt-cumul">Score et putts sont déjà proposés : un toucher pour corriger, un pour valider. Tu peux aussi glisser le doigt vers la gauche pour valider.</p>') +
-      '';
-    h += '<div class="pv-validation"><p class="aide">' + t((p.validation || [])[p.i] === "confirme" ? "Score confirmé par toi." : "Score proposé automatiquement : confirme-le avant de terminer le trou.") + '</p>' +
-      '<button class="btn" type="button" data-a="pt-confirmer">' + ((p.validation || [])[p.i] === "confirme" ? "Score confirmé ✓" : "Confirmer le score") + '</button></div>';
+      (nbSaisis(p) ? '' : '<p class="pt-cumul">Score et putts sont déjà proposés : un toucher pour corriger, un pour valider. Tu peux aussi glisser le doigt vers la gauche pour valider.</p>');
+    h += '<p class="aide pv-etat-score">' + t(p.validation[p.i] === "confirme" ? "Score confirmé" : "Vérifie le score proposé avant de valider.") + '</p>';
     h += '<div class="pv-mode trois" role="group" aria-label="Niveau de saisie">' + MODES_SAISIE.map(function (x) {
       return '<button type="button" data-a="mode-saisie" data-v="' + x.id + '" aria-pressed="' + (modeSaisie() === x.id) + '">' + x.t + '</button>';
     }).join("") + '</div>' + (p.edition ? '<p class="aide">' + t("Tu complètes une partie déjà enregistrée : elle sera remplacée quand tu la termineras. « Fermer » garde l'originale telle quelle.") + '</p>' : '') + '</div>';
 
     h += '<footer class="pv-pied"><button class="btn" type="button" data-a="pt-prec"' + (p.i === 0 ? " disabled" : "") + ' aria-label="' + at(p.i === 0 ? "Trou précédent" : "Revenir au trou " + numeroTrou(p, p.i - 1)) + '">' + (p.i === 0 ? "‹" : "‹ " + numeroTrou(p, p.i - 1)) + '</button>' +
-      '<button class="btn principal" type="button" data-a="pt-suiv" id="pt-suiv">' + (dernier ? "Terminer la partie" : t("Valider · trou " + numeroTrou(p, p.i + 1))) + '</button></footer>';
+      '<button class="btn principal" type="button" data-a="pt-suiv" id="pt-suiv">' + (dernier ? "Terminer la partie" : t("Valider et passer au " + numeroTrou(p, p.i + 1))) + '</button></footer>';
     if (ui.pvCoup) h += coupPanneauHTML();
     else if (ui.pvPanneau === "sjc") h += sjcPanneauHTML();
     else if (ui.pvPanneau === "strat") h += stratPanneauHTML();
@@ -12226,11 +12452,9 @@ function filtrerChronologie(ev, f) {
     p.coups[p.i] = l.slice(0, 15);
     var n = C.i >= 0 ? C.i + 1 : l.length;
     if (n === 1 && coup.g) apprendreDepart([coup.g[0], coup.g[1]]);
-    /* Club de départ (détails du trou) : déduit du premier coup, pour ne pas le noter deux fois. */
-    if (n === 1 && (!coup.p || coup.p === "dep")) {
-      var v = trouCourant().slice(), fam = clubDepartDe(coup.c);
-      if (v[5] >= 4 && fam && v[7] !== fam) { v[7] = fam; poserTrou(v); }
-    }
+    /* Le club choisi explicitement sur le trou reste prioritaire. */
+    if (n === 1) synchroniserClubDepart(p, coup);
+    if (p.trous[p.i] && p.trous[p.i][4] < minimumCoups(p, p.i, p.trous[p.i])) p.validation[p.i] = "suggere";
     if (C.i < 0) {
       if (C.suivant) p.departGPS = C.suivant;
       else delete p.departGPS;
@@ -12246,9 +12470,18 @@ function filtrerChronologie(ev, f) {
     else if (coup.d && coup.distanceType === "total") message("Distance totale GPS enregistrée : elle ne remplace pas ta distance de vol.");
     else if (coup.d) message("Coup noté. Il ne compte pas dans les distances du sac.");
   };
+  function synchroniserClubDepart(p, coup) {
+    var v = trouCourant().slice(), i = p.i;
+    if (!p.clubAuto) p.clubAuto = [];
+    if (!p.clubAuto[i] && (renseigneTrou(p.renseigne, i, RENS_CLUB) && v[7])) return;
+    var fam = coup && (!coup.p || coup.p === "dep") && v[5] >= 4 ? clubDepartDe(coup.c) : 0;
+    if (!fam && !p.clubAuto[i]) return;
+    p.clubAuto[i] = !!fam; v[7] = fam; marquerRenseigne(RENS_CLUB, !!fam); poserTrou(v);
+  }
   ACTIONS["pv-coup-suppr"] = function () {
     var p = etat.partie, C = ui.pvCoup; if (!p || !C || C.i < 0) return;
     var l = (p.coups[p.i] || []).slice(); l.splice(C.i, 1); p.coups[p.i] = l;
+    if (C.i === 0 && p.clubAuto && p.clubAuto[p.i]) synchroniserClubDepart(p, null);
     ui.pvCoup = null; ui.pvRetour = null;
     sauver(); rendrePartie(); focusPartie('[data-a="pv-coup"][data-v="-1"]');
   };
@@ -12256,7 +12489,7 @@ function filtrerChronologie(ev, f) {
   /* ---------- Bandeau du trou en cours, en haut de toutes les pages ---------- */
   function bandeauPartieHTML() {
     var p = etat.partie; if (!p) return "";
-    var s = statsTrous(p.trous), tot = s.T && s.N === s.T ? ecartLib(s.S - s.PAR) : "";
+    var s = statsTrous(trousValides(p)), tot = s.T && s.N === s.T ? ecartLib(s.S - s.PAR) : "";
     return '<button class="bandeau-partie" type="button" data-a="pt-reprendre" aria-label="' + at("Partie en cours. " + resumeTrou(p) + (tot ? ". Total " + tot : "") + ". Reprendre la saisie") + '">' +
       icone("partie") + '<span class="bp-txt">' + t(resumeTrou(p)) + '</span>' + (tot ? '<span class="bp-total main">' + tot + '</span>' : '') + icone("chevron") + '</button>';
   }
@@ -13342,6 +13575,7 @@ function filtrerChronologie(ev, f) {
       if (f.carte === "nouveau") etat.parcours.pop();
       ui.carteRech = { etat: "place", q: q }; majFeuilleCarte("#carte-q"); return;
     }
+    if (ui.depart && f.carte === "nouveau") { ui.depart.pc = pc.id; normaliserDepart(); }
     r.bilan.pars.forEach(function (par, i) { if (par >= 3 && par <= 5 && i < pc.pars.length && !pc.pars[i]) pc.pars[i] = par; });
     /* Handicap des trous : repris d'OpenStreetMap s'il y est complet et que le parcours n'en a pas. */
     var hcO = r.bilan.hcp.slice(0, pc.pars.length);
@@ -13402,7 +13636,7 @@ function filtrerChronologie(ev, f) {
   function carteBlocParcours(pc) {
     var c = carteDe(pc.id);
     return '<h3 class="titre-bloc">Carte GPS</h3><p>' + t(c ? resumeCarte(c, pc).texte : "Pas encore de carte : relie ce parcours pour voir les distances au green pendant la partie.") + '</p>' +
-      '<button class="btn large" type="button" data-a="carte-feuille" data-id="' + pc.id + '">' + icone("carte") + t(c ? " Voir ou mettre à jour la carte" : " Relier la carte du parcours") + '</button>';
+      '<button class="btn large" type="button" data-a="carte-feuille" data-id="' + pc.id + '">' + icone("carte") + t(c ? (photoOk(c) ? " Carte et photos hors ligne" : " Voir ou mettre à jour la carte") : " Relier la carte du parcours") + '</button>';
   }
   function carteAppelHTML() {
     var n = etat.parcours.filter(function (pc) { return carteDe(pc.id); }).length;
@@ -13705,7 +13939,7 @@ function filtrerChronologie(ev, f) {
       compteur("pv-putts", "Putts", v[2], 0, 4) + compteur("pv-penal", "Pénalités", v[3], 0, 3) +
       '<p class="cg-note">' + t(nomScore(v[4], v[5])) + ' · ' + t(cumulPartie(p)) + '</p>' +
       (complet ? '<div class="cg-details-score"><div class="cg-trou-info">' + infosTrouHTML(p, v) +
-        recusTrouHTML(p, v) + '</div>' + detailsScoreHTML(p, v, 2) + '</div>' :
+        recusTrouHTML(p, v) + '</div>' + listeCoupsHTML(coupsDuTrou(p, p.i)) + detailsScoreHTML(p, v, 2) + '</div>' :
         voletGPS("score-complet", "Saisie complète" + (p.joueurs && p.joueurs.length ? " et partenaires" : ""), "large")) +
       '<div class="cg-valider">' + boutonGPS("pt-suiv", p.i === p.n - 1 ? "Terminer la partie" : "Valider et passer au trou " + numeroTrou(p, p.i + 1), "cg-go large", 'id="pt-suiv"') + '</div>';
   }
@@ -13784,6 +14018,15 @@ function filtrerChronologie(ev, f) {
       h = scoreGPS(x, v === "score-complet");
     }
     if (v === "suite") { titre = "À la balle"; h = suiteGPS(x); }
+    if (v === "dernier") {
+      var joues = coupsDuTrou(x.p, x.p.i), coup = joues[joues.length - 1];
+      if (!coup) return "";
+      titre = nomClub(coup.c) + (coup.d ? libDistanceCoup(coup) : "");
+      h = choixTrajectoireHTML(coup, true) +
+        '<p class="cg-note" role="status">Modification enregistrée à chaque choix. Un second appui efface le choix.</p>' +
+        boutonGPS("pv-coup", "Tous les détails", "large", 'data-v="' + (joues.length - 1) + '"') +
+        boutonGPS("gps-retour", "Retour à la carte", "large cg-go");
+    }
     if (v === "relecture") {
       var dernier = historiqueGPS(x).dernier;
       titre = "Dernier passage";
@@ -13843,7 +14086,7 @@ function filtrerChronologie(ev, f) {
       var stable = fixPourCoup(x), proche = stable && distanceGPS(suivi.ll,stable.ll) <= suivi.pr+stable.pr;
       var action = !stable ? boutonGPS("gps-manuel","Sans GPS") + boutonGPS("gps-affiner","Stabiliser le GPS","cg-go") :
         proche ? (ui.carteMesure ? boutonGPS("gps-but","Garder cette visée","cg-go") : boutonGPS("gps-arrivee","Rejoins ta balle","cg-go","disabled")) :
-        suivi.club ? boutonGPS("gps-arrivee","Noter le coup") + voletGPS("suite","Arrivée et suite","cg-go") : boutonGPS("gps-arrivee","Marquer l’arrivée","cg-go");
+        suivi.club ? boutonGPS("gps-arrivee","Détails et effet") + voletGPS("suite","Enchaîner","cg-go") : boutonGPS("gps-arrivee","Marquer l’arrivée","cg-go");
       h = '<div class="cg-ligne"><b>' + t((suivi.club ? nomClub(suivi.club) : "Coup en cours") + (d == null ? "" : " · ≈ " + d + " m")) + '</b>' +
         boutonGPS("gps-annuler", "Annuler") + '</div><div class="cg-actions">' +
         action + '</div>';
@@ -13858,8 +14101,25 @@ function filtrerChronologie(ev, f) {
         '<div class="cg-actions">' + voletGPS("coup", '<b>＋</b> Noter un coup', "cg-go") +
         voletGPS("score", icone("carteScore") + " Score", "cg-score") + '</div>';
     }
+    var liste = coupsDuTrou(x.p, x.p.i), dernier = liste[liste.length - 1];
+    if (dernier && !ui.carteDessin) {
+      var resume = nomClub(dernier.c) + (dernier.d ? libDistanceCoup(dernier) : "");
+      h = voletGPS("dernier", '<span>' + t(resume) + '</span><b>' +
+        t(dernier.effet ? nomEffet(dernier.effet) + " · Modifier" : "Ajouter un effet") + ' ›</b>', "cg-dernier") + h;
+    }
     return h;
   }
+  /* Ne modifier que le champ choisi. La géométrie, l’heure et le départ du coup suivant restent intacts. */
+  function corrigerDernierGPS(el, effet) {
+    var p = etat.partie, id = el.getAttribute("data-v");
+    if (!p || ui.carteVolet !== "dernier" || ui.pvCoup) return;
+    var l = coupsDuTrou(p, p.i), c = l[l.length - 1], champ = effet ? "effet" : "cote";
+    if (!c || (!effet && c.l != null) || (effet ? EFFETS_COUP : COTES_COUP).indexOf(id) < 0) return;
+    if (c[champ] === id) delete c[champ]; else c[champ] = id;
+    sauver(); majCartePanneau();
+  }
+  ACTIONS["gps-effet"] = function (el) { corrigerDernierGPS(el, true); };
+  ACTIONS["gps-cote"] = function (el) { corrigerDernierGPS(el, false); };
   function surfaceGPS(x, pos) {
     var info = ui.carteDessin ? carteInfo() : !x.trou ? "" : placerSurCarte(x) ? "Touche la carte pour placer ta balle" :
       ui.cartePhotoKO ? "Photo indisponible · plan du trou" : !ui.carteMesure ? "Touche la carte pour viser" : "";
@@ -14017,15 +14277,17 @@ function filtrerChronologie(ev, f) {
     var d = distanceGPS(s.ll,pos.ll);
     if (d <= s.pr+pos.pr || d>400) return '<p>Rejoins ta balle et attends une position stable.</p>';
     var h = '<p><b>' + t(nomClub(s.club)) + ' · ' + d + ' m</b> au total, roule comprise</p>' +
+      boutonGPS("gps-arrivee", "Détails et effet", "large") +
       boutonGPS("gps-suite", "Enregistrer et terminer le suivi", "large cg-go", 'data-v=""');
     if (coupsDuTrou(x.p,x.p.i).length < 14) h += '<h4>Enregistrer et enchaîner</h4><p class="cg-note">Choisis le prochain club. L’arrivée devient ton nouveau départ GPS.</p><div class="cg-grille">' +
       modeleCarte().clubs.map(function(k) {
         return boutonGPS("gps-suite",t(nomClub(k.id))+(k.f ? '<small>'+k.f.med+(k.total ? ' m GPS':' m')+'</small>' : ""),"",'data-v="'+at(k.id)+'"');
       }).join("") + '</div>';
-    return h + '<p class="cg-note">Enregistrement en plein coup. Pour noter l’effet ou une approche, ouvre les détails du coup.</p>' +
-      boutonGPS("gps-arrivee", "Détails du coup", "large");
+    return h + '<p class="cg-note">Enregistrement en plein coup. Tu peux préciser l’effet ensuite sur la carte.</p>';
   }
 
+  /* Les cartes d’accueil et le coaching gardent leur historique indépendant. */
+  function donneesAnalyseVue() { return ui.onglet === "bilan" ? partiesFiltrees() : partiesAnalyse(); }
   /* ============================================================
      ANALYSE DE PERFORMANCE (interface) : ton jeu sur 100, priorité de la semaine,
      comparaison à l'objectif d'index, erreurs évitables.
@@ -14043,16 +14305,16 @@ function filtrerChronologie(ev, f) {
   function secteurDomaine(pr) {
     var x = pr.priorite; if (!x) return null;
     if (x.id === "putting") {
-      var rl = releveDetail(partiesAnalyse(), 90), p3 = rl.p1[1][2] + rl.p1[2][2] + rl.p1[3][2] + rl.p1[4][2];
+      var rl = releveDetail(donneesAnalyseVue(), 90), p3 = rl.p1[1][2] + rl.p1[2][2] + rl.p1[3][2] + rl.p1[4][2];
       return p3 >= 3 && rl.p1[4][2] * 2 >= p3 ? "putt_long" : "putt_court";
     }
     return x.d;
   }
   /* Bloc « Ton jeu sur 100 » : quatre jauges et la priorité de la semaine. */
   function notesHTML(court, sansPrio) {
-    var cible = indexVise(), pr = prioriteSemaine(partiesAnalyse(), cible), no = pr.notes;
+    var cible = indexVise(), pr = prioriteSemaine(donneesAnalyseVue(), cible), no = pr.notes;
     if (!no) {
-      var T = partiesAnalyse().reduce(function (s, p) { return s + p.trous.length; }, 0);
+      var T = donneesAnalyseVue().reduce(function (s, p) { return s + p.trous.length; }, 0);
       return { vide: true, resume: "à mesurer en partie", html: '<p>' + t("Les notes sur 100 demandent " + NOTES_MIN_TROUS + " trous saisis" + (T ? " : encore " + Math.max(0, NOTES_MIN_TROUS - T) + "." : ", soit deux ou trois parties.")) + '</p>' };
     }
     var x = pr.priorite, d = secteurDomaine(pr);
@@ -14074,14 +14336,14 @@ function filtrerChronologie(ev, f) {
 
   /* Les deux secteurs qui coûtent le plus face à l'objectif, puis les repères qui s'ajoutent aux objectifs. */
   function deuxSecteursHTML(cible) {
-    var pr = prioriteSemaine(partiesAnalyse(), cible);
+    var pr = prioriteSemaine(donneesAnalyseVue(), cible);
     if (!pr.deux.length) return "";
     return '<div class="deux-secteurs"><p class="tf-titre">' + t("Où tu perds le plus face à l'index " + cible) + '</p><ol>' + pr.deux.map(function (s) {
       return '<li><b class="main">' + signe(s.sg) + '</b><span><b>' + t(s.nom) + '</b><small>' + t("coup" + (Math.abs(s.sg) >= 2 ? "s" : "") + " par partie" + (s.note != null ? " · note " + s.note + "/100" : "")) + '</small></span></li>';
     }).join("") + '</ol></div>';
   }
   function reperesPlusHTML(cible) {
-    var l = comparaisonObjectif(partiesAnalyse(), cible).filter(function (c) { return ["prox", "sable", "double", "r2", "r5", "jouable"].indexOf(c.id) >= 0; });
+    var l = comparaisonObjectif(donneesAnalyseVue(), cible).filter(function (c) { return ["prox", "sable", "double", "r2", "r5", "jouable"].indexOf(c.id) >= 0; });
     var fmt = function (v, c) { return v == null ? null : c.unite === "%" ? Math.round(v) + " %" : (Math.round(v * Math.pow(10, c.dec)) / Math.pow(10, c.dec)).toString().replace(".", ",") + (c.unite === "m" ? " m" : ""); };
     var mesurees = l.filter(function (c) { return c.moi != null; });
     var h = '<h3 class="titre-bloc">' + t("Plus de repères face à l'index " + cible) + '</h3>';
@@ -14099,7 +14361,7 @@ function filtrerChronologie(ev, f) {
 
   /* ---------- Erreurs évitables ---------- */
   function erreursGlobalesHTML() {
-    var e = erreursEvitables(partiesAnalyse(), 90);
+    var e = erreursEvitables(donneesAnalyseVue(), 90);
     if (!e) return null;
     var h = '<p class="evit-total"><span class="main">' + nb1(e.erreurs) + '</span>' + t(" erreur" + (e.erreurs >= 2 ? "s" : "") + " évitable" + (e.erreurs >= 2 ? "s" : "") + " par partie") + '</p>' +
       '<dl class="disp-chiffres evit"><div><dt>Pénalités</dt><dd><span class="main">' + nb1(e.pen) + '</span></dd></div>' +
@@ -14225,7 +14487,8 @@ function filtrerChronologie(ev, f) {
 
   /* ---------- Statistiques : chiffres clés ---------- */
   function chiffresClesHTML() {
-    var n = fenetreCommune(), l = partiesAnalyse(), c = cumulParties(l, n * 18), avant = cumulParties(l.slice(0, Math.max(0, l.length - c.n)), n * 18);
+    var F = filtresStats(), l = selectionStats(F), prec = F.comparer ? selectionStats(F, true) : [];
+    var c = cumulParties(l, l.length * 18), avant = cumulParties(prec, prec.length * 18);
     if (!c.T) return etatVideHTML("stats", "Pas encore de statistiques", "Note une partie avec le pavé : score, putts et pénalités suffisent pour démarrer.", "partie-rapide", "Lancer une partie");
     var k = 18 / c.T, ka = avant.T ? 18 / avant.T : 0, obj = indexVise(), ref = repereSG(obj);
     var tend = function (v, va, mieuxHaut) {
@@ -14241,7 +14504,7 @@ function filtrerChronologie(ev, f) {
         x: "Écart au par ramené à 18 trous.", r: e <= ref.s ? "Au niveau de ton objectif d’index " + obj + " : continue." : "Ton objectif d’index " + obj + " joue environ " + (ref.s > 0 ? "+" : "") + nb1(ref.s) + "." });
     }
     /* Mises en jeu : par 4 et par 5 renseignés seulement (P03) ; celles de la saisie express sont inconnues. */
-    var mjA = tableauStats(l.slice(l.length - c.n)).mej, mjB = avant.n ? tableauStats(l.slice(Math.max(0, l.length - c.n - avant.n), l.length - c.n)).mej : null;
+    var mjA = tableauStats(l.slice(l.length - c.n)).mej, mjB = avant.n ? tableauStats(prec).mej : null;
     var jo = mjA.part == null ? 0 : mjA.part;
     if (mjA.n) cartes.push({ t: "Mises en jeu", v: Math.round(jo) + " %", u: "départs jouables (" + mjA.n + ")", tend: tend(jo, mjB && mjB.part != null ? mjB.part : null, true),
       x: "Balle en jeu au départ : fairway, ou rough d’où l’on peut attaquer.", r: jo < repereA("jouable", obj) ? "Vise la sécurité au départ : un bois ou un hybride si le drive part trop souvent." : "Bonne régularité au départ." });
@@ -14255,13 +14518,13 @@ function filtrerChronologie(ev, f) {
     cartes.push({ t: "Putting", v: nb1(c.P * k), u: "putts par partie", tend: tend(c.P * k, avant.T ? avant.P * ka : null, false),
       x: pluriel(Math.round(c.P3 * k * 10) / 10, "trois-putts").replace(/^(\d+)\.(\d)/, "$1,$2") + " par partie.", r: c.P3 * k > ref.p3 ? "Les putts de 5 à 10 m sont ta marge : vise de les laisser à moins d’un mètre." : "Peu de trois-putts : bien." });
     var cg = coupsGagnes(l, obj);
-    if (cg) cartes.push({ t: "Coups gagnés (estimation)", v: (cg.total > 0 ? "+" : "") + nb1(cg.total), u: "face à l’index " + obj, tend: "",
+    if (cg) cartes.push({ t: "Coups gagnés (estimation)", v: (cg.total > 0 ? "+" : "") + nb1(cg.total), u: "index " + obj + " · " + cg.T + " trous", tend: "",
       x: "Estimation des coups gagnés ou perdus par partie face à un joueur de ton objectif, à partir du score, des greens, des putts et des pénalités (pas du Strokes Gained).", r: cg.total >= 0 ? "Tu joues déjà au niveau de ton objectif." : "Voir les deux secteurs qui coûtent le plus ci-dessous." });
     /* UX04 : affiché dans Analyses (pli « Repères »), sous le filtre commun : plus de pastilles ici. */
     var h = '<p class="aide">' + t("Sur " + pluriel(c.n, "partie") + " (" + c.T + " trous)" + (avant.T ? ", comparé aux " + avant.n + " précédentes." : ".")) + '</p>' +
       kpisHTML(cartes.map(function (x) { return { t: x.t, v: x.v, u: x.u, tend: x.tend, r: x.r, aide: x.x }; }));
     var ci = courbeIndexHTML(null, 300, 70);
-    if (ci) h += '<div class="carte-tb evol-index"><p class="surtitre">Évolution de ton index</p>' + ci + '</div>';
+    if (ci) h += '<div class="carte-tb evol-index"><p class="surtitre">Évolution de ton index · tout le carnet</p>' + ci + '</div>';
     return h;
   }
 
@@ -14414,6 +14677,18 @@ function filtrerChronologie(ev, f) {
   }
   /* L'ouverture de « Plus de filtres » est gardée d'un rendu à l'autre. */
   document.addEventListener("toggle", function (ev) { var d = ev.target; if (d && d.classList && d.classList.contains("plus-filtres")) ui.plusFiltres = d.open; }, true);
+  function rappelFiltresHTML() {
+    var F = filtresStats(), pc = parcoursDe(F.parcours);
+    var choix = [F.format && F.format + " trous", pc && pc.nom, F.debut && "Dès le " + dateCourte(F.debut), F.fin && "Au " + dateCourte(F.fin)].filter(Boolean);
+    if (!choix.length) return "";
+    return '<div class="rappel-filtres"><span>' + t(choix.join(" · ")) + '</span>' +
+      '<button class="lien" type="button" data-a="st-tout">Effacer les filtres</button></div>';
+  }
+  ACTIONS["st-tout"] = function () {
+    var F = appliquerPeriode("0"); F.parcours = ""; F.format = ""; ui.plusFiltres = false;
+    rendre();
+    var b = app.querySelector('[data-a="st-derniers"][data-v="0"]'); if (b) b.focus({ preventScroll: true });
+  };
   function partiesFiltrees() { return selectionStats(filtresStats()); }
   /* Nombre de parties pour les écrans qui raisonnent en « N dernières parties » (objectifs, tendances). */
   function fenetreCommune() { var F = filtresStats(); return F.derniers || partiesFiltrees().length || 5; }
@@ -14489,6 +14764,7 @@ function filtrerChronologie(ev, f) {
         '<div class="champ"><label for="st-fin">Au</label><input id="st-fin" type="date" data-c="st-fin" value="' + at(F.fin || "") + '"></div></div>' +
         (F.debut || F.fin ? '<button class="lien" type="button" data-a="st-periode-effacer">Effacer la période</button>' : '') + '</details>' +
       (comparable ? '<label class="case"><input type="checkbox" data-c="st-comparer"' + (F.comparer ? " checked" : "") + '> ' + t(F.derniers ? "Comparer avec les " + F.derniers + " parties précédentes" : "Comparer avec les " + PP.jours + " jours précédents, du " + dateCourte(PP.debut) + " au " + dateCourte(PP.fin)) + '</label>' : '') + '</details></div>';
+    h += rappelFiltresHTML();
     if (!A.parties) return h + etatVideHTML("stats", "Aucune partie pour ces filtres", etat.parties.length ? "Élargis la période, le format ou le parcours." : "Note une partie : score, putts et pénalités suffisent pour démarrer.", etat.parties.length ? "" : "partie-rapide", "Lancer une partie");
     var mixte = A.parties9 && A.parties18;
     h += '<p class="aide stats-echantillon">' + t("Sur " + pluriel(A.parties, "partie") + " (" + A.trous + " trous), " + periodeLib(A.premiere, A.derniere) + (/\.$/.test(periodeLib(A.premiere, A.derniere)) ? "" : ".") +
@@ -14528,7 +14804,7 @@ function filtrerChronologie(ev, f) {
   function ordreClubs() { return sacActuel().concat(CLUBS.map(function (c) { return c.id; })); }
   function pctClub(v) { return v == null ? "–" : v + " %"; }
   function effetsClubHTML(E) {
-    if (!E.n) return "";
+    if (!E.n) return '<p class="aide">Aucun effet sur la sélection. Dans le détail d’un coup, choisis sa courbure sous la direction.</p>';
     var ids = EFFETS_COUP.filter(function (id) { return E.parEffet[id]; });
     ids.sort(function (a,b) { return E.parEffet[b].n - E.parEffet[a].n; });
     var resume = ids.map(function (id) { return nomEffet(id) + " " + E.parEffet[id].n; }).join(" · ");
@@ -14623,6 +14899,7 @@ function filtrerChronologie(ev, f) {
   function clubsStatsHTML() {
     var F = filtresStats(), l = selectionStats(F), notes = clubsNotes(l, ordreClubs()), fam = departsParFamille(l);
     var h = '<section class="bloc" id="st-clubs"><h2>Profil des clubs</h2>';
+    if (!l.length && etat.parties.length) return h + '<p>La sélection ne contient aucune partie. Modifie les filtres pour retrouver tes clubs.</p></section>';
     if (!notes.length && !fam.length) return h + etatVideHTML("sac", "Aucun club à profiler", "Note tes coups en saisie Expert pour suivre chaque club. En saisie Standard, le club de départ suffit pour suivre tes mises en jeu par type de club.") + '</section>';
     if (notes.length) h += classementClubsHTML(l, notes);
     h += departsFamillesHTML(fam);
@@ -14649,7 +14926,6 @@ function filtrerChronologie(ev, f) {
   /* Depuis la fiche d'un club du sac : ouvre son profil dans les statistiques. */
   ACTIONS["st-voir-club"] = function (el) {
     var id = el.getAttribute("data-v"), F = filtresStats();
-    if (!clubsNotes(selectionStats(F), []).some(function (x) { return x.club === id; })) { F.derniers = 0; F.format = ""; F.parcours = ""; F.debut = ""; F.fin = ""; }
     F.club = id; F.club2 = "";
     /* V4-S05 : le profil des clubs vit dans Sac (onglet Performance). */
     fermerFeuille(); ui.sacClub = null; ui.sacOnglet = "performance"; allerOnglet("sac", false);
@@ -14895,6 +15171,8 @@ function filtrerChronologie(ev, f) {
     if (J.periode === "libre") h += '<div class="ligne-dates"><div class="champ"><label for="j-debut">Du</label><input id="j-debut" type="date" value="' + at(J.debut) + '" data-c="j-debut"></div><div class="champ"><label for="j-fin">Au</label><input id="j-fin" type="date" value="' + at(J.fin) + '" data-c="j-fin"></div></div>';
     h += '<p class="aide journal-periode">' + t(B.lib + " : " + periodeLib(B.debut, B.fin) + (/\.$/.test(periodeLib(B.debut, B.fin)) ? " " : ". ") + (R.parties ? pluriel(R.parties, "partie") + ", " + S.trous + " trous." : "Aucune partie sur cette période.")) + '</p>';
     if (R.parties) {
+      h += '<div class="ligne-btn"><button class="btn principal" type="button" data-a="j-rapport">Télécharger le rapport</button></div>' +
+        '<p class="aide">' + t("Un fichier daté, avec ses chiffres, son graphique et le nombre d'observations. Mêmes parties et même période : même empreinte.") + '</p>';
       h += '<div class="kpi-grille journal-kpis">' +
         chiffreJournal("Score", S.ecart18 == null ? "–" : signe(S.ecart18), S.trousScore + " trous avec score, sur 18 trous") +
         chiffreJournal("Putts par trou", S.puttsParTrou == null ? "–" : nb2(S.puttsParTrou), S.trous + " trous") +
@@ -14916,8 +15194,7 @@ function filtrerChronologie(ev, f) {
         return '<li><p>' + t(dateCourte(x.d) + (pc ? " · " + pc.nom : "") + " · " + x.trous + " trous" + (x.complet ? " · " + x.score + " (" + ecartLib(x.ecart) + ")" : "")) + (x.note ? '<small>' + t(resumeNote(x.note)) + '</small>' : '') + '</p>' +
           (i >= 0 ? '<div class="ligne-btn"><button class="btn" type="button" data-a="j-note" data-v="' + i + '">' + (x.note ? "Modifier la note" : "Noter") + '</button></div>' : '') + '</li>';
       }).join("") + '</ul>';
-      h += '<div class="ligne-btn"><button class="btn principal" type="button" data-a="j-rapport">Télécharger le rapport</button></div>' +
-        '<p class="aide">' + t("Un fichier daté, avec ses chiffres, son graphique et le nombre d'observations. Mêmes parties et même période : même empreinte.") + '</p>';
+
     }
     h += '<h3 class="titre-bloc">Importer des parties</h3><p class="aide">' + t("CSV (une ligne par trou : date ; parcours ; trou ; par ; score ; putts ; penalites ; mise_en_jeu) ou export JSON de l'appli. Tu vois un aperçu avant d'ajouter ; les doublons sont écartés et rien n'est remplacé.") + '</p>' +
       '<div class="ligne-btn"><label class="btn" for="j-import">Choisir un fichier<input id="j-import" type="file" accept=".csv,.json,text/csv,application/json" data-c="j-import" class="vh"></label><button class="btn" type="button" data-a="j-modele">Modèle CSV</button></div>';
@@ -14926,15 +15203,18 @@ function filtrerChronologie(ev, f) {
   /* UX03 : page Journal (entrée de la barre). Les bilans, notes, rapports et l'import restent dans la fiche. */
   VUES.journal = function () {
     var n = etat.parties.length;
-    /* UX10 : la chronologie de toutes les activités d'abord, puis le tableau des parties. */
-    /* V4-09 : Activité = l'historique. Chronologie (parties, entraînement, index), puis bilans et rapports, le tableau des
-       parties replié (carte, notes, corrections), et un lien vers Mes données (profil) pour import, export, sauvegarde. */
-    return '<section class="bloc premier"><h1>Mon activité</h1></section>' + chronologieHTML() +
-      '<section class="bloc"><ul class="liste-exos">' +
-      '<li><button class="ligne" type="button" data-a="j-ouvrir"><span class="quoi"><b>' + t("Bilans et rapports") + '</b><small>' + t("Mois, trimestre, saison · notes et import") + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>' +
-      '<li><button class="ligne" type="button" data-a="aller-a" data-v="profil" data-s="donnees"><span class="quoi"><b>' + t("Mes données et sauvegardes") + '</b><small>' + t("Dans ton profil : exporter, restaurer, corriger") + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>' +
-      '</ul></section>' +
-      (n ? '<section class="bloc"><details class="pli-ligne carte-tb"' + (ui.plis["c-parties"] ? ' open' : '') + '><summary>' + t("Tableau de mes parties (" + n + ")") + '</summary>' + dernieresPartiesHTML() + '</details></section>' : dernieresPartiesHTML());
+    var tableau = n && ui.journalTableau;
+    return '<section class="bloc premier"><h1>Mon activité</h1>' +
+      '<div class="journal-actions"><button type="button" data-a="j-ouvrir">' + icone("carnet") + 'Bilans et rapports</button>' +
+      '<button type="button" data-a="aller-a" data-v="profil" data-s="donnees">' + icone("reglages") + 'Mes données et sauvegardes</button></div>' +
+      (n ? '<nav class="fenetres" aria-label="Affichage de l’activité">' +
+        '<button type="button" class="opt" data-a="journal-vue" data-v="fil" aria-pressed="' + !tableau + '">Chronologie</button>' +
+        '<button type="button" class="opt" data-a="journal-vue" data-v="tableau" aria-pressed="' + !!tableau + '">Tableau (' + n + ')</button></nav>' : '') +
+      '</section>' + (tableau ? dernieresPartiesHTML() : chronologieHTML());
+  };
+  ACTIONS["journal-vue"] = function (el) {
+    ui.journalTableau = el.getAttribute("data-v") === "tableau";
+    rendreEtFocus(el);
   };
   function rendreJournal(focusSel) {
     var f = document.getElementById("feuille"), y = f ? f.scrollTop : 0;
@@ -15030,8 +15310,7 @@ function filtrerChronologie(ev, f) {
     if (!l.length) return;
     l.forEach(function (p) { if (!idValide(p.id, "p")) p.id = nouvelId("p"); });
     /* Insertion à la date de chaque partie : l'ordre chronologique du carnet est gardé. */
-    etat.parties = etat.parties.concat(l).map(function (p, i) { return { p: p, i: i }; })
-      .sort(function (a, b) { var da = String(a.p.d), db = String(b.p.d); return da < db ? -1 : da > db ? 1 : a.i - b.i; }).map(function (x) { return x.p; });
+    etat.parties = trierParties(etat.parties.concat(l));
     majIndicateursParties();
     ui.dialogue = null; rendreDialogue(); rendre(); rendreFeuille();
     sauverPuis(pluriel(l.length, "partie") + " ajoutée" + (l.length > 1 ? "s" : "") + " à ton carnet.");
@@ -15128,7 +15407,7 @@ function filtrerChronologie(ev, f) {
   var cacheEns = {};
   function ctxEns() { var c = ctxAnalyste(); c.nomDomaine = function (d) { var x = DOMAINES.filter(function (y) { return y.id === d; })[0]; return x ? x.nom : d; }; return c; }
   function calculEns() {
-    var l = partiesAnalyse(), cible = indexVise();
+    var l = ui.onglet === "bilan" || ui.onglet === "sac" ? partiesFiltrees() : partiesAnalyse(), cible = indexVise();
     if (cacheEns.l !== l || cacheEns.cible !== cible || cacheEns.pc !== etat.parcours) cacheEns = { l: l, cible: cible, pc: etat.parcours, v: enseignements(l, ctxEns()) };
     return cacheEns.v;
   }
@@ -15154,10 +15433,9 @@ function filtrerChronologie(ev, f) {
   };
   ACTIONS["ens-ouvrir"] = function () { ui.ensTout = true; ouvrirComprendre("#rb-ens"); };
   ACTIONS["ens-tout"] = function () { ui.ensTout = !ui.ensTout; rendre(); var b = document.querySelector('#vue [data-a="ens-tout"]'); if (b) b.focus({ preventScroll: true }); };
-  /* Détail : la question correspondante, sur toutes les parties (comme l'enseignement : filtre commun remis à « Toutes »). */
+  /* Conserver la période en passant du constat à la question correspondante. */
   ACTIONS["ens-detail"] = function (el) {
     etatAnalyste(); ui.analyste.q = el.getAttribute("data-v"); ui.analyste.recherche = "";
-    var F = appliquerPeriode("0"); F.format = ""; F.parcours = "";
     ouvrirComprendre('[data-a="an-question"][data-v="' + ui.analyste.q + '"]');
   };
   function fermerFeuilleEns() { if (ui.feuille) { ui.feuille = null; ui.pile = []; ui.retourFocus = null; rendreFeuille(); } }
@@ -15184,7 +15462,7 @@ function filtrerChronologie(ev, f) {
     { id: "comprendre", nom: "Comprendre mon jeu", court: "Comprendre" }
   ];
   /* Sections d'avant (liens, recherche, cartes de Mon jeu) → rubrique qui les contient désormais. */
-  var SECTION_RUBRIQUE = { "st-putting": "putting", releves: "putting", "st-erreurs": "erreurs", evitables: "erreurs", defauts: "erreurs",
+  var SECTION_RUBRIQUE = { "rb-putting": "putting", "st-putting": "putting", releves: "putting", "st-erreurs": "erreurs", evitables: "erreurs", defauts: "erreurs",
     sg: "sg", notes: "perf", carte: "perf", priorites: "perf", palier: "perf", reperes: "perf",
     "rb-perf": "perf", "rb-mej": "mej", "rb-attaque": "attaque", "rb-petit": "petit", "rb-parcours": "parcours", "rb-trous": "trous", "rb-comprendre": "comprendre" };
   function rubriqueDeSection(s) { return SECTION_RUBRIQUE[s] || null; }
@@ -15218,7 +15496,7 @@ function filtrerChronologie(ev, f) {
     ui.rubrique = mem && F.rub.indexOf(mem) >= 0 ? mem : F.rub[0]; rendre();
     var b = app.querySelector('.familles [data-v="' + F.id + '"]'); if (b) b.focus({ preventScroll: true });
   };
-  /* Enseignements (UX05) qui concernent la rubrique, calculés sur toutes les parties comme sur Mon jeu. */
+  /* Enseignements (UX05) qui concernent la rubrique, calculés sur la sélection. */
   var ENS_RUBRIQUE = { perf: /^(score-|record-)/, mej: /^(mej-|cote-mej|top-mej)/, attaque: /^top-gir/, petit: /^top-approche/, putting: /^(troisPutts-|putts-|top-troisPutts)/,
     erreurs: /^(cote-|top-|penalites-)/, sg: /^secteur/, parcours: /^parcours/, trous: /^trou/, clubs: /^(club|cote-direction)/, qualite: /^donnees-/ };
   /* V4-07 : dans une rubrique, les enseignements liés sont listés en une ligne chacun (constat court) ; le détail
@@ -15231,7 +15509,7 @@ function filtrerChronologie(ev, f) {
   function ensRubriqueHTML(rb) {
     var re = ENS_RUBRIQUE[rb]; if (!re || !etat.parties.length) return '';
     var l = calculEns().liste.filter(function (e) { return re.test(e.id); });
-    return l.length ? '<div class="rb-ens"><h3 class="titre-bloc">' + t("Ce que disent tes données") + '</h3><ul class="liste-exos rb-ens-liste">' + l.map(ligneEnsHTML).join("") + '</ul></div>' : '';
+    return l.length ? '<div class="rb-ens"><h3 class="titre-bloc">' + t("Ce que dit ta sélection") + '</h3><ul class="liste-exos rb-ens-liste">' + l.map(ligneEnsHTML).join("") + '</ul></div>' : '';
   }
   /* Une réponse de Comprendre mon jeu, affichée dans la rubrique (sur le filtre commun). */
   function reponseRubriqueHTML(id) {
@@ -15268,6 +15546,7 @@ function filtrerChronologie(ev, f) {
     var R0 = RUBRIQUES_AN.filter(function (x) { return x.id === rb; })[0], l = partiesFiltrees(), A = tableauStats(l);
     var tete = '<section class="bloc rb-tete" id="rb-' + rb + '"><h2>' + t(R0.nom) + '</h2>' + (resumeRubrique(rb, A, l) ? '<p class="chapo rb-resume">' + t(resumeRubrique(rb, A, l)) + '</p>' : '') +
       (rb === "perf" ? grapheScoresHTML(A.parPartie) : '') + ensRubriqueHTML(rb);
+    if (!A.parties && etat.parties.length && rb !== "comprendre") return tete + '</section>';
     var vide = !A.parties && rb !== "comprendre" && rb !== "parcours";
     /* Sans partie dans le filtre : les blocs tirés du profil déclaré restent (palier, carte, défauts, objectif). */
     if (vide) {
@@ -15290,13 +15569,13 @@ function filtrerChronologie(ev, f) {
     if (rb === "trous") return tete + reponseRubriqueHTML("trous") + (etat.parcours.length ? '<h3 class="titre-bloc">' + t("Trou par trou") + '</h3><ul class="liste-exos">' + etat.parcours.map(function (pc) {
       return '<li><button class="ligne" type="button" data-a="pc-ouvrir" data-id="' + pc.id + '"><span class="quoi"><b>' + t(pc.nom) + '</b><small>' + t("Score moyen et passages de chaque trou") + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
     }).join("") + '</ul>' : '') + '</section>';
-    /* V4-07 : Comprendre mon jeu = enseignements (toutes les parties) + questions (filtre commun), tout en place. */
+    /* V4-07 : Comprendre mon jeu = enseignements et questions sur le même filtre, tout en place. */
     var Re = etat.parties.length ? calculEns() : { liste: [], parties: 0 }, n = Re.liste.length, vus = ui.ensTout ? Re.liste : Re.liste.slice(0, 5);
-    var ens = '<div id="rb-ens"><h3 class="titre-bloc">' + t("Ce que disent tes données") + '</h3>' + (n ? '<ul class="liste-exos rb-ens-liste">' + vus.map(ligneEnsHTML).join("") + '</ul>' +
+    var ens = '<div id="rb-ens"><h3 class="titre-bloc">' + t("Ce que dit ta sélection") + '</h3>' + (n ? '<ul class="liste-exos rb-ens-liste">' + vus.map(ligneEnsHTML).join("") + '</ul>' +
         (n > 5 ? '<div class="ligne-btn"><button class="btn" type="button" data-a="ens-tout" aria-expanded="' + !!ui.ensTout + '">' + t(ui.ensTout ? "N'en montrer que cinq" : "Tous les enseignements (" + n + ")") + '</button></div>' : '')
       : '<p class="aide">' + t(etat.parties.length ? "Rien de net pour l'instant : les enseignements apparaissent quand un écart dépasse les seuils prévus." : "Les enseignements apparaîtront après tes premières parties.") + '</p>') + '</div>';
     return tete + ens + '<div id="rb-questions"><h3 class="titre-bloc">' + t("Pose une question") + '</h3>' + questionsComprendreHTML() + '</div>' +
-      aideHTML('<p>' + t("Enseignements : tirés de toutes tes parties par des règles fixes, sans IA ; une association n'est pas une cause. Questions : réponses chiffrées avec leur période et leur effectif, sur la période du filtre commun.") + '</p>', "D'où viennent ces réponses ?") + '</section>';
+      aideHTML('<p>' + t("Les constats portent sur la sélection. Une association ne prouve pas une cause. Questions : réponses chiffrées avec leur période et leur effectif, sur la période du filtre commun.") + '</p>', "D'où viennent ces réponses ?") + '</section>';
   }
   /* Liens de fin de « Résultats » : rapports, statistiques par club (bientôt dans Sac, S05), qualité des données. */
   function liensResultatsHTML() {
@@ -15414,7 +15693,7 @@ function filtrerChronologie(ev, f) {
   };
   ACTIONS["club-reglages"] = function (el) { ouvrirSac({ sac: ui.sacClub }, el); };
   ACTIONS["club-comparer"] = function () {
-    var F = filtresStats(); F.club = ui.sacClub; F.club2 = ""; F.derniers = 0; F.format = ""; F.parcours = ""; F.debut = ""; F.fin = "";
+    var F = filtresStats(); F.club = ui.sacClub; F.club2 = "";
     ui.sacClub = null; ui.sacOnglet = "performance"; rendre();
     var s = document.getElementById("st-club2"); if (s) { s.scrollIntoView({ block: "center" }); s.focus({ preventScroll: true }); }
   };
@@ -15443,13 +15722,16 @@ function filtrerChronologie(ev, f) {
       '<button class="lien retour" type="button" data-a="club-retour">' + icone("retour") + ' Sac</button>' +
       (id !== "putter" ? '<button class="icone-btn" type="button" data-a="club-reglages" aria-label="' + at("Réglages de " + nom + " : référence, loft, mesures héritées") + '">' + icone("reglages") + '</button>' : '') + '</div>';
     if (id === "putter") return h + putterPageHTML() + navClubsHTML(av, ap, nomNav) + '</div>';
-    var P = profilClub(partiesAnalyse(), id), M = mesuresClubParSource(id), sh = statsClub(M.heritees);
+    var selection = partiesFiltrees(), P = profilClub(selection, id), M = mesuresClubParSource(id), sh = statsClub(M.heritees);
     var D = P.direction, Ar = P.arrivees, T = P.tendance, gps = totauxGPS()[id];
-    h += '<h1>' + t(nom) + '</h1><p class="page-sous">' + t(P.n ? pluriel(P.n, "coup") + " enregistré" + (P.n > 1 ? "s" : "") + " · " + pluriel(P.parties, "partie") : "Aucun coup enregistré avec ce club") + '</p>' +
+    h += '<h1>' + t(nom) + '</h1><p class="page-sous">' + t(P.n ? pluriel(P.n, "coup") + " enregistré" + (P.n > 1 ? "s" : "") + " · " + pluriel(P.parties, "partie") : "Aucun coup de ce club sur la sélection") + '</p>' +
       (etat.carnet.sac && sacActuel().indexOf(id) < 0 ? '<p class="marque-retire">' + t("Hors du sac · historique gardé") + '</p>' : '');
-    h += ficheClubSyntheseHTML(id) + '</section>';
+    h += pastillesPeriodeHTML() + rappelFiltresHTML() +
+      '<p class="aide">' + t(perimetreTexte(selection)) + '</p>' +
+      (P.n ? '<button class="lien" type="button" data-a="club-comparer">Comparer ce club</button>' : '') +
+      '<p class="surtitre">Étalonnage · tout le carnet</p>' + ficheClubSyntheseHTML(id) + '</section>';
     /* Direction en trois catégories : jamais de dispersion métrique dessinée ici. */
-    h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction des coups", { aide: '<p>' + t("Le côté indiqué est repris tel quel. Si tu précises un écart, la balle est classée dans l’axe jusqu’à " + SEUIL_LATERAL + " m de la ligne de visée.") + '</p>' }) +
+    h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction · sélection", { aide: '<p>' + t("Le côté indiqué est repris tel quel. Si tu précises un écart, la balle est classée dans l’axe jusqu’à " + SEUIL_LATERAL + " m de la ligne de visée.") + '</p>' }) +
       (D.n ? '<div class="club-dir3">' + [["Gauche", D.partGauche], ["Axe", D.partCentre], ["Droite", D.partDroite]].map(function (x) {
         return '<div class="' + (x[0] === "Axe" ? "axe" : "") + '"><span class="main">' + x[1] + ' %</span><span>' + x[0] + '</span></div>'; }).join("") + '</div>' +
         '<p class="aide">' + t(pluriel(D.n, "direction") + " renseignée" + (D.n > 1 ? "s" : "") + (P.n > D.n ? " · " + (P.n - D.n) + " sans direction" : "")) + '</p>'
@@ -15461,7 +15743,7 @@ function filtrerChronologie(ev, f) {
     ]) + (T ? '<p class="aide club-tendance">' + t("Évolution, des " + T.n + " coups les plus anciens aux " + T.n + " plus récents : " + [T.axe ? "dans l'axe " + T.axe.avant + " % → " + T.axe.apres + " %" : "", T.enJeu ? "en jeu " + T.enJeu.avant + " % → " + T.enJeu.apres + " %" : ""].filter(Boolean).join(" ; ") + ".") + '</p>'
       : '<p class="aide club-tendance">' + t("Évolution : à partir de " + MIN_TENDANCE + " coups notés avec ce club.") + '</p>') + '</section>';
     /* Historique, comparaison, provenance : au détail. */
-    var coups = coupsDuClub(partiesAnalyse(), id).slice(-30).reverse();
+    var coups = coupsDuClub(selection, id).slice(-30).reverse();
     var hist = coups.length ? '<ul class="club-hist">' + coups.map(function (x) {
         var c = x.coup, d = estNombre(c.d) ? (c.dm ? "≈ " : "") + c.d + " m" + (c.dm ? " (estimée)" : c.source === "gps" ? " (GPS)" : "") : "distance non notée";
         var dir = resumeTrajectoire(c);
@@ -15472,10 +15754,9 @@ function filtrerChronologie(ev, f) {
        distances observées (≥ 3). */
     var E = ellipseDe(id), disp = (E && !E.estimation && !E.estimeeL && M.n >= MIN_OBS_DISTANCE ? ellipseClubHTML(id) : "") || dispersionClubHTML(M.observees);
     h += '<section class="bloc club-details"><ul class="liste-exos">' +
-      (disp ? '<li><details class="pli-ligne club-dispersion"><summary>' + t("Dispersion") + '</summary><div class="pli-corps">' + disp + '</div></details></li>' : '') +
+      (disp ? '<li><details class="pli-ligne club-dispersion"><summary>' + t("Dispersion · tout le carnet") + '</summary><div class="pli-corps">' + disp + '</div></details></li>' : '') +
       '<li><details class="pli-ligne"><summary>' + t("Historique des coups") + '</summary>' + hist + '</details></li>' +
-      '<li><button class="ligne" type="button" data-a="club-comparer"><span class="quoi"><b>' + t("Comparer un club") + '</b></span><span class="chev" aria-hidden="true">›</span></button></li>' +
-      '<li><details class="pli-ligne"><summary>' + t("Données et mesures") + '</summary><ul class="club-prov">' +
+      '<li><details class="pli-ligne"><summary>' + t("Données et mesures · tout le carnet") + '</summary><ul class="club-prov">' +
         ligneClubPage("Portées observées", t(M.n ? pluriel(M.n,"coup") : "aucune")) +
         (gps && gps.f ? ligneClubPage("Total GPS",t(pluriel(gps.f.n,"coup")+" · roule comprise")) : "") +
         ligneClubPage("Distance de référence", t(M.reference != null ? M.reference + " m, saisie par toi, hors moyennes" : "aucune")) +
@@ -15512,7 +15793,7 @@ function filtrerChronologie(ev, f) {
   function lienChrono(e) {
     if (e.type === "partie") return 'data-a="pt-carte" data-id="' + e.ref.partie + '"';
     if (e.type === "practice") return CLUB[e.ref.club] ? 'data-a="sac-fiche-club" data-id="' + e.ref.club + '"' : 'data-a="aller-a" data-v="sac" data-s="c-historique"';
-    if (e.type === "index") return 'data-a="aller-a" data-v="profil" data-s="objectif-index"';
+    if (e.type === "index") return 'data-a="ac-profil"';
     if (e.ref.defi) return 'data-a="aller-a" data-v="exercices" data-s="defis"';
     return 'data-a="onglet" data-v="practice"';
   }
@@ -15539,8 +15820,10 @@ function filtrerChronologie(ev, f) {
     h += '<ol class="chrono-liste">' + vus.map(function (e) {
       var m = e.d.slice(0, 7), titreMois = '';
       if (m !== mois) { mois = m; titreMois = '<li class="chrono-mois" aria-hidden="false"><h3>' + t(MOIS_CHRONO[+m.slice(5, 7) - 1] + " " + m.slice(0, 4)) + '</h3></li>'; }
+      var partie = e.type === "partie" && etat.parties[e.ref.partie];
+      var gps = partie && (partie.coups || []).some(function (cs) { return cs && cs.some(function (c) { return c.g && segmentGolf(c, c.g.slice(0, 2)); }); });
       return titreMois + '<li class="chrono-ev type-' + e.type + (e.marquant ? " marquant" : "") + '"><button class="ligne" type="button" ' + lienChrono(e) + '>' +
-        '<span class="hist-date">' + t(dateCourte(e.d)) + '</span><span class="quoi"><b>' + t(e.titre) + '</b><small>' + t(TYPE_LIB_CHRONO[e.type] + " · " + e.detail + (e.marquant ? " · " + e.marquant : "")) + '</small>' +
+        '<span class="hist-date">' + t(dateCourte(e.d)) + '</span><span class="quoi"><b>' + t(e.titre) + '</b><small>' + t((gps ? "Trace GPS · " : "") + TYPE_LIB_CHRONO[e.type] + " · " + e.detail + (e.marquant ? " · " + e.marquant : "")) + '</small>' +
         (e.note ? '<small class="chrono-note">' + t("« " + e.note.slice(0, 120) + (e.note.length > 120 ? "…" : "") + " »") + '</small>' : '') + '</span><span class="chev" aria-hidden="true">›</span></button></li>';
     }).join("") + '</ol>';
     if (l.length > vus.length) h += '<button class="btn" type="button" data-a="chrono-plus">' + t("Afficher " + Math.min(NB_CHRONO, l.length - vus.length) + " de plus") + '</button>';
@@ -15593,7 +15876,7 @@ function filtrerChronologie(ev, f) {
       '<p class="xp-score"><span class="main">' + (sc.complet ? sc.coups : "–") + '</span><span>' + t(sc.complet ? (sc.ecart ? ecartLib(sc.ecart) + " par rapport au par" : "dans le par") : "score incomplet") + ' · ' + t(pluriel(s.P, "putt")) + '</span>' +
       (recordPartie(pt) ? ' <span class="tampon">record ' + TRAIT + '</span>' : '') + '</p>';
     if (pts.length) {
-      h += '<p class="xp-intro">' + t("Trois points à retenir, face à ton objectif d'index " + cible + " :") + '</p><ol class="xp-points">' + pts.map(function (x) {
+      h += '<p class="xp-intro">' + t((etat.profil.indexVise == null ? "Trois points à retenir pour l’index de référence " : "Trois points à retenir pour ton objectif d’index ") + cible) + '</p><ol class="xp-points">' + pts.map(function (x) {
         /* V4-08 : bilan court — le constat et son poids ; exercices et défis sont dans le profil (coaching). */
         return '<li class="' + x.type + '"><b>' + t((x.type === "fort" ? "Ce qui a marché · " : "À travailler · ") + x.nom) + '</b>' +
           '<p>' + t(x.fait) + '</p><small>' + t(x.sg > 0 ? "environ " + coupsLib(x.sg, "gagné") : x.sg < 0 ? "environ " + coupsLib(x.sg, "perdu") : "à égalité") + '</small></li>';
@@ -15607,11 +15890,17 @@ function filtrerChronologie(ev, f) {
     var plus = apresComparaisonHTML(pt) + apresTrousClubsHTML(pt) + erreursPartieHTML(pt);
     if (plus) h += '<details class="aide-pli xp-plus"><summary><span class="ico-info" aria-hidden="true">i</span>' + t("Plus de détails sur cette partie") + '</summary><div>' + plus + '</div></details>';
     var i = etat.parties.indexOf(pt);
+    if (listeReplay(pt).length) h += '<button class="btn large" type="button" data-a="xp-traces">Revoir mes coups GPS</button>';
     return h + '<div class="xp-actions">' + (ui.partage && i >= 0 ? '<button class="btn large" type="button" data-a="pt-image" data-id="' + i + '">Partager ma carte en image</button>' : '') +
-      '<button class="lien" type="button" data-a="pt-express-chiffres">Voir la partie en chiffres</button></div>' +
+      '<button class="lien" type="button" data-a="pt-express-chiffres">Analyser cette partie</button></div>' +
       '<div class="pt-nav"><button class="btn" type="button" data-a="pt-bilan-fermer">Fermer</button>' +
-      '<button class="btn principal" type="button" data-a="pt-voir-sg" id="pt-suiv">Voir l’analyse complète</button></div></section>';
+      '<button class="btn principal" type="button" data-a="pt-voir-sg" id="pt-suiv">Mes tendances de jeu</button></div></section>';
   }
+  ACTIONS["xp-traces"] = function () {
+    ACTIONS["pt-bilan-carte"]();
+    var d = document.querySelector("#feuille .replay-archive");
+    if (d) { d.open = true; d.scrollIntoView({ block: "start" }); }
+  };
   ACTIONS["pt-express-chiffres"] = function () { if (!ui.bilanPartie) return; ui.partie = "bilan"; rendrePartie(); hautPartie(); focusPartie("#pt-suiv"); };
 
   /* ---------- Carte de score en image ----------
@@ -16083,6 +16372,7 @@ function filtrerChronologie(ev, f) {
       '<section class="feuille" role="dialog" aria-modal="true" aria-labelledby="f-titre" id="feuille">' +
       '<header><p class="surtitre">' + t("Parcours · " + resumeParcours(pc, an)) + '</p><h2 id="f-titre">' + t(pc.nom) + '</h2>' +
       '<button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>';
+    h += carteBlocParcours(pc) + carteScoreParcoursHTML(pc);
     h += passagesParcoursHTML(pc, F);
     if (an.N) {
       h += '<h3 class="titre-bloc">Ton score trou par trou</h3>' + grapheTrous(an) +
@@ -16093,7 +16383,6 @@ function filtrerChronologie(ev, f) {
     } else {
       h += '<p>Joue une partie sur ce parcours : l’appli tracera ton score moyen trou par trou.</p>';
     }
-    h += carteBlocParcours(pc) + carteScoreParcoursHTML(pc);
     if (an.N) {
       h += '<details><summary>Tes chiffres trou par trou</summary><div class="defile"><table class="carte-score trous"><thead><tr><th scope="col">Trou</th><th scope="col" class="num">Par</th><th scope="col" class="num">Score</th>' +
         '<th scope="col" class="num">Pass.</th><th scope="col" class="num">Dép.</th><th scope="col" class="num">Green</th><th scope="col" class="num">Putts</th><th scope="col" class="num">Pén.</th></tr></thead><tbody>' +
@@ -16183,7 +16472,7 @@ function filtrerChronologie(ev, f) {
   }
 
   function objectifsHTML(cible) {
-    var n = fenetreCommune(), f = statsFenetre(partiesAnalyse(), n), O = objectifs(cible), i = 0;
+    var n = fenetreCommune(), f = statsFenetre(partiesFiltrees(), n), O = objectifs(cible), i = 0;
     var h = '<h3 class="titre-bloc">' + t("Pour jouer index " + cible) + '</h3>' +
       '<p>' + t("Un joueur d'index " + cible + " touche en moyenne " + nb1(O.gir) + " greens, prend " + nb1(O.putts) + " putts et " + nb1(O.pen) + " coup" + (O.pen >= 2 ? "s" : "") + " de pénalité par partie.") + '</p>' +
       pastillesPeriodeHTML() +
@@ -16212,8 +16501,8 @@ function filtrerChronologie(ev, f) {
 
   /* ---------- Relevés de la saisie détaillée ---------- */
   function relevesHTML() {
-    if (!etat.parties.length) return null;
-    var r = releveDetail(partiesAnalyse(), 90), p = etat.profil, pal = palierDe(indexNiveau(p)), l = [];
+    if (!partiesFiltrees().length) return null;
+    var r = releveDetail(partiesFiltrees(), 90), p = etat.profil, pal = palierDe(indexNiveau(p)), l = [];
     var h = "";
     /* Côté des mises en jeu ratées, relié au défaut correspondant. */
     var cote = coteDominant(r.cotes, 5);
@@ -16245,21 +16534,19 @@ function filtrerChronologie(ev, f) {
       l.push({ t: tc, alerte: !!mieux });
     }
     /* Positions de jeu notées avec les coups : rough, bunker, arbres, recentrages. */
-    var bl = bilanLies(partiesAnalyse().slice(-10));
+    var bl = bilanLies(partiesFiltrees().slice(-10));
     if (bl.notes >= 10) {
       var pc = function (k) { return Math.round(100 * (bl.lies[k] || 0) / bl.notes); }, rec = bl.types.rec || 0;
       l.push({ t: "Coups notés sur tes dernières parties : " + pc("fw") + " % du fairway, " + pc("ro") + " % du rough, " + pc("bk") + " % du bunker, " + pc("ar") + " % des arbres." +
         (rec ? " " + pluriel(rec, "recentrage") + " en " + pluriel(bl.parties, "partie") + " : " + (Math.round(rec / Math.max(1, bl.parties) * 10) / 10).toString().replace(".", ",") + " par partie, autant de coups perdus." : ""),
         alerte: rec / Math.max(1, bl.parties) >= 2 });
     }
-    /* Premier putt : ce qu'il dit de l'approche, puis du putting. */
-    if (r.nApp >= 5) l.push({ t: "Petit jeu : après un green manqué, ton premier putt fait moins de 3 m " + (r.app[1] + r.app[2]) + " fois sur " + r.nApp + "." });
-    if (r.p1[2][0] >= 5) l.push({ t: "Putting : " + r.p1[2][1] + " premiers putts de 1 à 3 m rentrés sur " + r.p1[2][0] + "." });
-    var p3 = r.p1[1][2] + r.p1[2][2] + r.p1[3][2] + r.p1[4][2], loin = r.p1[4][2];
-    if (p3 >= 3) {
-      l.push(loin * 2 >= p3 ? { t: loin + " de tes " + p3 + " greens à 3 putts partent de plus de 8 m : c'est le dosage des longs putts qui est en cause.", b: '<button class="puce" type="button" data-a="voir-exos" data-v="putt_long">Exercices de putting long</button>', alerte: true }
-        : { t: (p3 - loin) + " de tes " + p3 + " greens à 3 putts partent de moins de 8 m : c'est le putt de retour qui est en cause.", b: '<button class="puce" type="button" data-a="voir-exos" data-v="putt_court">Exercices de putting court</button>', alerte: true });
-    }
+    /* Les anciennes et nouvelles classes de distance se chevauchent. Ne pas inventer de seuil. */
+    r.tranches.forEach(function (b) {
+      if (b.n >= 5) l.push({ t: "Premier putt (" + b.lib + ") · " + b.rentres + " rentrés sur " + b.n + "." });
+      if (b.trois >= 3) l.push({ t: "Sur " + b.trois + " trous à trois putts ou plus, ton premier putt était dans la tranche " +
+        b.lib + ". Vérifie la distance laissée pour le deuxième putt." });
+    });
     if (!l.length) {
       return { resume: "saisie détaillée à activer", corps: '<p>Pendant une partie, active la saisie détaillée : côté des mises en jeu ratées, club de départ, longueur du premier putt. L’appli relie alors tes ratés à tes défauts et juge séparément ton petit jeu et ton putting.' +
         (r.nCotes + r.nP1 ? " Il lui faut encore quelques trous pour conclure." : "") + '</p>' };
@@ -16503,7 +16790,7 @@ function filtrerChronologie(ev, f) {
       : { lib: "Index", v: "–", ctx: "" };
     var h = '<section class="bloc mj-perf" id="mj-perf"><div class="mj-perf-grille">' +
       '<div class="mj-index"><p class="surtitre">' + t(principal.lib) + '</p><p class="mj-val main">' + t(principal.v) + '</p>' + (principal.ctx ? '<p class="aide">' + t(principal.ctx) + '</p>' : '') +
-      (idx == null ? '<button class="lien" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index">Renseigner mon index</button>' : '') + '</div>' +
+      (idx == null ? '<button class="lien" type="button" data-a="ac-profil">Renseigner mon index</button>' : '') + '</div>' +
       '<button class="mj-index mj-obj" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index"><p class="surtitre">Objectif ' + icone("chevron") + '</p><p class="mj-val main">' + t(idx == null && p.indexVise == null ? "–" : obj === 0 ? "Scratch" : String(obj).replace(".", ",")) + '</p>' +
       (idx != null && idx > obj ? '<p class="aide">' + t("Encore " + indexLib(Math.round((idx - obj) * 10) / 10) + " à gagner") + '</p>' : '') + '</button></div>' +
       (courbe ? '<div class="mj-courbe">' + courbe + '<div class="mj-dates"><span>' + t(dateCourte(etat.indexHist.slice(-12)[0].d)) + '</span><span>' + t(dateCourte(etat.indexHist[etat.indexHist.length - 1].d)) + '</span></div></div>' : '') + '</section>';
@@ -16564,7 +16851,7 @@ function filtrerChronologie(ev, f) {
     var E = [
       { ok: parties.length > 0, t: "Noter une première partie", fait: "Ta première partie est notée : tes indicateurs sont calculés.", a: "partie-rapide", b: "Nouvelle partie" },
       { ok: completes >= 3, t: "Trois parties complètes pour voir tes tendances", fait: "Tendances et enseignements sont disponibles.", av: Math.min(completes, 3) + "/3", a: parties.length ? "partie-rapide" : "", b: "Nouvelle partie" },
-      { ok: idx, t: "Indiquer ton index (facultatif)", fait: "Ton index sert aux coups reçus et aux comparaisons.", a: "aller-a", v: "profil", s: "objectif-index", b: "Indiquer mon index" }];
+      { ok: idx, t: "Indiquer ton index (facultatif)", fait: "Ton index sert aux coups reçus et aux comparaisons.", a: "ac-profil", b: "Indiquer mon index" }];
     /* La carte s'efface dès trois parties complètes : mesures et index restent proposés ailleurs (Mon sac, profil). */
     if (E[0].ok && E[1].ok) return '';
     return '<section class="bloc premiers-pas" id="premiers-pas"><h2>Premiers pas</h2><ol class="pp-etapes">' + E.map(function (x) {
@@ -17454,8 +17741,12 @@ function filtrerChronologie(ev, f) {
   function demarrer(repris) {
     etat = assainir(etat) || etatNeuf();
     verifierPlan();
-    /* L'appli s'ouvre toujours sur l'accueil. */
-    try { if (location.hash && location.hash !== "#accueil") history.replaceState(null, "", "#accueil"); } catch (e) { /* historique indisponible */ }
+    /* Les changements d'onglet gèrent leur défilement. Au rechargement, l'accueil
+       ne doit pas hériter de la position de la page précédente. */
+    try {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      if (location.hash && location.hash !== "#accueil") history.replaceState(null, "", "#accueil");
+    } catch (e) { /* historique indisponible */ }
     ui.semaine = semaineCourante();
     reprendre(repris);
     /* Une partie commencée il y a moins de huit heures se rouvre toute seule. */

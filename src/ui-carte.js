@@ -716,6 +716,7 @@
       if (f.carte === "nouveau") etat.parcours.pop();
       ui.carteRech = { etat: "place", q: q }; majFeuilleCarte("#carte-q"); return;
     }
+    if (ui.depart && f.carte === "nouveau") { ui.depart.pc = pc.id; normaliserDepart(); }
     r.bilan.pars.forEach(function (par, i) { if (par >= 3 && par <= 5 && i < pc.pars.length && !pc.pars[i]) pc.pars[i] = par; });
     /* Handicap des trous : repris d'OpenStreetMap s'il y est complet et que le parcours n'en a pas. */
     var hcO = r.bilan.hcp.slice(0, pc.pars.length);
@@ -776,7 +777,7 @@
   function carteBlocParcours(pc) {
     var c = carteDe(pc.id);
     return '<h3 class="titre-bloc">Carte GPS</h3><p>' + t(c ? resumeCarte(c, pc).texte : "Pas encore de carte : relie ce parcours pour voir les distances au green pendant la partie.") + '</p>' +
-      '<button class="btn large" type="button" data-a="carte-feuille" data-id="' + pc.id + '">' + icone("carte") + t(c ? " Voir ou mettre à jour la carte" : " Relier la carte du parcours") + '</button>';
+      '<button class="btn large" type="button" data-a="carte-feuille" data-id="' + pc.id + '">' + icone("carte") + t(c ? (photoOk(c) ? " Carte et photos hors ligne" : " Voir ou mettre à jour la carte") : " Relier la carte du parcours") + '</button>';
   }
   function carteAppelHTML() {
     var n = etat.parcours.filter(function (pc) { return carteDe(pc.id); }).length;

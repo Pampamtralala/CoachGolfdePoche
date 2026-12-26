@@ -258,6 +258,7 @@
       '<section class="feuille" role="dialog" aria-modal="true" aria-labelledby="f-titre" id="feuille">' +
       '<header><p class="surtitre">' + t("Parcours · " + resumeParcours(pc, an)) + '</p><h2 id="f-titre">' + t(pc.nom) + '</h2>' +
       '<button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>';
+    h += carteBlocParcours(pc) + carteScoreParcoursHTML(pc);
     h += passagesParcoursHTML(pc, F);
     if (an.N) {
       h += '<h3 class="titre-bloc">Ton score trou par trou</h3>' + grapheTrous(an) +
@@ -268,7 +269,6 @@
     } else {
       h += '<p>Joue une partie sur ce parcours : l’appli tracera ton score moyen trou par trou.</p>';
     }
-    h += carteBlocParcours(pc) + carteScoreParcoursHTML(pc);
     if (an.N) {
       h += '<details><summary>Tes chiffres trou par trou</summary><div class="defile"><table class="carte-score trous"><thead><tr><th scope="col">Trou</th><th scope="col" class="num">Par</th><th scope="col" class="num">Score</th>' +
         '<th scope="col" class="num">Pass.</th><th scope="col" class="num">Dép.</th><th scope="col" class="num">Green</th><th scope="col" class="num">Putts</th><th scope="col" class="num">Pén.</th></tr></thead><tbody>' +

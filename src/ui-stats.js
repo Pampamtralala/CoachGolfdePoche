@@ -47,6 +47,18 @@
   }
   /* L'ouverture de « Plus de filtres » est gardée d'un rendu à l'autre. */
   document.addEventListener("toggle", function (ev) { var d = ev.target; if (d && d.classList && d.classList.contains("plus-filtres")) ui.plusFiltres = d.open; }, true);
+  function rappelFiltresHTML() {
+    var F = filtresStats(), pc = parcoursDe(F.parcours);
+    var choix = [F.format && F.format + " trous", pc && pc.nom, F.debut && "Dès le " + dateCourte(F.debut), F.fin && "Au " + dateCourte(F.fin)].filter(Boolean);
+    if (!choix.length) return "";
+    return '<div class="rappel-filtres"><span>' + t(choix.join(" · ")) + '</span>' +
+      '<button class="lien" type="button" data-a="st-tout">Effacer les filtres</button></div>';
+  }
+  ACTIONS["st-tout"] = function () {
+    var F = appliquerPeriode("0"); F.parcours = ""; F.format = ""; ui.plusFiltres = false;
+    rendre();
+    var b = app.querySelector('[data-a="st-derniers"][data-v="0"]'); if (b) b.focus({ preventScroll: true });
+  };
   function partiesFiltrees() { return selectionStats(filtresStats()); }
   /* Nombre de parties pour les écrans qui raisonnent en « N dernières parties » (objectifs, tendances). */
   function fenetreCommune() { var F = filtresStats(); return F.derniers || partiesFiltrees().length || 5; }
@@ -122,6 +134,7 @@
         '<div class="champ"><label for="st-fin">Au</label><input id="st-fin" type="date" data-c="st-fin" value="' + at(F.fin || "") + '"></div></div>' +
         (F.debut || F.fin ? '<button class="lien" type="button" data-a="st-periode-effacer">Effacer la période</button>' : '') + '</details>' +
       (comparable ? '<label class="case"><input type="checkbox" data-c="st-comparer"' + (F.comparer ? " checked" : "") + '> ' + t(F.derniers ? "Comparer avec les " + F.derniers + " parties précédentes" : "Comparer avec les " + PP.jours + " jours précédents, du " + dateCourte(PP.debut) + " au " + dateCourte(PP.fin)) + '</label>' : '') + '</details></div>';
+    h += rappelFiltresHTML();
     if (!A.parties) return h + etatVideHTML("stats", "Aucune partie pour ces filtres", etat.parties.length ? "Élargis la période, le format ou le parcours." : "Note une partie : score, putts et pénalités suffisent pour démarrer.", etat.parties.length ? "" : "partie-rapide", "Lancer une partie");
     var mixte = A.parties9 && A.parties18;
     h += '<p class="aide stats-echantillon">' + t("Sur " + pluriel(A.parties, "partie") + " (" + A.trous + " trous), " + periodeLib(A.premiere, A.derniere) + (/\.$/.test(periodeLib(A.premiere, A.derniere)) ? "" : ".") +

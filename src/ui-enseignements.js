@@ -6,7 +6,7 @@
   var cacheEns = {};
   function ctxEns() { var c = ctxAnalyste(); c.nomDomaine = function (d) { var x = DOMAINES.filter(function (y) { return y.id === d; })[0]; return x ? x.nom : d; }; return c; }
   function calculEns() {
-    var l = partiesAnalyse(), cible = indexVise();
+    var l = ui.onglet === "bilan" || ui.onglet === "sac" ? partiesFiltrees() : partiesAnalyse(), cible = indexVise();
     if (cacheEns.l !== l || cacheEns.cible !== cible || cacheEns.pc !== etat.parcours) cacheEns = { l: l, cible: cible, pc: etat.parcours, v: enseignements(l, ctxEns()) };
     return cacheEns.v;
   }
@@ -32,10 +32,9 @@
   };
   ACTIONS["ens-ouvrir"] = function () { ui.ensTout = true; ouvrirComprendre("#rb-ens"); };
   ACTIONS["ens-tout"] = function () { ui.ensTout = !ui.ensTout; rendre(); var b = document.querySelector('#vue [data-a="ens-tout"]'); if (b) b.focus({ preventScroll: true }); };
-  /* Détail : la question correspondante, sur toutes les parties (comme l'enseignement : filtre commun remis à « Toutes »). */
+  /* Conserver la période en passant du constat à la question correspondante. */
   ACTIONS["ens-detail"] = function (el) {
     etatAnalyste(); ui.analyste.q = el.getAttribute("data-v"); ui.analyste.recherche = "";
-    var F = appliquerPeriode("0"); F.format = ""; F.parcours = "";
     ouvrirComprendre('[data-a="an-question"][data-v="' + ui.analyste.q + '"]');
   };
   function fermerFeuilleEns() { if (ui.feuille) { ui.feuille = null; ui.pile = []; ui.retourFocus = null; rendreFeuille(); } }

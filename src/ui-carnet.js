@@ -181,6 +181,8 @@
       var r = { d: dateOk(p.d), trous: tr, pc: pc, o: decalage(p, pc, tr.length) }, cp = liste(p.coups);
       if (idValide(p.id, "p")) r.id = p.id;
       if (p.exclue === 1) r.exclue = 1;
+      if (p.source === "import") r.source = p.source;
+      if (Array.isArray(p.clubAuto)) r.clubAuto = idx.map(function (i) { return p.clubAuto[i] === true; });
       var nt = noteValide(p.note); if (nt) r.note = nt;
       if (Array.isArray(p.renseigne)) r.renseigne = idx.map(function (i) { return entier(p.renseigne[i], 0, 7, 0); });
       if (pc && entier(p.rep, 0, 7, null) != null) r.rep = p.rep;
@@ -190,6 +192,7 @@
       var js = assainirJoueurs(p.joueurs, idx); if (js.length) r.joueurs = js;
       return r;
     }).filter(Boolean);
+    e.parties = trierParties(e.parties);
     var pc = o.partie;
     if (pc && typeof pc === "object" && (pc.n === 9 || pc.n === 18) && Array.isArray(pc.trous)) {
       var tr2 = [], pc2 = lien(pc);
@@ -201,7 +204,8 @@
         if (tr && !tr[4]) tr[4] = scoreSuggere(tr[5], tr[1], tr[2], tr[3]);
         tr2.push(tr);
       }
-      e.partie = { d: dateOk(pc.d), n: pc.n, i: entier(pc.i, 0, pc.n - 1, 0), trous: tr2, pc: pc2, o: decalage(pc, pc2, pc.n), validation: tr2.map(function (tr, i) { return liste(pc.validation)[i] === "confirme" ? "confirme" : "suggere"; }) };
+      e.partie = { d: dateOk(pc.d), n: pc.n, i: entier(pc.i, 0, pc.n - 1, 0), trous: tr2, pc: pc2, o: decalage(pc, pc2, pc.n), validation: tr2.map(function (tr, i) { return liste(pc.validation)[i] === "confirme" ? "confirme" : pc.edition && liste(pc.validation)[i] === "inconnu" ? "inconnu" : "suggere"; }) };
+      if (Array.isArray(pc.clubAuto)) e.partie.clubAuto = tr2.map(function (tr, i) { return pc.clubAuto[i] === true; });
       if (pc2 && entier(pc.rep, 0, 7, null) != null) e.partie.rep = pc.rep;
       if (idValide(pc.id, "p")) e.partie.id = pc.id;
       if (Array.isArray(pc.renseigne)) e.partie.renseigne = tr2.map(function (x, i) { return entier(pc.renseigne[i], 0, 7, 0); });
@@ -273,7 +277,7 @@
       ligneJouerHTML("aller-a", "Mes parcours et GPS", etat.parcours.length ? pluriel(etat.parcours.length, "parcours") + " · préparer et visualiser" : "Ajouter un golf et sa carte", ' data-v="parcours" data-s="' + (etat.parcours.length ? "c-parcours" : "c-carte") + '"') +
       ligneJouerHTML("cond-ouvrir", "Conditions de jeu", c ? [c.vent ? VENTS[c.vent].nom : "", c.temp ? TEMPS[c.temp].nom : ""].filter(Boolean).join(" · ") : "Vent et température du jour") +
       '</ul></section>';
-    h += '<section class="bloc"><h2>' + t("Niveau de saisie") + '</h2>' + modesHTML() + '<p class="aide">' + t("Modifiable pendant la partie ; la distance reste facultative.") + '</p></section>';
+    if (!ui.depart) h += '<section class="bloc" id="niveau-saisie"><h2>' + t("Niveau de saisie") + '</h2>' + modesHTML() + '<p class="aide">' + t("Modifiable pendant la partie ; la distance reste facultative.") + '</p></section>';
     return h + parcoursListeHTML() + carteAppelHTML();
   };
   /* V4-S02 : trois onglets — Distances (par défaut), Performance, Wedges — et la configuration derrière une icône.
@@ -305,8 +309,9 @@
         return '<button class="opt" type="button" data-a="sac-onglet" data-v="' + x.id + '" aria-pressed="' + (x.id === o) + '"' + (x.id === o ? ' aria-current="true"' : '') + '>' + t(x.court) + '</button>';
       }).join("") + '</nav></section>';
     /* V4-S05 : seul endroit des statistiques par club ; même filtre de période que Performance (même état, mêmes calculs). */
-    if (o === "performance") return h + '<section class="bloc sac-perf-intro" id="c-perf-clubs">' + pastillesPeriodeHTML() + '<p class="aide">' + t(perimetreTexte(partiesFiltrees()) + " Même période que Performance.") + '</p></section>' + clubsStatsHTML();
+    if (o === "performance") return h + '<section class="bloc sac-perf-intro" id="c-perf-clubs">' + pastillesPeriodeHTML() + rappelFiltresHTML() + '<p class="aide">' + t(perimetreTexte(partiesFiltrees()) + " Même période que Performance.") + '</p></section>' + clubsStatsHTML();
     if (o === "wedges") return h + '<section class="bloc" id="c-wedges"><h2>Ma matrice de wedges</h2>' + wedgesHTML() + '</section>';
+    if (!sacCompose()) h += '<button type="button" class="sac-propose" data-a="sac-composer" data-id="sac"><span>Sac proposé</span><b>Personnaliser ›</b></button>';
     return h + '<section class="bloc sac-resume-chiffres">' + chiffresSacHTML() + '</section>' + syntheseSacHTML() +
       vigilanceSacHTML() + clubsRetiresHTML() + archiveSeriesHTML();
   };
@@ -445,7 +450,7 @@
   }
   /* P10 : écart des dernières parties au jeu habituel, sans index cible ni distance. */
   function habituelHTML() {
-    var H = ecartsHabituels(partiesAnalyse());
+    var H = ecartsHabituels(partiesFiltrees());
     var h = '<h3 class="titre-bloc">Par rapport à ton jeu habituel</h3>';
     if (!H.ok) return h + '<p class="aide">' + t(H.raison === "parties" ? "Il faut au moins deux parties pour comparer les dernières à ton jeu habituel." :
       "Il faut au moins " + HABITUEL_MIN_RECENT + " trous récents et " + HABITUEL_MIN_BASE + " trous de référence" + (H.manqueBase ? " (encore " + H.manqueBase + " trous de référence)" : "") + " pour une comparaison qui ait du sens.") + '</p>';
@@ -460,16 +465,18 @@
   }
   function coupsGagnesHTML() {
     var p = etat.profil, cible = indexVise();
-    var r = coupsGagnes(partiesAnalyse(), cible);
+    var selection = partiesFiltrees(), r = coupsGagnes(selection, cible);
     var h = "";
     if (!r) {
+      if (etat.parties.length) return { resume: "sélection insuffisante", corps: "<p>Choisis au moins neuf trous pour estimer les coups perdus.</p>" };
       return { resume: "à mesurer en partie", corps: '<p>Saisis une partie d’au moins 9 trous dans le carnet. L’appli te dira ce qu’il te manque pour jouer l’index que tu vises, et où tu gagnes et perds des coups, secteur par secteur.</p>' +
         '<button class="btn" type="button" data-a="partie-rapide">Commencer une partie</button>' };
     }
     var i = rangIndexVise();
     h += '<div class="cible"><button class="pm" type="button" data-a="sg-cible" data-d="-1" aria-label="Objectif plus ambitieux"' + (i <= 0 ? " disabled" : "") + '>−</button>' +
-      '<p aria-live="polite">Face à ton objectif : index <b class="main">' + cible + '</b><small>sur 18 trous</small></p>' +
+      '<p aria-live="polite">' + (p.indexVise == null ? "Index de référence " : "Objectif d’index ") + '<b class="main">' + cible + '</b><small>sur 18 trous</small></p>' +
       '<button class="pm" type="button" data-a="sg-cible" data-d="1" aria-label="Objectif moins ambitieux"' + (i >= OBJ_INDEX.length - 1 ? " disabled" : "") + '>+</button></div>' +
+      '<p class="aide" style="margin-top:12px">' + t("Estimation sur " + r.T + " trous, soit " + pluriel(r.n, "partie") + (r.n < selection.length ? " parmi les plus récentes de la sélection (limite de 90 trous)." : " de la sélection.") + (r.T < 36 ? " En dessous de 36 trous, lis-la comme une tendance." : "")) + '</p>' +
       deuxSecteursHTML(cible) + objectifsHTML(cible) + reperesPlusHTML(cible) +
       '<h3 class="titre-bloc">Estimation des coups gagnés ou perdus par secteur</h3>' +
       '<p class="aide estimation-avertissement">' + t("Estimation à partir de ton score, de tes greens en régulation (déduits), de tes mises en jeu renseignées, de tes putts et de tes pénalités. Ce n'est pas du Strokes Gained, qui compare chaque coup selon sa distance et la position de la balle.") + '</p>' +
@@ -480,14 +487,13 @@
     var pire = mesures.slice().sort(function (x, y) { return x.sg - y.sg; })[0];
     if (pire && pire.sg <= -0.5) {
       /* Putting : la longueur du premier putt dit s'il faut travailler les longs putts ou les courts. */
-      var rl = releveDetail(partiesAnalyse(), 90), p3 = rl.p1[1][2] + rl.p1[2][2] + rl.p1[3][2] + rl.p1[4][2];
+      var rl = releveDetail(selection, 90), p3 = rl.p1[1][2] + rl.p1[2][2] + rl.p1[3][2] + rl.p1[4][2];
       if (pire.id === "putting" && p3 >= 3 && rl.p1[4][2] * 2 < p3) pire = { nom: pire.nom, sg: pire.sg, d: "putt_court" };
       h += '<p>' + t("Le secteur qui te coûte le plus : " + pire.nom.toLowerCase() + ", " + coupsLib(pire.sg, "perdu") + " par partie.") + '</p>' +
         '<button class="btn large" type="button" data-a="voir-exos" data-v="' + pire.d + '">' + t("Exercices : " + DOM[pire.d].nom.toLowerCase()) + '</button>';
     } else {
       h += '<p>' + t("Aucun secteur ne te coûte un demi-coup face à cette cible." + (i > 0 ? " Vise un joueur plus fort avec le bouton −." : "")) + '</p>';
     }
-    h += '<p class="aide" style="margin-top:12px">' + t("Estimation sur " + r.T + " trous, soit " + pluriel(r.n, "partie") + "." + (r.T < 36 ? " En dessous de 36 trous, lis-la comme une tendance." : "")) + '</p>';
     if (r.joueur.e != null && r.N >= 18 && !r.corriges) {
       h += '<p class="note">Aucun de tes scores n’a été corrigé à la saisie. Si tu joues parfois plus de coups que le score calculé, ajuste-le sur le trou : sinon ton rattrapage est surestimé.</p>';
     }
@@ -506,7 +512,7 @@
       '<p class="aide" style="margin-top:10px">Méthode : un green manqué coûte un coup pour le rejoindre, et les coups joués en plus (recentrages, coups grattés, approches en deux fois) sont comptés au rattrapage. Tes putts sont comparés à ceux de la cible : sur les greens touchés pour le putting, sur les greens manqués pour le petit jeu, où le nombre de putts dépend surtout de l’approche. Quand tu notes la longueur du premier putt, la distance laissée revient au coup d’avant et ton putting est jugé à distance égale. ' +
       (r.joueur.s != null && r.N === r.T ? "Avec un score à chaque trou, le total est exactement l’écart entre ton score moyen et celui de la cible. " : "Sans score à chaque trou, une mise en jeu ratée qui fait manquer le green est comptée un demi-coup de plus. ") +
       'Les repères de la cible sont des ordres de grandeur.</p></details>' + methodeEstimationHTML(r) + habituelHTML();
-    return { resume: (r.total < 0 ? coupsLib(r.total, "perdu") : r.total > 0 ? coupsLib(r.total, "gagné") : "à égalité") + " face à un index " + cible, corps: h };
+    return { resume: (r.total < 0 ? coupsLib(r.total, "perdu") : r.total > 0 ? coupsLib(r.total, "gagné") : "à égalité") + " face à un index " + cible + " · " + r.T + " trous", corps: h };
   }
 
   /* ---------- Actions du carnet et des coups gagnés ---------- */
@@ -531,7 +537,8 @@
   ACTIONS["aller-carnet"] = function (el) {
     var cible = el.getAttribute("data-v");
     ui.feuille = null; ui.feuilleRetour = null; ui.retourFocus = null; rendreFeuille();
-    allerOnglet(cible === "c-distances" || cible === "c-wedges" ? "distances" : "parties", false); allerSection(cible);
+    if (cible === "c-partie") { ACTIONS["partie-rapide"](); return; }
+    allerA(cible === "c-parcours" ? "parcours" : "sac", cible);
   };
 
   var CHANGEMENTS = {

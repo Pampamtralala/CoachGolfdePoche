@@ -89,7 +89,8 @@
 
   /* ---------- Statistiques : chiffres clés ---------- */
   function chiffresClesHTML() {
-    var n = fenetreCommune(), l = partiesAnalyse(), c = cumulParties(l, n * 18), avant = cumulParties(l.slice(0, Math.max(0, l.length - c.n)), n * 18);
+    var F = filtresStats(), l = selectionStats(F), prec = F.comparer ? selectionStats(F, true) : [];
+    var c = cumulParties(l, l.length * 18), avant = cumulParties(prec, prec.length * 18);
     if (!c.T) return etatVideHTML("stats", "Pas encore de statistiques", "Note une partie avec le pavé : score, putts et pénalités suffisent pour démarrer.", "partie-rapide", "Lancer une partie");
     var k = 18 / c.T, ka = avant.T ? 18 / avant.T : 0, obj = indexVise(), ref = repereSG(obj);
     var tend = function (v, va, mieuxHaut) {
@@ -105,7 +106,7 @@
         x: "Écart au par ramené à 18 trous.", r: e <= ref.s ? "Au niveau de ton objectif d’index " + obj + " : continue." : "Ton objectif d’index " + obj + " joue environ " + (ref.s > 0 ? "+" : "") + nb1(ref.s) + "." });
     }
     /* Mises en jeu : par 4 et par 5 renseignés seulement (P03) ; celles de la saisie express sont inconnues. */
-    var mjA = tableauStats(l.slice(l.length - c.n)).mej, mjB = avant.n ? tableauStats(l.slice(Math.max(0, l.length - c.n - avant.n), l.length - c.n)).mej : null;
+    var mjA = tableauStats(l.slice(l.length - c.n)).mej, mjB = avant.n ? tableauStats(prec).mej : null;
     var jo = mjA.part == null ? 0 : mjA.part;
     if (mjA.n) cartes.push({ t: "Mises en jeu", v: Math.round(jo) + " %", u: "départs jouables (" + mjA.n + ")", tend: tend(jo, mjB && mjB.part != null ? mjB.part : null, true),
       x: "Balle en jeu au départ : fairway, ou rough d’où l’on peut attaquer.", r: jo < repereA("jouable", obj) ? "Vise la sécurité au départ : un bois ou un hybride si le drive part trop souvent." : "Bonne régularité au départ." });
@@ -119,13 +120,13 @@
     cartes.push({ t: "Putting", v: nb1(c.P * k), u: "putts par partie", tend: tend(c.P * k, avant.T ? avant.P * ka : null, false),
       x: pluriel(Math.round(c.P3 * k * 10) / 10, "trois-putts").replace(/^(\d+)\.(\d)/, "$1,$2") + " par partie.", r: c.P3 * k > ref.p3 ? "Les putts de 5 à 10 m sont ta marge : vise de les laisser à moins d’un mètre." : "Peu de trois-putts : bien." });
     var cg = coupsGagnes(l, obj);
-    if (cg) cartes.push({ t: "Coups gagnés (estimation)", v: (cg.total > 0 ? "+" : "") + nb1(cg.total), u: "face à l’index " + obj, tend: "",
+    if (cg) cartes.push({ t: "Coups gagnés (estimation)", v: (cg.total > 0 ? "+" : "") + nb1(cg.total), u: "index " + obj + " · " + cg.T + " trous", tend: "",
       x: "Estimation des coups gagnés ou perdus par partie face à un joueur de ton objectif, à partir du score, des greens, des putts et des pénalités (pas du Strokes Gained).", r: cg.total >= 0 ? "Tu joues déjà au niveau de ton objectif." : "Voir les deux secteurs qui coûtent le plus ci-dessous." });
     /* UX04 : affiché dans Analyses (pli « Repères »), sous le filtre commun : plus de pastilles ici. */
     var h = '<p class="aide">' + t("Sur " + pluriel(c.n, "partie") + " (" + c.T + " trous)" + (avant.T ? ", comparé aux " + avant.n + " précédentes." : ".")) + '</p>' +
       kpisHTML(cartes.map(function (x) { return { t: x.t, v: x.v, u: x.u, tend: x.tend, r: x.r, aide: x.x }; }));
     var ci = courbeIndexHTML(null, 300, 70);
-    if (ci) h += '<div class="carte-tb evol-index"><p class="surtitre">Évolution de ton index</p>' + ci + '</div>';
+    if (ci) h += '<div class="carte-tb evol-index"><p class="surtitre">Évolution de ton index · tout le carnet</p>' + ci + '</div>';
     return h;
   }
 

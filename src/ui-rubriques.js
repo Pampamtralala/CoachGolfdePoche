@@ -17,7 +17,7 @@
     { id: "comprendre", nom: "Comprendre mon jeu", court: "Comprendre" }
   ];
   /* Sections d'avant (liens, recherche, cartes de Mon jeu) → rubrique qui les contient désormais. */
-  var SECTION_RUBRIQUE = { "st-putting": "putting", releves: "putting", "st-erreurs": "erreurs", evitables: "erreurs", defauts: "erreurs",
+  var SECTION_RUBRIQUE = { "rb-putting": "putting", "st-putting": "putting", releves: "putting", "st-erreurs": "erreurs", evitables: "erreurs", defauts: "erreurs",
     sg: "sg", notes: "perf", carte: "perf", priorites: "perf", palier: "perf", reperes: "perf",
     "rb-perf": "perf", "rb-mej": "mej", "rb-attaque": "attaque", "rb-petit": "petit", "rb-parcours": "parcours", "rb-trous": "trous", "rb-comprendre": "comprendre" };
   function rubriqueDeSection(s) { return SECTION_RUBRIQUE[s] || null; }
@@ -51,7 +51,7 @@
     ui.rubrique = mem && F.rub.indexOf(mem) >= 0 ? mem : F.rub[0]; rendre();
     var b = app.querySelector('.familles [data-v="' + F.id + '"]'); if (b) b.focus({ preventScroll: true });
   };
-  /* Enseignements (UX05) qui concernent la rubrique, calculés sur toutes les parties comme sur Mon jeu. */
+  /* Enseignements (UX05) qui concernent la rubrique, calculés sur la sélection. */
   var ENS_RUBRIQUE = { perf: /^(score-|record-)/, mej: /^(mej-|cote-mej|top-mej)/, attaque: /^top-gir/, petit: /^top-approche/, putting: /^(troisPutts-|putts-|top-troisPutts)/,
     erreurs: /^(cote-|top-|penalites-)/, sg: /^secteur/, parcours: /^parcours/, trous: /^trou/, clubs: /^(club|cote-direction)/, qualite: /^donnees-/ };
   /* V4-07 : dans une rubrique, les enseignements liés sont listés en une ligne chacun (constat court) ; le détail
@@ -64,7 +64,7 @@
   function ensRubriqueHTML(rb) {
     var re = ENS_RUBRIQUE[rb]; if (!re || !etat.parties.length) return '';
     var l = calculEns().liste.filter(function (e) { return re.test(e.id); });
-    return l.length ? '<div class="rb-ens"><h3 class="titre-bloc">' + t("Ce que disent tes données") + '</h3><ul class="liste-exos rb-ens-liste">' + l.map(ligneEnsHTML).join("") + '</ul></div>' : '';
+    return l.length ? '<div class="rb-ens"><h3 class="titre-bloc">' + t("Ce que dit ta sélection") + '</h3><ul class="liste-exos rb-ens-liste">' + l.map(ligneEnsHTML).join("") + '</ul></div>' : '';
   }
   /* Une réponse de Comprendre mon jeu, affichée dans la rubrique (sur le filtre commun). */
   function reponseRubriqueHTML(id) {
@@ -101,6 +101,7 @@
     var R0 = RUBRIQUES_AN.filter(function (x) { return x.id === rb; })[0], l = partiesFiltrees(), A = tableauStats(l);
     var tete = '<section class="bloc rb-tete" id="rb-' + rb + '"><h2>' + t(R0.nom) + '</h2>' + (resumeRubrique(rb, A, l) ? '<p class="chapo rb-resume">' + t(resumeRubrique(rb, A, l)) + '</p>' : '') +
       (rb === "perf" ? grapheScoresHTML(A.parPartie) : '') + ensRubriqueHTML(rb);
+    if (!A.parties && etat.parties.length && rb !== "comprendre") return tete + '</section>';
     var vide = !A.parties && rb !== "comprendre" && rb !== "parcours";
     /* Sans partie dans le filtre : les blocs tirés du profil déclaré restent (palier, carte, défauts, objectif). */
     if (vide) {
@@ -123,13 +124,13 @@
     if (rb === "trous") return tete + reponseRubriqueHTML("trous") + (etat.parcours.length ? '<h3 class="titre-bloc">' + t("Trou par trou") + '</h3><ul class="liste-exos">' + etat.parcours.map(function (pc) {
       return '<li><button class="ligne" type="button" data-a="pc-ouvrir" data-id="' + pc.id + '"><span class="quoi"><b>' + t(pc.nom) + '</b><small>' + t("Score moyen et passages de chaque trou") + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
     }).join("") + '</ul>' : '') + '</section>';
-    /* V4-07 : Comprendre mon jeu = enseignements (toutes les parties) + questions (filtre commun), tout en place. */
+    /* V4-07 : Comprendre mon jeu = enseignements et questions sur le même filtre, tout en place. */
     var Re = etat.parties.length ? calculEns() : { liste: [], parties: 0 }, n = Re.liste.length, vus = ui.ensTout ? Re.liste : Re.liste.slice(0, 5);
-    var ens = '<div id="rb-ens"><h3 class="titre-bloc">' + t("Ce que disent tes données") + '</h3>' + (n ? '<ul class="liste-exos rb-ens-liste">' + vus.map(ligneEnsHTML).join("") + '</ul>' +
+    var ens = '<div id="rb-ens"><h3 class="titre-bloc">' + t("Ce que dit ta sélection") + '</h3>' + (n ? '<ul class="liste-exos rb-ens-liste">' + vus.map(ligneEnsHTML).join("") + '</ul>' +
         (n > 5 ? '<div class="ligne-btn"><button class="btn" type="button" data-a="ens-tout" aria-expanded="' + !!ui.ensTout + '">' + t(ui.ensTout ? "N'en montrer que cinq" : "Tous les enseignements (" + n + ")") + '</button></div>' : '')
       : '<p class="aide">' + t(etat.parties.length ? "Rien de net pour l'instant : les enseignements apparaissent quand un écart dépasse les seuils prévus." : "Les enseignements apparaîtront après tes premières parties.") + '</p>') + '</div>';
     return tete + ens + '<div id="rb-questions"><h3 class="titre-bloc">' + t("Pose une question") + '</h3>' + questionsComprendreHTML() + '</div>' +
-      aideHTML('<p>' + t("Enseignements : tirés de toutes tes parties par des règles fixes, sans IA ; une association n'est pas une cause. Questions : réponses chiffrées avec leur période et leur effectif, sur la période du filtre commun.") + '</p>', "D'où viennent ces réponses ?") + '</section>';
+      aideHTML('<p>' + t("Les constats portent sur la sélection. Une association ne prouve pas une cause. Questions : réponses chiffrées avec leur période et leur effectif, sur la période du filtre commun.") + '</p>', "D'où viennent ces réponses ?") + '</section>';
   }
   /* Liens de fin de « Résultats » : rapports, statistiques par club (bientôt dans Sac, S05), qualité des données. */
   function liensResultatsHTML() {

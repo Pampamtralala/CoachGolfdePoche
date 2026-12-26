@@ -62,6 +62,26 @@ Pour les anciennes sauvegardes : faire un export dans le profil avant une mise �
 
 Sur la carte, le suivi demande une nouvelle position si le téléphone tarde à en envoyer une. Pour marquer le départ ou l’arrivée, reste à côté de la balle. La validation exige trois relevés récents et concordants, avec une précision annoncée de 5 m ou mieux par point. La précision réelle dépend du téléphone et des conditions. Si le signal reste faible, utilise « Sans GPS ». Les mesures GPS comprennent la roule.
 
-Dans « Noter le coup », choisis où finit la balle et, si tu l’as observée, la courbure du vol. Un second appui efface un choix. Le bouton « Droit » signifie que la balle a volé sans effet latéral, même si elle termine à droite ou à gauche. Le dessin des courbes suit la latéralité du profil. « Préciser l’écart en mètres » donne accès au graphique. Les choix rapides alimentent les statistiques par club sans créer de mesure fictive. Dans le sac, ouvre « Effets en vol » sur la fiche du club pour voir les arrivées par effet.
+Dans « Noter le coup », choisis où finit la balle et, si tu l’as observée, la courbure du vol. Un second appui efface un choix. Le bouton « Sans effet » signifie que la balle a volé sans effet latéral, même si elle termine à droite ou à gauche. Le dessin des courbes suit la latéralité du profil. « Préciser l’écart en mètres » donne accès au graphique. Les choix rapides alimentent les statistiques par club sans créer de mesure fictive. Dans le sac, ouvre « Effets en vol » sur la fiche du club pour voir les arrivées par effet.
 
 Après `node build.js`, `node test-terrain.js` vérifie le parcours de saisie avec des positions et une horloge simulées. Les essais navigateur `essai34.js` et `essai43.js` utilisent Playwright.
+
+## Suivi du dernier coup et filtres
+
+Après avoir enchaîné deux clubs sur la carte GPS, touche la ligne du dernier coup pour préciser la direction et l’effet. Chaque choix est enregistré immédiatement. Le point de départ du nouveau club reste en place.
+
+Performance et Sac conservent les mêmes filtres de période, de parcours et de format. Les distances d’étalonnage reposent sur tout le carnet. L’estimation des coups gagnés retient les parties les plus récentes de la sélection, dans la limite de 90 trous.
+
+## Vérification des parcours mobiles
+
+Avec Playwright et Chromium disponibles, lancer les commandes suivantes à la racine du dépôt. La variable facultative `CHROME_BIN` indique le chemin du navigateur.
+
+```sh
+node build.js
+npm test
+node test-terrain.js
+node essai43.js
+node essai44.js
+```
+
+L’essai 43 simule le GPS, la saisie et la correction du dernier coup. L’essai 44 utilise des carnets fictifs de zéro à 35 parties pour vérifier les scores, les corrections, les filtres et les raccourcis sur un écran de 360 px.

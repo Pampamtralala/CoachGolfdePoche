@@ -223,7 +223,7 @@
       : { lib: "Index", v: "–", ctx: "" };
     var h = '<section class="bloc mj-perf" id="mj-perf"><div class="mj-perf-grille">' +
       '<div class="mj-index"><p class="surtitre">' + t(principal.lib) + '</p><p class="mj-val main">' + t(principal.v) + '</p>' + (principal.ctx ? '<p class="aide">' + t(principal.ctx) + '</p>' : '') +
-      (idx == null ? '<button class="lien" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index">Renseigner mon index</button>' : '') + '</div>' +
+      (idx == null ? '<button class="lien" type="button" data-a="ac-profil">Renseigner mon index</button>' : '') + '</div>' +
       '<button class="mj-index mj-obj" type="button" data-a="aller-a" data-v="profil" data-s="objectif-index"><p class="surtitre">Objectif ' + icone("chevron") + '</p><p class="mj-val main">' + t(idx == null && p.indexVise == null ? "–" : obj === 0 ? "Scratch" : String(obj).replace(".", ",")) + '</p>' +
       (idx != null && idx > obj ? '<p class="aide">' + t("Encore " + indexLib(Math.round((idx - obj) * 10) / 10) + " à gagner") + '</p>' : '') + '</button></div>' +
       (courbe ? '<div class="mj-courbe">' + courbe + '<div class="mj-dates"><span>' + t(dateCourte(etat.indexHist.slice(-12)[0].d)) + '</span><span>' + t(dateCourte(etat.indexHist[etat.indexHist.length - 1].d)) + '</span></div></div>' : '') + '</section>';
@@ -284,7 +284,7 @@
     var E = [
       { ok: parties.length > 0, t: "Noter une première partie", fait: "Ta première partie est notée : tes indicateurs sont calculés.", a: "partie-rapide", b: "Nouvelle partie" },
       { ok: completes >= 3, t: "Trois parties complètes pour voir tes tendances", fait: "Tendances et enseignements sont disponibles.", av: Math.min(completes, 3) + "/3", a: parties.length ? "partie-rapide" : "", b: "Nouvelle partie" },
-      { ok: idx, t: "Indiquer ton index (facultatif)", fait: "Ton index sert aux coups reçus et aux comparaisons.", a: "aller-a", v: "profil", s: "objectif-index", b: "Indiquer mon index" }];
+      { ok: idx, t: "Indiquer ton index (facultatif)", fait: "Ton index sert aux coups reçus et aux comparaisons.", a: "ac-profil", b: "Indiquer mon index" }];
     /* La carte s'efface dès trois parties complètes : mesures et index restent proposés ailleurs (Mon sac, profil). */
     if (E[0].ok && E[1].ok) return '';
     return '<section class="bloc premiers-pas" id="premiers-pas"><h2>Premiers pas</h2><ol class="pp-etapes">' + E.map(function (x) {

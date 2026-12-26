@@ -62,7 +62,7 @@ async function partie(browser, main, width) {
     await clic('gps-volet', 'coup');
     assert(await page.isDisabled('.cg-tiroir [data-a="gps-depart"]'));
     assert(!/±/.test(await page.innerText('.cg-gps')));
-    await clic('gps-retour');
+    await page.click('.cg-entete [data-a="gps-retour"]');
     await clic('gps-volet','clubs'); await clic('gps-choix','dr');
     await serie(0,5);
     assert.match(await etat(), /stable/);
@@ -80,7 +80,32 @@ async function partie(browser, main, width) {
     await attendre(1750);
     await serie(200,4);
     assert.match(await etat(), /stable/);
-    await clic('gps-arrivee');
+    if (main === 'D') {
+      // Enchaîner puis préciser le coup précédent sans altérer la nouvelle position.
+      await clic('gps-volet', 'suite');
+      await clic('gps-suite', 'f7');
+      const avant = (await lire()).partie;
+      assert.equal(avant.departGPS.club, 'f7');
+      assert.equal(avant.coups[0][0].d, 200);
+      if (process.env.SHOTS) await page.screenshot({path: process.env.SHOTS + '/suite.png'});
+      await clic('gps-volet', 'dernier');
+      await clic('gps-cote', 'droite');
+      await clic('gps-effet', 'slice');
+      const apres = (await lire()).partie;
+      assert.deepEqual(apres.departGPS, avant.departGPS);
+      assert.deepEqual(apres.coups[0], [{...avant.coups[0][0], cote:'droite', effet:'slice'}]);
+      if (process.env.SHOTS) await page.screenshot({path: process.env.SHOTS + '/dernier.png'});
+      await page.reload();
+      await clic('gps-volet', 'dernier');
+      assert.equal(await page.getAttribute('[data-a="gps-effet"][data-v="slice"]','aria-pressed'),'true');
+      await clic('gps-effet', 'fade');
+      assert.deepEqual((await lire()).partie.departGPS, avant.departGPS);
+      await page.click('.cg-entete [data-a="gps-retour"]');
+      await clic('gps-annuler');
+      await clic('gps-volet', 'coup');
+      await clic('pv-coup','0');
+      await clic('pv-cote','droite');
+    } else await clic('gps-arrivee');
     assert.equal(await page.inputValue('#pv-dist'), '200');
     await clic('pv-cote','droite'); await clic('pv-effet','slice');
     assert.match(await page.getAttribute('[data-a="pv-effet"][data-v="slice"]','aria-label'), main === 'D' ? /droite/ : /gauche/);

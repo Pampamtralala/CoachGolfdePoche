@@ -105,7 +105,7 @@
   };
   ACTIONS["club-reglages"] = function (el) { ouvrirSac({ sac: ui.sacClub }, el); };
   ACTIONS["club-comparer"] = function () {
-    var F = filtresStats(); F.club = ui.sacClub; F.club2 = ""; F.derniers = 0; F.format = ""; F.parcours = ""; F.debut = ""; F.fin = "";
+    var F = filtresStats(); F.club = ui.sacClub; F.club2 = "";
     ui.sacClub = null; ui.sacOnglet = "performance"; rendre();
     var s = document.getElementById("st-club2"); if (s) { s.scrollIntoView({ block: "center" }); s.focus({ preventScroll: true }); }
   };
@@ -134,13 +134,16 @@
       '<button class="lien retour" type="button" data-a="club-retour">' + icone("retour") + ' Sac</button>' +
       (id !== "putter" ? '<button class="icone-btn" type="button" data-a="club-reglages" aria-label="' + at("Réglages de " + nom + " : référence, loft, mesures héritées") + '">' + icone("reglages") + '</button>' : '') + '</div>';
     if (id === "putter") return h + putterPageHTML() + navClubsHTML(av, ap, nomNav) + '</div>';
-    var P = profilClub(partiesAnalyse(), id), M = mesuresClubParSource(id), sh = statsClub(M.heritees);
+    var selection = partiesFiltrees(), P = profilClub(selection, id), M = mesuresClubParSource(id), sh = statsClub(M.heritees);
     var D = P.direction, Ar = P.arrivees, T = P.tendance, gps = totauxGPS()[id];
-    h += '<h1>' + t(nom) + '</h1><p class="page-sous">' + t(P.n ? pluriel(P.n, "coup") + " enregistré" + (P.n > 1 ? "s" : "") + " · " + pluriel(P.parties, "partie") : "Aucun coup enregistré avec ce club") + '</p>' +
+    h += '<h1>' + t(nom) + '</h1><p class="page-sous">' + t(P.n ? pluriel(P.n, "coup") + " enregistré" + (P.n > 1 ? "s" : "") + " · " + pluriel(P.parties, "partie") : "Aucun coup de ce club sur la sélection") + '</p>' +
       (etat.carnet.sac && sacActuel().indexOf(id) < 0 ? '<p class="marque-retire">' + t("Hors du sac · historique gardé") + '</p>' : '');
-    h += ficheClubSyntheseHTML(id) + '</section>';
+    h += pastillesPeriodeHTML() + rappelFiltresHTML() +
+      '<p class="aide">' + t(perimetreTexte(selection)) + '</p>' +
+      (P.n ? '<button class="lien" type="button" data-a="club-comparer">Comparer ce club</button>' : '') +
+      '<p class="surtitre">Étalonnage · tout le carnet</p>' + ficheClubSyntheseHTML(id) + '</section>';
     /* Direction en trois catégories : jamais de dispersion métrique dessinée ici. */
-    h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction des coups", { aide: '<p>' + t("Le côté indiqué est repris tel quel. Si tu précises un écart, la balle est classée dans l’axe jusqu’à " + SEUIL_LATERAL + " m de la ligne de visée.") + '</p>' }) +
+    h += '<section class="bloc club-direction">' + sectionTeteHTML("Direction · sélection", { aide: '<p>' + t("Le côté indiqué est repris tel quel. Si tu précises un écart, la balle est classée dans l’axe jusqu’à " + SEUIL_LATERAL + " m de la ligne de visée.") + '</p>' }) +
       (D.n ? '<div class="club-dir3">' + [["Gauche", D.partGauche], ["Axe", D.partCentre], ["Droite", D.partDroite]].map(function (x) {
         return '<div class="' + (x[0] === "Axe" ? "axe" : "") + '"><span class="main">' + x[1] + ' %</span><span>' + x[0] + '</span></div>'; }).join("") + '</div>' +
         '<p class="aide">' + t(pluriel(D.n, "direction") + " renseignée" + (D.n > 1 ? "s" : "") + (P.n > D.n ? " · " + (P.n - D.n) + " sans direction" : "")) + '</p>'
@@ -152,7 +155,7 @@
     ]) + (T ? '<p class="aide club-tendance">' + t("Évolution, des " + T.n + " coups les plus anciens aux " + T.n + " plus récents : " + [T.axe ? "dans l'axe " + T.axe.avant + " % → " + T.axe.apres + " %" : "", T.enJeu ? "en jeu " + T.enJeu.avant + " % → " + T.enJeu.apres + " %" : ""].filter(Boolean).join(" ; ") + ".") + '</p>'
       : '<p class="aide club-tendance">' + t("Évolution : à partir de " + MIN_TENDANCE + " coups notés avec ce club.") + '</p>') + '</section>';
     /* Historique, comparaison, provenance : au détail. */
-    var coups = coupsDuClub(partiesAnalyse(), id).slice(-30).reverse();
+    var coups = coupsDuClub(selection, id).slice(-30).reverse();
     var hist = coups.length ? '<ul class="club-hist">' + coups.map(function (x) {
         var c = x.coup, d = estNombre(c.d) ? (c.dm ? "≈ " : "") + c.d + " m" + (c.dm ? " (estimée)" : c.source === "gps" ? " (GPS)" : "") : "distance non notée";
         var dir = resumeTrajectoire(c);
@@ -163,10 +166,9 @@
        distances observées (≥ 3). */
     var E = ellipseDe(id), disp = (E && !E.estimation && !E.estimeeL && M.n >= MIN_OBS_DISTANCE ? ellipseClubHTML(id) : "") || dispersionClubHTML(M.observees);
     h += '<section class="bloc club-details"><ul class="liste-exos">' +
-      (disp ? '<li><details class="pli-ligne club-dispersion"><summary>' + t("Dispersion") + '</summary><div class="pli-corps">' + disp + '</div></details></li>' : '') +
+      (disp ? '<li><details class="pli-ligne club-dispersion"><summary>' + t("Dispersion · tout le carnet") + '</summary><div class="pli-corps">' + disp + '</div></details></li>' : '') +
       '<li><details class="pli-ligne"><summary>' + t("Historique des coups") + '</summary>' + hist + '</details></li>' +
-      '<li><button class="ligne" type="button" data-a="club-comparer"><span class="quoi"><b>' + t("Comparer un club") + '</b></span><span class="chev" aria-hidden="true">›</span></button></li>' +
-      '<li><details class="pli-ligne"><summary>' + t("Données et mesures") + '</summary><ul class="club-prov">' +
+      '<li><details class="pli-ligne"><summary>' + t("Données et mesures · tout le carnet") + '</summary><ul class="club-prov">' +
         ligneClubPage("Portées observées", t(M.n ? pluriel(M.n,"coup") : "aucune")) +
         (gps && gps.f ? ligneClubPage("Total GPS",t(pluriel(gps.f.n,"coup")+" · roule comprise")) : "") +
         ligneClubPage("Distance de référence", t(M.reference != null ? M.reference + " m, saisie par toi, hors moyennes" : "aucune")) +

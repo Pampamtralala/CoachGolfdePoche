@@ -16,7 +16,50 @@
     return [1, 0, 2, 0, scoreSuggere(par, 0, 2, 0), par, 0, club, 0, 0, 0];
   }
   function trouCourant() { var p = etat.partie; return p.trous[p.i] ? trouOnze(p.trous[p.i]) : trouDefaut(p, p.i); }
-  function nbSaisis(p) { return p.trous.filter(Boolean).length; }
+  /* Conserver les indices physiques des trous et les anciennes cartes sans état de validation. */
+  function trousValides(p) {
+    return p.trous.map(function (tr, k) { return p.validation && p.validation[k] === "suggere" ? null : tr; });
+  }
+  function nbSaisis(p) { return trousValides(p).filter(Boolean).length; }
+  function trierParties(l) {
+    /* Tri stable, même pour deux cartes du même jour. Les références aux cartes restent identiques. */
+    return l.slice().sort(function (a, b) { return Date.parse(a.d) - Date.parse(b.d); });
+  }
+  function minimumCoups(p, k, v) {
+    return Math.max(1, (p.coups && p.coups[k] || []).length) + v[2] + v[3];
+  }
+  function verifierScore(p, k, v) {
+    var min = minimumCoups(p, k, v);
+    if (!v[4] || v[4] >= min) return true;
+    p.i = k;
+    p.validation[k] = "suggere";
+    sauver();
+    if (ui.pvPanneau === "carte") ui.carteVolet = "score-complet";
+    rendrePartie();
+    var boutons = [{ l: "Revoir les coups", a: "pt-revoir" }];
+    if (min <= 15) boutons.unshift({ l: "Corriger à " + min, a: "pt-minimum", c: "principal" });
+    dialogue({ titre: "Vérifie le score du trou " + numeroTrou(p, k), corps: "<p>" +
+      t(pluriel(coupsDuTrou(p, k).length, "coup") + " hors green, " + pluriel(v[2], "putt") +
+        (v[3] ? " et " + pluriel(v[3], "pénalité") : "") + " représentent au moins " + min + " coups. Ton score indique " + v[4] + ".") +
+      "</p>", boutons: boutons });
+    return false;
+  }
+  ACTIONS["pt-minimum"] = function () {
+    var p = etat.partie, v = trouCourant().slice();
+    v[4] = minimumCoups(p, p.i, v);
+    if (v[4] > 15) return;
+    ACTIONS["fermer-dialogue"](); poserTrou(v); p.validation[p.i] = "confirme";
+    rePave("#pt-suiv");
+  };
+  ACTIONS["pt-revoir"] = function () {
+    ACTIONS["fermer-dialogue"]();
+    if (ui.pvPanneau === "carte") ui.carteVolet = "score-complet";
+    else if (niveauSaisie() < 2) { ouvrirCoup(0); return; }
+    rendrePartie();
+    var b = document.querySelector('#calque-partie [data-a="pv-coup"][data-v="0"]');
+    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "center" }); }
+  };
+  ACTIONS["pt-pause"] = function () { ACTIONS["fermer-dialogue"](); ACTIONS["pt-fermer"](); };
   function cibleCourante() { return indexVise(); }
 
   var NOMS_SCORE = { "-3": "albatros", "-2": "eagle", "-1": "birdie", "0": "par", "1": "bogey", "2": "double bogey", "3": "triple bogey" };
@@ -49,7 +92,7 @@
   function departHTML() {
     var d = ui.depart, nouveau = d.pc === "nouveau", pc = nouveau ? null : parcoursDe(d.pc), L = pc ? pc.pars.length : d.L;
     function opt(k, v, lib, cur) { return '<button class="opt" type="button" data-a="dp-set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(cur) === v) + '">' + t(lib) + '</button>'; }
-    var h = '<div class="depart">';
+    var h = '<div class="depart">', cond = !d.ancienne && d.date === jourLocal() && conditionsDuJour();
     /* V4-08 : ancienne partie → la date d'abord ; partie du jour → la date en dernier, déjà remplie. */
     var champDate = '<div class="champ"><label for="dp-date">' + t(d.ancienne ? "Date de la partie" : "Date") + '</label><input id="dp-date" type="date" max="' + jourLocal() + '" value="' + at(d.date || jourLocal()) + '" data-c="dp-date"></div>';
     if (d.ancienne) h += champDate;
@@ -68,13 +111,28 @@
       (nouveau ? '<p class="aide">Tu indiques le par de chaque trou en jouant. L’appli s’en souvient pour les parties suivantes.</p>' : '') +
       (pc && pc.reps && pc.reps.length > 1 ? '<div class="champ"><label for="dp-rep">Tes repères de départ</label><select id="dp-rep" data-c="dp-rep">' +
         pc.reps.map(function (r, i) { return '<option value="' + i + '"' + (i === d.rep ? " selected" : "") + '>' + t(r.n || "Repère " + (i + 1)) + '</option>'; }).join("") + '</select></div>' : '') +
-      joueursDepartHTML() +
-      (d.ancienne ? '' : champDate) +
+      '<div class="prepa-mode" id="niveau-saisie"><p class="surtitre">Niveau de saisie</p>' + modesHTML() +
+      '<p class="aide">' + t(["Score, putts et pénalités", "Avec départs et premier putt", "Chaque coup, sa direction et son effet"][niveauSaisie()]) + '</p></div>' +
+      (d.ancienne ? "" : etatCarteDepartHTML(pc)) +
+      (cond ? '<button type="button" class="lien" data-a="cond-ouvrir">' + t([cond.vent ? VENTS[cond.vent].nom : "", cond.temp ? TEMPS[cond.temp].nom : ""].filter(Boolean).join(" · ")) + '</button>' : '') +
+      '<details class="prepa-plus"' + (d.plus || (d.joueurs && d.joueurs.length) ? ' open' : '') + '><summary>' +
+        t((d.ancienne ? "Partenaires" : "Date et partenaires") + (d.joueurs && d.joueurs.length ? " · " + d.joueurs.length : "")) +
+        '</summary>' + (d.ancienne ? '' : champDate) + joueursDepartHTML() + '</details>' +
       '<p class="erreur" id="dp-err" role="alert" hidden></p>' +
       '<div class="ligne-btn"><button class="btn principal" type="button" data-a="pt-nouvelle">Commencer</button><button class="btn" type="button" data-a="dp-annuler">Annuler</button></div></div>';
     return h;
   }
 
+  document.addEventListener("toggle", function (ev) {
+    var el = ev.target;
+    if (ui.depart && el.matches && el.matches(".prepa-plus") && el.isConnected) ui.depart.plus = el.open;
+  }, true);
+  function etatCarteDepartHTML(pc) {
+    var c = pc && carteDe(pc.id), tr = c && trouCarte(c, ui.depart.jeu === "retour" ? 9 : 0);
+    var lib = tr ? "Carte GPS prête" : c ? "Premier trou à compléter" : "Relier une carte GPS";
+    return '<button class="prepa-carte" type="button" data-a="carte-feuille" data-id="' + (pc ? at(pc.id) : "nouveau") + '">' +
+      icone("carte") + '<span>' + t(lib) + '</span>' + icone("chevron") + '</button>';
+  }
   function indexEstimeHTML() {
     var p = etat.profil, idx = indexDeclare(p), r = indexEstime(partiesAnalyse(), function (pt) { return parcoursDe(pt.pc); }, idx);
     if (!r.n) return "";
@@ -288,7 +346,19 @@
   }
 
   function terminerPartie() {
-    var p = etat.partie, saisis = p.trous.filter(Boolean);
+    var p = etat.partie, saisis = trousValides(p).filter(Boolean);
+    for (var k = 0; k < p.n; k++) {
+      var tr = p.trous[k];
+      if (!tr && !coupsDuTrou(p, k).length) continue;
+      if (!tr || p.validation[k] === "suggere") {
+        p.i = k; sauver(); initialiserCarte(false); rendrePartie();
+        dialogue({ titre: "Trou " + numeroTrou(p, k) + " à confirmer",
+          corps: "<p>" + t(pluriel(saisis.length, "trou") + " avec score validé. Vérifie le score proposé avant de terminer.") + "</p>",
+          boutons: [{ l: "Reprendre le trou", a: "fermer-dialogue", c: "principal" }, { l: "Mettre en pause", a: "pt-pause" }] });
+        return;
+      }
+      if (!verifierScore(p, k, tr)) return;
+    }
     if (saisis.length < 9) {
       dialogue({ titre: "Partie trop courte",
         corps: '<p>' + t("Tu as saisi " + pluriel(saisis.length, "trou") + ". Il en faut au moins 9 pour que la partie compte dans tes statistiques.") + '</p>',
@@ -300,7 +370,8 @@
     var pt = { id: idValide(p.id, "p") ? p.id : nouvelId("p"), d: p.d, trous: saisis, pc: parcoursDe(p.pc) ? p.pc : null, o: p.o || 0 };
     if (Array.isArray(p.renseigne)) pt.renseigne = idx.map(function (k) { return p.renseigne[k] || 0; });
     if (pt.pc && p.rep >= 0) pt.rep = p.rep;
-    pt.validation = idx.map(function (k) { return (p.validation || [])[k] === "confirme" ? "confirme" : "suggere"; });
+    pt.validation = idx.map(function (k) { return p.validation[k]; });
+    if (p.clubAuto) pt.clubAuto = idx.map(function (k) { return !!p.clubAuto[k]; });
     /* Coups et partenaires suivent les trous gardés. */
     var coups = idx.map(function (k) { return (p.coups && p.coups[k]) || []; });
     if (coups.some(function (l) { return l.length; })) pt.coups = coups;
@@ -309,7 +380,22 @@
     var deja = p.edition ? etat.parties.map(function (x) { return x.id; }).indexOf(pt.id) : -1;
     /* Une partie exclue des calculs le reste après avoir été complétée. */
     if (deja >= 0 && etat.parties[deja].exclue) pt.exclue = 1;
-    if (deja >= 0) etat.parties[deja] = pt; else etat.parties.push(pt);
+    if (deja >= 0) {
+      var origine = etat.parties[deja];
+      /* Un ancien relevé à neuf cases a une autre échelle de premier putt.
+         La conserver si le joueur a simplement rouvert la carte et validé ce trou. */
+      idx.forEach(function (k, j) {
+        var ancien = origine.trous[k];
+        if (ancien && ancien.length === 9 && ancien[8] > 1 &&
+            trouOnze(ancien).every(function (x, i) { return x === pt.trous[j][i]; }) && !pt.trous[j][11]) {
+          pt.trous[j] = ancien.slice();
+        }
+      });
+      if (origine.note) pt.note = origine.note;
+      if (origine.source) pt.source = origine.source;
+      etat.parties[deja] = pt;
+    } else etat.parties.push(pt);
+    etat.parties = trierParties(etat.parties);
     etat.partie = null;
     majIndicateursParties();
     sauver();
@@ -354,6 +440,13 @@
     var d = ui.depart; if (!d || etat.partie) return;
     var err = document.getElementById("dp-err"), pc = d.pc === "nouveau" ? null : parcoursDe(d.pc), i;
     function refuser(txt) { if (err) { err.textContent = txt; err.hidden = false; } var c = document.getElementById("dp-nom"); if (c) c.focus(); }
+    if (d.date && d.date > jourLocal()) {
+      refuser("La date ne peut pas être dans le futur.");
+      var date = document.getElementById("dp-date"), plus = app.querySelector(".prepa-plus");
+      if (plus && !d.ancienne) plus.open = true;
+      if (date) date.focus();
+      return;
+    }
     if (!pc) {
       var nom = texteCourt(d.nom, 40), num = 1, pars = [];
       if (!nom) { refuser("Donne un nom au parcours."); return; }
@@ -366,7 +459,6 @@
     /* Date : aujourd'hui (heure réelle) ou une date passée choisie (ancienne partie, à midi) ; jamais dans le futur. */
     var dateP = auj();
     if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.date !== jourLocal()) {
-      if (d.date > jourLocal()) { if (err) { err.textContent = "La date ne peut pas être dans le futur."; err.hidden = false; } var dc = document.getElementById("dp-date"); if (dc) dc.focus(); return; }
       dateP = new Date(d.date + "T12:00:00").toISOString();
     }
     var n = pc.pars.length === 18 ? (d.jeu === "aller" || d.jeu === "retour" ? 9 : 18) : (d.jeu === "2x9" ? 18 : 9), tr = [];
@@ -384,23 +476,27 @@
   /* Rouvrir une partie terminée dans le pavé (P03) : une copie, qui remplace l'originale seulement à la fin. */
   ACTIONS["pt-editer"] = function (el) {
     var i = parseInt(el.getAttribute("data-v"), 10), pt = etat.parties[i]; if (!pt) return;
-    if (etat.partie) { message("Termine ou ferme d'abord la partie en cours."); return; }
+    if (etat.partie) { dialogue({ titre: "Partie en pause", corps: "<p>Termine la partie en cours avant de corriger cette carte.</p>", boutons: [{ l: "Reprendre la partie", a: "pt-retour-en-cours", c: "principal" }, { l: "Fermer", a: "fermer-dialogue" }] }); return; }
     if (!idValide(pt.id, "p")) { pt.id = nouvelId("p"); }
     var L = pt.trous.length, n = L <= 9 ? 9 : 18, tr = [], cp = [], va = [], rs = [];
     for (var k = 0; k < n; k++) {
       tr.push(k < L ? trouOnze(pt.trous[k].slice()) : null);
       cp.push(k < L && pt.coups && pt.coups[k] ? JSON.parse(JSON.stringify(pt.coups[k])) : []);
-      va.push(k < L && pt.validation && pt.validation[k] === "confirme" ? "confirme" : "suggere");
+      va.push(k < L ? (pt.validation && pt.validation[k] || "inconnu") : "suggere");
       rs.push(k < L ? (Array.isArray(pt.renseigne) ? pt.renseigne[k] || 0 : 7) : 0);
     }
     etat.partie = { id: pt.id, d: pt.d, n: n, i: 0, trous: tr, pc: pt.pc, o: pt.o || 0, coups: cp, validation: va, renseigne: rs, edition: true,
       joueurs: (pt.joueurs || []).map(function (j) { var s = []; for (var k = 0; k < n; k++) s.push(k < L ? j.s[k] : null); return { nom: j.nom, s: s }; }) };
+    if (pt.clubAuto) etat.partie.clubAuto = pt.clubAuto.slice();
     if (pt.rep >= 0) etat.partie.rep = pt.rep;
     sauver();
     ui.feuille = null; rendreFeuille();
     ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; ui.pvPanneau = null;
     initialiserCarte(false); rendrePartie(); rendre(); focusPartie("#pt-suiv");
     message("Partie rouverte : complète-la puis termine-la.");
+  };
+  ACTIONS["pt-retour-en-cours"] = function () {
+    ACTIONS["fermer-dialogue"](); ui.feuille = null; rendreFeuille(); ACTIONS["pt-reprendre"]();
   };
   ACTIONS["pt-reprendre"] = function () { if (!etat.partie) return; ui.partie = "saisie"; ui.pvCoup = null; ui.pvLong = false; initialiserCarte(!etat.partie.edition); garderEcran(true); rendrePartie(); focusPartie("#pt-suiv"); };
   ACTIONS["pt-fermer"] = function () {
@@ -417,7 +513,7 @@
     v[k] = k >= 6 && v[k] === val ? 0 : val;
     /* Côté d'une mise en jeu ratée : la mise en jeu est renseignée (ratée) ; club de départ, premier putt : renseignés. */
     if (k === 6) { if (v[6]) v[0] = 0; marquerRenseigne(RENS_MEJ, true); }
-    if (k === 7) marquerRenseigne(RENS_CLUB, !!v[7]);
+    if (k === 7) { marquerRenseigne(RENS_CLUB, !!v[7]); if (p.clubAuto) p.clubAuto[p.i] = false; }
     if (k === 8) marquerRenseigne(RENS_PUTT1, !!v[8]);
     if (k === 2 && v.length >= 11 && v[2] < 3) v[9] &= ~EVIT_PUTT3;
     if (k === 2 && v.length === 12 && v[2] < 2) v[11] = 0;
@@ -432,17 +528,10 @@
     var v = trouCourant().slice(), d = el.getAttribute("data-d") === "1" ? 1 : -1;
     v[4] = Math.max(scoreMini(v[2], v[3]), Math.min(15, v[4] + d));
     if (!p.validation) p.validation = p.trous.map(function () { return "suggere"; });
-    p.validation[p.i] = "confirme";
+    p.validation[p.i] = v[4] >= minimumCoups(p, p.i, v) ? "confirme" : "suggere";
     poserTrou(v);
     sauver(); rendrePartie();
     focusPartie('[data-a="pt-score"][data-d="' + d + '"]:not([disabled]), [data-a="pt-score"]:not([disabled])');
-  };
-  ACTIONS["pt-confirmer"] = function () {
-    var p = etat.partie; if (!p) return;
-    poserTrou(trouCourant().slice());
-    if (!p.validation) p.validation = p.trous.map(function () { return "suggere"; });
-    p.validation[p.i] = "confirme";
-    sauver(); rendrePartie(); focusPartie('[data-a="pt-confirmer"]');
   };
   ACTIONS["pt-theme"] = function () {
     etat.ecranClair = !etat.ecranClair;
@@ -461,8 +550,9 @@
   };
   ACTIONS["pt-suiv"] = function () {
     var p = etat.partie; if (!p) return;
-    if (!p.edition) apprendreFinTrou();   /* une partie complétée après coup : le joueur n'est plus au drapeau */
     var vs = trouCourant().slice();
+    if (!verifierScore(p, p.i, vs)) return;
+    if (!p.edition) apprendreFinTrou();
     /* Club de départ repris du trou précédent et laissé tel quel en standard ou expert : accepté. */
     if (niveauSaisie() >= 1 && vs[5] >= 4 && vs[7]) marquerRenseigne(RENS_CLUB, true);
     poserTrou(vs);

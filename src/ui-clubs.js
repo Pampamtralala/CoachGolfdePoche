@@ -6,7 +6,7 @@
   function ordreClubs() { return sacActuel().concat(CLUBS.map(function (c) { return c.id; })); }
   function pctClub(v) { return v == null ? "–" : v + " %"; }
   function effetsClubHTML(E) {
-    if (!E.n) return "";
+    if (!E.n) return '<p class="aide">Aucun effet sur la sélection. Dans le détail d’un coup, choisis sa courbure sous la direction.</p>';
     var ids = EFFETS_COUP.filter(function (id) { return E.parEffet[id]; });
     ids.sort(function (a,b) { return E.parEffet[b].n - E.parEffet[a].n; });
     var resume = ids.map(function (id) { return nomEffet(id) + " " + E.parEffet[id].n; }).join(" · ");
@@ -101,6 +101,7 @@
   function clubsStatsHTML() {
     var F = filtresStats(), l = selectionStats(F), notes = clubsNotes(l, ordreClubs()), fam = departsParFamille(l);
     var h = '<section class="bloc" id="st-clubs"><h2>Profil des clubs</h2>';
+    if (!l.length && etat.parties.length) return h + '<p>La sélection ne contient aucune partie. Modifie les filtres pour retrouver tes clubs.</p></section>';
     if (!notes.length && !fam.length) return h + etatVideHTML("sac", "Aucun club à profiler", "Note tes coups en saisie Expert pour suivre chaque club. En saisie Standard, le club de départ suffit pour suivre tes mises en jeu par type de club.") + '</section>';
     if (notes.length) h += classementClubsHTML(l, notes);
     h += departsFamillesHTML(fam);
@@ -127,7 +128,6 @@
   /* Depuis la fiche d'un club du sac : ouvre son profil dans les statistiques. */
   ACTIONS["st-voir-club"] = function (el) {
     var id = el.getAttribute("data-v"), F = filtresStats();
-    if (!clubsNotes(selectionStats(F), []).some(function (x) { return x.club === id; })) { F.derniers = 0; F.format = ""; F.parcours = ""; F.debut = ""; F.fin = ""; }
     F.club = id; F.club2 = "";
     /* V4-S05 : le profil des clubs vit dans Sac (onglet Performance). */
     fermerFeuille(); ui.sacClub = null; ui.sacOnglet = "performance"; allerOnglet("sac", false);

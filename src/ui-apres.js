@@ -16,7 +16,7 @@
       '<p class="xp-score"><span class="main">' + (sc.complet ? sc.coups : "–") + '</span><span>' + t(sc.complet ? (sc.ecart ? ecartLib(sc.ecart) + " par rapport au par" : "dans le par") : "score incomplet") + ' · ' + t(pluriel(s.P, "putt")) + '</span>' +
       (recordPartie(pt) ? ' <span class="tampon">record ' + TRAIT + '</span>' : '') + '</p>';
     if (pts.length) {
-      h += '<p class="xp-intro">' + t("Trois points à retenir, face à ton objectif d'index " + cible + " :") + '</p><ol class="xp-points">' + pts.map(function (x) {
+      h += '<p class="xp-intro">' + t((etat.profil.indexVise == null ? "Trois points à retenir pour l’index de référence " : "Trois points à retenir pour ton objectif d’index ") + cible) + '</p><ol class="xp-points">' + pts.map(function (x) {
         /* V4-08 : bilan court — le constat et son poids ; exercices et défis sont dans le profil (coaching). */
         return '<li class="' + x.type + '"><b>' + t((x.type === "fort" ? "Ce qui a marché · " : "À travailler · ") + x.nom) + '</b>' +
           '<p>' + t(x.fait) + '</p><small>' + t(x.sg > 0 ? "environ " + coupsLib(x.sg, "gagné") : x.sg < 0 ? "environ " + coupsLib(x.sg, "perdu") : "à égalité") + '</small></li>';
@@ -30,11 +30,17 @@
     var plus = apresComparaisonHTML(pt) + apresTrousClubsHTML(pt) + erreursPartieHTML(pt);
     if (plus) h += '<details class="aide-pli xp-plus"><summary><span class="ico-info" aria-hidden="true">i</span>' + t("Plus de détails sur cette partie") + '</summary><div>' + plus + '</div></details>';
     var i = etat.parties.indexOf(pt);
+    if (listeReplay(pt).length) h += '<button class="btn large" type="button" data-a="xp-traces">Revoir mes coups GPS</button>';
     return h + '<div class="xp-actions">' + (ui.partage && i >= 0 ? '<button class="btn large" type="button" data-a="pt-image" data-id="' + i + '">Partager ma carte en image</button>' : '') +
-      '<button class="lien" type="button" data-a="pt-express-chiffres">Voir la partie en chiffres</button></div>' +
+      '<button class="lien" type="button" data-a="pt-express-chiffres">Analyser cette partie</button></div>' +
       '<div class="pt-nav"><button class="btn" type="button" data-a="pt-bilan-fermer">Fermer</button>' +
-      '<button class="btn principal" type="button" data-a="pt-voir-sg" id="pt-suiv">Voir l’analyse complète</button></div></section>';
+      '<button class="btn principal" type="button" data-a="pt-voir-sg" id="pt-suiv">Mes tendances de jeu</button></div></section>';
   }
+  ACTIONS["xp-traces"] = function () {
+    ACTIONS["pt-bilan-carte"]();
+    var d = document.querySelector("#feuille .replay-archive");
+    if (d) { d.open = true; d.scrollIntoView({ block: "start" }); }
+  };
   ACTIONS["pt-express-chiffres"] = function () { if (!ui.bilanPartie) return; ui.partie = "bilan"; rendrePartie(); hautPartie(); focusPartie("#pt-suiv"); };
 
   /* ---------- Carte de score en image ----------

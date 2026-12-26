@@ -29,6 +29,8 @@
     if (J.periode === "libre") h += '<div class="ligne-dates"><div class="champ"><label for="j-debut">Du</label><input id="j-debut" type="date" value="' + at(J.debut) + '" data-c="j-debut"></div><div class="champ"><label for="j-fin">Au</label><input id="j-fin" type="date" value="' + at(J.fin) + '" data-c="j-fin"></div></div>';
     h += '<p class="aide journal-periode">' + t(B.lib + " : " + periodeLib(B.debut, B.fin) + (/\.$/.test(periodeLib(B.debut, B.fin)) ? " " : ". ") + (R.parties ? pluriel(R.parties, "partie") + ", " + S.trous + " trous." : "Aucune partie sur cette période.")) + '</p>';
     if (R.parties) {
+      h += '<div class="ligne-btn"><button class="btn principal" type="button" data-a="j-rapport">Télécharger le rapport</button></div>' +
+        '<p class="aide">' + t("Un fichier daté, avec ses chiffres, son graphique et le nombre d'observations. Mêmes parties et même période : même empreinte.") + '</p>';
       h += '<div class="kpi-grille journal-kpis">' +
         chiffreJournal("Score", S.ecart18 == null ? "–" : signe(S.ecart18), S.trousScore + " trous avec score, sur 18 trous") +
         chiffreJournal("Putts par trou", S.puttsParTrou == null ? "–" : nb2(S.puttsParTrou), S.trous + " trous") +
@@ -50,8 +52,7 @@
         return '<li><p>' + t(dateCourte(x.d) + (pc ? " · " + pc.nom : "") + " · " + x.trous + " trous" + (x.complet ? " · " + x.score + " (" + ecartLib(x.ecart) + ")" : "")) + (x.note ? '<small>' + t(resumeNote(x.note)) + '</small>' : '') + '</p>' +
           (i >= 0 ? '<div class="ligne-btn"><button class="btn" type="button" data-a="j-note" data-v="' + i + '">' + (x.note ? "Modifier la note" : "Noter") + '</button></div>' : '') + '</li>';
       }).join("") + '</ul>';
-      h += '<div class="ligne-btn"><button class="btn principal" type="button" data-a="j-rapport">Télécharger le rapport</button></div>' +
-        '<p class="aide">' + t("Un fichier daté, avec ses chiffres, son graphique et le nombre d'observations. Mêmes parties et même période : même empreinte.") + '</p>';
+
     }
     h += '<h3 class="titre-bloc">Importer des parties</h3><p class="aide">' + t("CSV (une ligne par trou : date ; parcours ; trou ; par ; score ; putts ; penalites ; mise_en_jeu) ou export JSON de l'appli. Tu vois un aperçu avant d'ajouter ; les doublons sont écartés et rien n'est remplacé.") + '</p>' +
       '<div class="ligne-btn"><label class="btn" for="j-import">Choisir un fichier<input id="j-import" type="file" accept=".csv,.json,text/csv,application/json" data-c="j-import" class="vh"></label><button class="btn" type="button" data-a="j-modele">Modèle CSV</button></div>';
@@ -60,15 +61,18 @@
   /* UX03 : page Journal (entrée de la barre). Les bilans, notes, rapports et l'import restent dans la fiche. */
   VUES.journal = function () {
     var n = etat.parties.length;
-    /* UX10 : la chronologie de toutes les activités d'abord, puis le tableau des parties. */
-    /* V4-09 : Activité = l'historique. Chronologie (parties, entraînement, index), puis bilans et rapports, le tableau des
-       parties replié (carte, notes, corrections), et un lien vers Mes données (profil) pour import, export, sauvegarde. */
-    return '<section class="bloc premier"><h1>Mon activité</h1></section>' + chronologieHTML() +
-      '<section class="bloc"><ul class="liste-exos">' +
-      '<li><button class="ligne" type="button" data-a="j-ouvrir"><span class="quoi"><b>' + t("Bilans et rapports") + '</b><small>' + t("Mois, trimestre, saison · notes et import") + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>' +
-      '<li><button class="ligne" type="button" data-a="aller-a" data-v="profil" data-s="donnees"><span class="quoi"><b>' + t("Mes données et sauvegardes") + '</b><small>' + t("Dans ton profil : exporter, restaurer, corriger") + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>' +
-      '</ul></section>' +
-      (n ? '<section class="bloc"><details class="pli-ligne carte-tb"' + (ui.plis["c-parties"] ? ' open' : '') + '><summary>' + t("Tableau de mes parties (" + n + ")") + '</summary>' + dernieresPartiesHTML() + '</details></section>' : dernieresPartiesHTML());
+    var tableau = n && ui.journalTableau;
+    return '<section class="bloc premier"><h1>Mon activité</h1>' +
+      '<div class="journal-actions"><button type="button" data-a="j-ouvrir">' + icone("carnet") + 'Bilans et rapports</button>' +
+      '<button type="button" data-a="aller-a" data-v="profil" data-s="donnees">' + icone("reglages") + 'Mes données et sauvegardes</button></div>' +
+      (n ? '<nav class="fenetres" aria-label="Affichage de l’activité">' +
+        '<button type="button" class="opt" data-a="journal-vue" data-v="fil" aria-pressed="' + !tableau + '">Chronologie</button>' +
+        '<button type="button" class="opt" data-a="journal-vue" data-v="tableau" aria-pressed="' + !!tableau + '">Tableau (' + n + ')</button></nav>' : '') +
+      '</section>' + (tableau ? dernieresPartiesHTML() : chronologieHTML());
+  };
+  ACTIONS["journal-vue"] = function (el) {
+    ui.journalTableau = el.getAttribute("data-v") === "tableau";
+    rendreEtFocus(el);
   };
   function rendreJournal(focusSel) {
     var f = document.getElementById("feuille"), y = f ? f.scrollTop : 0;
@@ -164,8 +168,7 @@
     if (!l.length) return;
     l.forEach(function (p) { if (!idValide(p.id, "p")) p.id = nouvelId("p"); });
     /* Insertion à la date de chaque partie : l'ordre chronologique du carnet est gardé. */
-    etat.parties = etat.parties.concat(l).map(function (p, i) { return { p: p, i: i }; })
-      .sort(function (a, b) { var da = String(a.p.d), db = String(b.p.d); return da < db ? -1 : da > db ? 1 : a.i - b.i; }).map(function (x) { return x.p; });
+    etat.parties = trierParties(etat.parties.concat(l));
     majIndicateursParties();
     ui.dialogue = null; rendreDialogue(); rendre(); rendreFeuille();
     sauverPuis(pluriel(l.length, "partie") + " ajoutée" + (l.length > 1 ? "s" : "") + " à ton carnet.");

@@ -23,7 +23,7 @@
   }
 
   function objectifsHTML(cible) {
-    var n = fenetreCommune(), f = statsFenetre(partiesAnalyse(), n), O = objectifs(cible), i = 0;
+    var n = fenetreCommune(), f = statsFenetre(partiesFiltrees(), n), O = objectifs(cible), i = 0;
     var h = '<h3 class="titre-bloc">' + t("Pour jouer index " + cible) + '</h3>' +
       '<p>' + t("Un joueur d'index " + cible + " touche en moyenne " + nb1(O.gir) + " greens, prend " + nb1(O.putts) + " putts et " + nb1(O.pen) + " coup" + (O.pen >= 2 ? "s" : "") + " de pénalité par partie.") + '</p>' +
       pastillesPeriodeHTML() +
@@ -52,8 +52,8 @@
 
   /* ---------- Relevés de la saisie détaillée ---------- */
   function relevesHTML() {
-    if (!etat.parties.length) return null;
-    var r = releveDetail(partiesAnalyse(), 90), p = etat.profil, pal = palierDe(indexNiveau(p)), l = [];
+    if (!partiesFiltrees().length) return null;
+    var r = releveDetail(partiesFiltrees(), 90), p = etat.profil, pal = palierDe(indexNiveau(p)), l = [];
     var h = "";
     /* Côté des mises en jeu ratées, relié au défaut correspondant. */
     var cote = coteDominant(r.cotes, 5);
@@ -85,21 +85,19 @@
       l.push({ t: tc, alerte: !!mieux });
     }
     /* Positions de jeu notées avec les coups : rough, bunker, arbres, recentrages. */
-    var bl = bilanLies(partiesAnalyse().slice(-10));
+    var bl = bilanLies(partiesFiltrees().slice(-10));
     if (bl.notes >= 10) {
       var pc = function (k) { return Math.round(100 * (bl.lies[k] || 0) / bl.notes); }, rec = bl.types.rec || 0;
       l.push({ t: "Coups notés sur tes dernières parties : " + pc("fw") + " % du fairway, " + pc("ro") + " % du rough, " + pc("bk") + " % du bunker, " + pc("ar") + " % des arbres." +
         (rec ? " " + pluriel(rec, "recentrage") + " en " + pluriel(bl.parties, "partie") + " : " + (Math.round(rec / Math.max(1, bl.parties) * 10) / 10).toString().replace(".", ",") + " par partie, autant de coups perdus." : ""),
         alerte: rec / Math.max(1, bl.parties) >= 2 });
     }
-    /* Premier putt : ce qu'il dit de l'approche, puis du putting. */
-    if (r.nApp >= 5) l.push({ t: "Petit jeu : après un green manqué, ton premier putt fait moins de 3 m " + (r.app[1] + r.app[2]) + " fois sur " + r.nApp + "." });
-    if (r.p1[2][0] >= 5) l.push({ t: "Putting : " + r.p1[2][1] + " premiers putts de 1 à 3 m rentrés sur " + r.p1[2][0] + "." });
-    var p3 = r.p1[1][2] + r.p1[2][2] + r.p1[3][2] + r.p1[4][2], loin = r.p1[4][2];
-    if (p3 >= 3) {
-      l.push(loin * 2 >= p3 ? { t: loin + " de tes " + p3 + " greens à 3 putts partent de plus de 8 m : c'est le dosage des longs putts qui est en cause.", b: '<button class="puce" type="button" data-a="voir-exos" data-v="putt_long">Exercices de putting long</button>', alerte: true }
-        : { t: (p3 - loin) + " de tes " + p3 + " greens à 3 putts partent de moins de 8 m : c'est le putt de retour qui est en cause.", b: '<button class="puce" type="button" data-a="voir-exos" data-v="putt_court">Exercices de putting court</button>', alerte: true });
-    }
+    /* Les anciennes et nouvelles classes de distance se chevauchent. Ne pas inventer de seuil. */
+    r.tranches.forEach(function (b) {
+      if (b.n >= 5) l.push({ t: "Premier putt (" + b.lib + ") · " + b.rentres + " rentrés sur " + b.n + "." });
+      if (b.trois >= 3) l.push({ t: "Sur " + b.trois + " trous à trois putts ou plus, ton premier putt était dans la tranche " +
+        b.lib + ". Vérifie la distance laissée pour le deuxième putt." });
+    });
     if (!l.length) {
       return { resume: "saisie détaillée à activer", corps: '<p>Pendant une partie, active la saisie détaillée : côté des mises en jeu ratées, club de départ, longueur du premier putt. L’appli relie alors tes ratés à tes défauts et juge séparément ton petit jeu et ton putting.' +
         (r.nCotes + r.nP1 ? " Il lui faut encore quelques trous pour conclure." : "") + '</p>' };

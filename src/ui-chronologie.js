@@ -21,7 +21,7 @@
   function lienChrono(e) {
     if (e.type === "partie") return 'data-a="pt-carte" data-id="' + e.ref.partie + '"';
     if (e.type === "practice") return CLUB[e.ref.club] ? 'data-a="sac-fiche-club" data-id="' + e.ref.club + '"' : 'data-a="aller-a" data-v="sac" data-s="c-historique"';
-    if (e.type === "index") return 'data-a="aller-a" data-v="profil" data-s="objectif-index"';
+    if (e.type === "index") return 'data-a="ac-profil"';
     if (e.ref.defi) return 'data-a="aller-a" data-v="exercices" data-s="defis"';
     return 'data-a="onglet" data-v="practice"';
   }
@@ -48,8 +48,10 @@
     h += '<ol class="chrono-liste">' + vus.map(function (e) {
       var m = e.d.slice(0, 7), titreMois = '';
       if (m !== mois) { mois = m; titreMois = '<li class="chrono-mois" aria-hidden="false"><h3>' + t(MOIS_CHRONO[+m.slice(5, 7) - 1] + " " + m.slice(0, 4)) + '</h3></li>'; }
+      var partie = e.type === "partie" && etat.parties[e.ref.partie];
+      var gps = partie && (partie.coups || []).some(function (cs) { return cs && cs.some(function (c) { return c.g && segmentGolf(c, c.g.slice(0, 2)); }); });
       return titreMois + '<li class="chrono-ev type-' + e.type + (e.marquant ? " marquant" : "") + '"><button class="ligne" type="button" ' + lienChrono(e) + '>' +
-        '<span class="hist-date">' + t(dateCourte(e.d)) + '</span><span class="quoi"><b>' + t(e.titre) + '</b><small>' + t(TYPE_LIB_CHRONO[e.type] + " · " + e.detail + (e.marquant ? " · " + e.marquant : "")) + '</small>' +
+        '<span class="hist-date">' + t(dateCourte(e.d)) + '</span><span class="quoi"><b>' + t(e.titre) + '</b><small>' + t((gps ? "Trace GPS · " : "") + TYPE_LIB_CHRONO[e.type] + " · " + e.detail + (e.marquant ? " · " + e.marquant : "")) + '</small>' +
         (e.note ? '<small class="chrono-note">' + t("« " + e.note.slice(0, 120) + (e.note.length > 120 ? "…" : "") + " »") + '</small>' : '') + '</span><span class="chev" aria-hidden="true">›</span></button></li>';
     }).join("") + '</ol>';
     if (l.length > vus.length) h += '<button class="btn" type="button" data-a="chrono-plus">' + t("Afficher " + Math.min(NB_CHRONO, l.length - vus.length) + " de plus") + '</button>';

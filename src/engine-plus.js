@@ -458,7 +458,7 @@ function coteDominant(cotes, mini) {
 
 /* ---------- Relevés de la saisie détaillée, sur les parties récentes (maxTrous au plus) ---------- */
 function releveDetail(parties, maxTrous) {
-  var r = { T: 0, cotes: [0, 0, 0, 0], clubs: [null, [0, 0], [0, 0], [0, 0], [0, 0]],
+  var r = { T: 0, tranches: [], cotes: [0, 0, 0, 0], clubs: [null, [0, 0], [0, 0], [0, 0], [0, 0]],
     p1: [null, [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], app: [0, 0, 0, 0, 0], nApp: 0 }, n = 0;
   for (var i = (parties || []).length - 1; i >= 0; i--) {
     var p = parties[i];
@@ -471,6 +471,12 @@ function releveDetail(parties, maxTrous) {
       /* Échelle du pavé ramenée aux quatre rangs des relevés : < 1 m, 1 à 2 m, 2 à 10 m, plus de 10 m. */
       var rg = t.length >= 11 ? [0, 1, 2, 3, 3, 4][t[8]] || 0 : t[8];
       if (t[2] > 0 && rg) {
+        var lib = (t.length >= 11 ? PUTT1B : PUTT1)[t[8]];
+        var tranche = r.tranches.find(function (x) { return x.lib === lib; });
+        if (!tranche) { tranche = { lib: lib, n: 0, rentres: 0, trois: 0 }; r.tranches.push(tranche); }
+        tranche.n++;
+        if (t[2] === 1) tranche.rentres++;
+        if (t[2] >= 3) tranche.trois++;
         var b = r.p1[rg];
         b[0]++; if (t[2] === 1) b[1]++; if (t[2] >= 3) b[2]++;
         if (!t[1]) { r.app[rg]++; r.nApp++; }

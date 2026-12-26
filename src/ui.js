@@ -237,7 +237,7 @@
   function nomsLieux(ids) { return enListe(ids.map(nomLieu)); }
   function indexLib(i) { return String(i).replace(".", ","); }
   function copie(o) { return JSON.parse(JSON.stringify(o)); }
-  function pluriel(n, mot) { return n + " " + mot + (n > 1 ? "s" : ""); }
+  function pluriel(n, mot) { return n + " " + mot + (n > 1 && !/s$/.test(mot) ? "s" : ""); }
   function message(txt) {
     var el = document.getElementById("message");
     el.textContent = txt; el.hidden = false;
@@ -632,9 +632,9 @@
     /* Partie en cours : le trou en cours reste en haut de chaque page. */
     app.innerHTML =
       '<header class="tete"><button class="marque-app" type="button" data-a="onglet" data-v="accueil" aria-label="Coach de poche : écran d’accueil">' + logoGolfHTML() + '<span>Coach de poche</span></button>' +
-      '<span class="statut-tete ' + (distant.etat === "actif" ? "synchro" : "local") + '" id="statut-tete" role="img" aria-label="' + at(texteStatut()) + '" title="' + at(texteStatut()) + '">' + icone("coche") + '<span>' + (distant.etat === "actif" ? "Synchronisé" : "Enregistré") + '</span></span>' +
+      '<button type="button" data-a="aller-a" data-v="profil" data-s="donnees" class="statut-tete ' + (distant.etat === "actif" ? "synchro" : "local") + '" id="statut-tete" aria-label="' + at(texteStatut()) + '" title="' + at(texteStatut()) + '">' + icone("coche") + '<span>' + (distant.etat === "actif" ? "Synchronisé" : "Enregistré") + '</span></button>' +
       '<button class="tete-btn" type="button" data-a="recherche" aria-label="Rechercher une fonction">' + icone("loupe") + '</button>' +
-      '<button class="ident" type="button" data-a="onglet" data-v="profil"' + (PAGES_PROFIL.indexOf(ui.onglet) >= 0 ? ' aria-current="page"' : '') + ' aria-label="' + at("Profil : " + ident) + '"><span>' + t(ident) + '</span>' + icone("profil") + '</button></header>' +
+      '<button class="ident" type="button" data-a="onglet" data-v="profil"' + (PAGES_PROFIL.indexOf(ui.onglet) >= 0 ? ' aria-current="page"' : '') + ' aria-label="' + at("Profil : " + ident) + '"><span>' + t(ident) + '</span><b class="profil-mobile">Profil</b>' + icone("profil") + '</button></header>' +
       bandeauPartieHTML() +
       '<main id="vue" class="' + (ui.anime ? 'anime' : '') + (ui.entree ? ' entree' : '') + '">' + VUES[ui.onglet]() + '</main>' +
       '';
@@ -822,7 +822,8 @@
     /* UX06 : en-tête commun (sous-navigation, rubriques, filtre commun), puis la rubrique choisie. */
     var rb = rubriqueCourante();
     /* V4-07 : plus de sous-navigation (Enseignements et Comprendre fusionnés dans la famille « Comprendre mon jeu »). */
-    var h = '<section class="bloc premier">' + '<h1>Performance</h1>' + rubriquesNavHTML(rb) +
+    var h = '<section class="bloc premier"><div class="titre-ligne titre-performance"><h1>Performance</h1>' +
+      '<button type="button" class="lien" data-a="an-ouvrir" aria-label="Poser une question sur mon jeu">Questions</button></div>' + rubriquesNavHTML(rb) +
       tableauStatsHTML("filtres") /* V4-07 : aussi pour Comprendre (questions en place) */ + '</section>';
     /* V4-07 : le palier (déclaré, coaching) passe en pli : les chiffres des parties d'abord. */
     var sPalier = pliHTML("palier-bloc", "Palier " + pal + " · " + P.nom, ("Palier des index " + P.plage.replace(/^Index /, "").replace(/^inférieur à/, "inférieurs à")).toLowerCase(),
@@ -854,7 +855,7 @@
 
     var sg = coupsGagnesHTML(), rel = relevesHTML(), no = notesHTML(false), ev = erreursGlobalesHTML();
     var sNotes = pliHTML("notes", "Ton jeu sur 100", no.resume, no.html, 2);
-    var sSG = pliHTML("sg", "Ton objectif d’index", sg.resume, sg.corps, 3);
+    var sSG = pliHTML("sg", p.indexVise == null ? "Index de référence" : "Ton objectif d’index", sg.resume, sg.corps, 3);
     var sEvit = ev ? pliHTML("evitables", "Erreurs évitables", ev.resume, ev.html, 4) : "";
     var sRel = rel ? pliHTML("releves", "Relevés détaillés", rel.resume, rel.corps, 4) : "";
 
@@ -1137,6 +1138,7 @@
         '<div class="champ"><label for="d-index">Index <small>(laisse vide si tu ne le connais pas)</small></label><input id="d-index" type="text" inputmode="decimal" maxlength="4" value="' + at(idx == null ? "" : indexLib(idx)) + '"></div>' +
         '<p class="erreur" id="d-err" role="alert" hidden></p>',
         boutons: [{ l: "Annuler", a: "fermer-dialogue" }, { l: "Enregistrer", a: "ac-profil-ok", c: "principal" }] });
+      document.getElementById("d-index").focus();
     },
     "ac-profil-ok": function () {
       var p = etat.profil, err = document.getElementById("d-err"), brut = (document.getElementById("d-index").value || "").trim().replace(",", "."), index = null;
@@ -1490,8 +1492,12 @@
   function demarrer(repris) {
     etat = assainir(etat) || etatNeuf();
     verifierPlan();
-    /* L'appli s'ouvre toujours sur l'accueil. */
-    try { if (location.hash && location.hash !== "#accueil") history.replaceState(null, "", "#accueil"); } catch (e) { /* historique indisponible */ }
+    /* Les changements d'onglet gèrent leur défilement. Au rechargement, l'accueil
+       ne doit pas hériter de la position de la page précédente. */
+    try {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      if (location.hash && location.hash !== "#accueil") history.replaceState(null, "", "#accueil");
+    } catch (e) { /* historique indisponible */ }
     ui.semaine = semaineCourante();
     reprendre(repris);
     /* Une partie commencée il y a moins de huit heures se rouvre toute seule. */

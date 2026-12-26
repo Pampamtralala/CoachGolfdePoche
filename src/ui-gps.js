@@ -101,7 +101,7 @@
       compteur("pv-putts", "Putts", v[2], 0, 4) + compteur("pv-penal", "Pénalités", v[3], 0, 3) +
       '<p class="cg-note">' + t(nomScore(v[4], v[5])) + ' · ' + t(cumulPartie(p)) + '</p>' +
       (complet ? '<div class="cg-details-score"><div class="cg-trou-info">' + infosTrouHTML(p, v) +
-        recusTrouHTML(p, v) + '</div>' + detailsScoreHTML(p, v, 2) + '</div>' :
+        recusTrouHTML(p, v) + '</div>' + listeCoupsHTML(coupsDuTrou(p, p.i)) + detailsScoreHTML(p, v, 2) + '</div>' :
         voletGPS("score-complet", "Saisie complète" + (p.joueurs && p.joueurs.length ? " et partenaires" : ""), "large")) +
       '<div class="cg-valider">' + boutonGPS("pt-suiv", p.i === p.n - 1 ? "Terminer la partie" : "Valider et passer au trou " + numeroTrou(p, p.i + 1), "cg-go large", 'id="pt-suiv"') + '</div>';
   }
@@ -180,6 +180,15 @@
       h = scoreGPS(x, v === "score-complet");
     }
     if (v === "suite") { titre = "À la balle"; h = suiteGPS(x); }
+    if (v === "dernier") {
+      var joues = coupsDuTrou(x.p, x.p.i), coup = joues[joues.length - 1];
+      if (!coup) return "";
+      titre = nomClub(coup.c) + (coup.d ? libDistanceCoup(coup) : "");
+      h = choixTrajectoireHTML(coup, true) +
+        '<p class="cg-note" role="status">Modification enregistrée à chaque choix. Un second appui efface le choix.</p>' +
+        boutonGPS("pv-coup", "Tous les détails", "large", 'data-v="' + (joues.length - 1) + '"') +
+        boutonGPS("gps-retour", "Retour à la carte", "large cg-go");
+    }
     if (v === "relecture") {
       var dernier = historiqueGPS(x).dernier;
       titre = "Dernier passage";
@@ -239,7 +248,7 @@
       var stable = fixPourCoup(x), proche = stable && distanceGPS(suivi.ll,stable.ll) <= suivi.pr+stable.pr;
       var action = !stable ? boutonGPS("gps-manuel","Sans GPS") + boutonGPS("gps-affiner","Stabiliser le GPS","cg-go") :
         proche ? (ui.carteMesure ? boutonGPS("gps-but","Garder cette visée","cg-go") : boutonGPS("gps-arrivee","Rejoins ta balle","cg-go","disabled")) :
-        suivi.club ? boutonGPS("gps-arrivee","Noter le coup") + voletGPS("suite","Arrivée et suite","cg-go") : boutonGPS("gps-arrivee","Marquer l’arrivée","cg-go");
+        suivi.club ? boutonGPS("gps-arrivee","Détails et effet") + voletGPS("suite","Enchaîner","cg-go") : boutonGPS("gps-arrivee","Marquer l’arrivée","cg-go");
       h = '<div class="cg-ligne"><b>' + t((suivi.club ? nomClub(suivi.club) : "Coup en cours") + (d == null ? "" : " · ≈ " + d + " m")) + '</b>' +
         boutonGPS("gps-annuler", "Annuler") + '</div><div class="cg-actions">' +
         action + '</div>';
@@ -254,8 +263,25 @@
         '<div class="cg-actions">' + voletGPS("coup", '<b>＋</b> Noter un coup', "cg-go") +
         voletGPS("score", icone("carteScore") + " Score", "cg-score") + '</div>';
     }
+    var liste = coupsDuTrou(x.p, x.p.i), dernier = liste[liste.length - 1];
+    if (dernier && !ui.carteDessin) {
+      var resume = nomClub(dernier.c) + (dernier.d ? libDistanceCoup(dernier) : "");
+      h = voletGPS("dernier", '<span>' + t(resume) + '</span><b>' +
+        t(dernier.effet ? nomEffet(dernier.effet) + " · Modifier" : "Ajouter un effet") + ' ›</b>', "cg-dernier") + h;
+    }
     return h;
   }
+  /* Ne modifier que le champ choisi. La géométrie, l’heure et le départ du coup suivant restent intacts. */
+  function corrigerDernierGPS(el, effet) {
+    var p = etat.partie, id = el.getAttribute("data-v");
+    if (!p || ui.carteVolet !== "dernier" || ui.pvCoup) return;
+    var l = coupsDuTrou(p, p.i), c = l[l.length - 1], champ = effet ? "effet" : "cote";
+    if (!c || (!effet && c.l != null) || (effet ? EFFETS_COUP : COTES_COUP).indexOf(id) < 0) return;
+    if (c[champ] === id) delete c[champ]; else c[champ] = id;
+    sauver(); majCartePanneau();
+  }
+  ACTIONS["gps-effet"] = function (el) { corrigerDernierGPS(el, true); };
+  ACTIONS["gps-cote"] = function (el) { corrigerDernierGPS(el, false); };
   function surfaceGPS(x, pos) {
     var info = ui.carteDessin ? carteInfo() : !x.trou ? "" : placerSurCarte(x) ? "Touche la carte pour placer ta balle" :
       ui.cartePhotoKO ? "Photo indisponible · plan du trou" : !ui.carteMesure ? "Touche la carte pour viser" : "";
@@ -413,11 +439,11 @@
     var d = distanceGPS(s.ll,pos.ll);
     if (d <= s.pr+pos.pr || d>400) return '<p>Rejoins ta balle et attends une position stable.</p>';
     var h = '<p><b>' + t(nomClub(s.club)) + ' · ' + d + ' m</b> au total, roule comprise</p>' +
+      boutonGPS("gps-arrivee", "Détails et effet", "large") +
       boutonGPS("gps-suite", "Enregistrer et terminer le suivi", "large cg-go", 'data-v=""');
     if (coupsDuTrou(x.p,x.p.i).length < 14) h += '<h4>Enregistrer et enchaîner</h4><p class="cg-note">Choisis le prochain club. L’arrivée devient ton nouveau départ GPS.</p><div class="cg-grille">' +
       modeleCarte().clubs.map(function(k) {
         return boutonGPS("gps-suite",t(nomClub(k.id))+(k.f ? '<small>'+k.f.med+(k.total ? ' m GPS':' m')+'</small>' : ""),"",'data-v="'+at(k.id)+'"');
       }).join("") + '</div>';
-    return h + '<p class="cg-note">Enregistrement en plein coup. Pour noter l’effet ou une approche, ouvre les détails du coup.</p>' +
-      boutonGPS("gps-arrivee", "Détails du coup", "large");
+    return h + '<p class="cg-note">Enregistrement en plein coup. Tu peux préciser l’effet ensuite sur la carte.</p>';
   }

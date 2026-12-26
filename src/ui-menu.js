@@ -48,15 +48,22 @@
 
   /* ---------- Toutes les fonctions, avec une recherche ---------- */
   function fonctions() {
-    var pt = etat.partie;
+    var pt = etat.partie, pc = etat.parcours.length, ids = clubsNavigables();
+    var fiches = ids.map(function (id) {
+      return { a: "sac-fiche-club", id: id, t: id === "putter" ? "Putter" : nomClub(id), k: id + " fiche distance dispersion" };
+    });
     return [
       { g: "Accueil", l: [
+        pt ? { a: "partie-rapide", t: "Reprendre au trou " + numeroTrou(pt, pt.i), k: "gps coup carte geolocalisation obstacles strategie effet" } : null,
         { p: "accueil", t: "Accueil : tendances et dernière partie", k: "accueil tableau de bord resume chiffres cles" }] },
       { g: "Performance", l: [
-        { p: "bilan", t: "Tableau de bord des statistiques", k: "stats chiffres cles tendances index" },
+        { p: "bilan", t: "Tableau de bord des statistiques", k: "stats chiffres cles tendances index estime" },
+        { p: "bilan", s: "rb-putting", t: "Putting et trois putts", k: "putter statistiques green premier putt" },
+        { p: "bilan", s: "rb-trous", t: "Mes trous difficiles", k: "trous noirs parcours" },
+        { a: "effets-recherche", t: "Effets et trajectoires par club", k: "effet slice fade hook draw direction droite gauche vol dispersion" },
         { a: "ens-ouvrir", t: "Enseignements : ce que disent mes données", k: "enseignements insights constats points forts vigilance erreurs records progression" },
         { a: "an-ouvrir", t: "Comprendre mon jeu : poser une question", k: "question comprendre analyse pourquoi mieux trois putts driver gauche droite club regulier trou difficile parcours forme" },
-        { a: "md-ouvrir", t: "Mes données : vérifier, corriger, sauvegarder", k: "donnees qualite provenance exclure corriger sauvegarde export restaurer" },
+        { a: "md-ouvrir", t: "Mes données : vérifier, corriger, sauvegarder", k: "donnees qualite provenance exclure corriger correction sauvegarde export restaurer" },
         { p: "bilan", s: "notes", t: "Ton jeu sur 100", k: "notes jauges priorite semaine" },
         { p: "bilan", s: "sg", t: "Objectif d’index et estimation des coups gagnés", k: "strokes gained coups gagnés perdus estimation cible" },
         { p: "bilan", s: "evitables", t: "Erreurs évitables", k: "penalites double approche trois putts" },
@@ -70,7 +77,10 @@
         { p: "practice", s: "badges", t: "Badges de progression", k: "recompenses succes" },
         { a: "fin-cycle", t: "Faire le bilan du cycle", k: "fin cycle nouveau plan" }] },
       { g: "Jouer", l: [
-        { a: "partie-rapide", t: pt ? "Reprendre la partie au trou " + numeroTrou(pt, pt.i) : "Lancer une partie", k: "nouvelle partie carte score express detaillee" },
+        pt ? null : { a: "recherche-ancienne", t: "Saisir une ancienne partie", k: "historique ajouter date score" },
+        { p: "parcours", s: "niveau-saisie", t: "Niveau de saisie", k: "mode expert express standard noter coups strategie choix club cible" },
+        { p: "parcours", s: pc ? "c-parcours" : "c-carte", t: "Parcours, repères et cartes GPS", k: "slope sss stableford handicap traces hors ligne photos aeriennes obstacles geolocalisation" },
+        pt ? null : { a: "partie-rapide", t: "Lancer une partie", k: "nouvelle partie carte score express detaillee partenaires marqueur" },
         etat.parcours.length ? { p: "parcours", s: "c-parcours", t: "Mes parcours", k: "golf trous meilleurs pires dangers" } : null,
         { a: "carte-nouveau", t: "Carte GPS : ajouter mon golf", k: "gps green distance entree milieu fond openstreetmap carte parcours" },
         { a: "cond-ouvrir", t: "Conditions du jour", k: "vent temperature meteo" }] },
@@ -79,11 +89,15 @@
         { p: "sac", s: "st-clubs", t: "Statistiques et comparaison des clubs", k: "profil club comparer direction arrivees departs comparateur" },
         { a: "sac-composer", t: "Configuration du sac : composition et lofts", k: "composer configuration clubs wedges loft reglages" },
         { p: "sac", s: "c-wedges", t: "Matrice de wedges", k: "amplitudes petit jeu" },
-        { p: "sac", s: "c-historique", t: "Séries de practice archivées", k: "series balles practice archive" }] },
+        etat.carnet.series.length ? { p: "sac", s: "c-historique", t: "Séries de practice archivées", k: "series balles practice archive" } : null
+      ].concat(fiches) },
       { g: "Activité", l: [
+        etat.parties.length ? { p: "journal", s: "c-parties", t: "Tableau de mes parties", k: "score correction modifier historique" } : null,
+        { a: "voir-traces", t: "Revoir mes coups GPS", k: "traces historique trajectoires replay" },
         { p: "journal", t: "Chronologie et mes parties", k: "historique cartes scores image partage" },
         { a: "j-ouvrir", t: "Bilans, notes et rapports", k: "journal bilan mois trimestre saison rapport export import csv notes forme meteo" }] },
       { g: "Profil", l: [
+        { a: "ac-profil", t: "Mon index, ma main et mon prénom", k: "index declare actuel profil officiel" },
         { p: "profil", t: "Profil et objectif d’index", k: "moi index prenom lieux" },
         { p: "profil", s: "donnees", t: "Sauvegarde et données", k: "moi export import code synchronisation" },
         { a: "modifier", t: "Modifier mes réponses", k: "moi questionnaire profil" }] }
@@ -94,11 +108,11 @@
     return '<div class="feuille recherche" role="dialog" aria-modal="true" aria-labelledby="f-titre" id="feuille">' +
       '<header class="feuille-tete"><div><p class="surtitre">Coach de poche</p><h2 id="f-titre">Toutes les fonctions</h2></div><button class="fermer" type="button" data-a="fermer-feuille" id="f-fermer">Fermer</button></header>' +
       '<label class="recherche-champ"><span class="vh">Rechercher une fonction</span>' + icone("loupe") +
-      '<input id="recherche-q" type="search" data-i="recherche" autocomplete="off" placeholder="Série, défi, wedges, carte…"></label>' +
+      '<input id="recherche-q" type="search" data-i="recherche" autocomplete="off" placeholder="Putting, slice, fer 7, carte…"></label>' +
       '<div id="recherche-l">' + fonctions().map(function (g) {
         return '<section class="recherche-groupe"><h3>' + t(g.g) + '</h3><ul>' + g.l.map(function (x) {
           return '<li data-k="' + at(sansAccent(g.g + " " + x.t + " " + (x.k || ""))) + '"><button type="button" class="recherche-item" data-a="fonction"' +
-            (x.a ? ' data-v="' + x.a + '"' : ' data-p="' + x.p + '"' + (x.s ? ' data-s="' + x.s + '"' : '')) + '><span>' + t(x.t) + '</span>' + icone("chevron") + '</button></li>';
+            (x.id ? ' data-id="' + at(x.id) + '"' : '') + (x.a ? ' data-v="' + x.a + '"' : ' data-p="' + x.p + '"' + (x.s ? ' data-s="' + x.s + '"' : '')) + '><span>' + t(x.t) + '</span>' + icone("chevron") + '</button></li>';
         }).join("") + '</ul></section>';
       }).join("") + '<p class="vide-recherche" hidden>Aucune fonction ne correspond. Essaie un autre mot.</p></div></div>';
   }
@@ -114,12 +128,49 @@
   };
   ACTIONS.fonction = function (el) {
     var act = el.getAttribute("data-v"), page = el.getAttribute("data-p"), sec = el.getAttribute("data-s");
+    var q = document.getElementById("recherche-q");
+    if (act === "effets-recherche" && q) {
+      var effet = EFFETS_COUP.find(function (id) { return id !== "droit" && sansAccent(q.value).indexOf(id) >= 0; });
+      if (effet) el.setAttribute("data-effet", effet);
+    }
     ui.feuille = null; ui.feuilleVue = false; rendreFeuille();
+    if (act === "an-ouvrir") { ouvrirComprendre("#rb-questions"); return; }
     if (act) { if (ACTIONS[act]) ACTIONS[act](el); return; }
     allerA(page, sec);
   };
+  ACTIONS["recherche-ancienne"] = function (el) {
+    allerOnglet("parcours", true); ACTIONS["dp-ancienne"](el);
+  };
+  ACTIONS["effets-recherche"] = function (bouton) {
+    var l = partiesFiltrees(), F = filtresStats(), demande = bouton.getAttribute("data-effet");
+    var effets = l.flatMap(function (p) { return (p.coups || []).flat(); }).reverse()
+      .filter(function (c) { return c && c.effet && CLUB[c.c]; });
+    var trouve = effets.find(function (c) { return !demande || c.effet === demande; });
+    if (trouve || effets.length) F.club = (trouve || effets[0]).c;
+    F.club2 = "";
+    allerA("sac", "st-clubs");
+    var el = document.querySelector("#st-clubs .club-effets");
+    if (el) {
+      el.open = true; el.scrollIntoView({ block: "center" });
+      if (demande && !trouve) message("Aucun " + demande + " dans la sélection. Voici les autres effets enregistrés.");
+    } else message("Pour noter un effet, ouvre le détail du coup après le choix du club.");
+  };
+  ACTIONS["voir-traces"] = function () {
+    allerOnglet("journal", true);
+    for (var i = etat.parties.length - 1; i >= 0; i--) {
+      if (!listeReplay(etat.parties[i]).length) continue;
+      ui.feuille = { partie: i }; rendreFeuille();
+      var a = document.querySelector("#feuille .replay-archive");
+      if (a) { a.open = true; a.scrollIntoView({ block: "start" }); }
+      return;
+    }
+    message("Aucune trace enregistrée. Sur la carte, marque le départ GPS puis l’arrivée à la balle.");
+  };
   /* Va à une page, et à une de ses sections (ouverte si elle se replie). */
   function allerA(page, sec) {
+    if (page === "journal") ui.journalTableau = sec === "c-parties";
+    if (page === "exercices" && sec === "defis") ui.filtre.d = "tous";
+    if (sec === "c-parcours" && !etat.parcours.length) sec = "c-carte";
     if (sec) ui.plis[sec] = true;
     /* V4-S05 : les statistiques par club ont quitté Performance pour Sac ; les anciens liens y mènent. */
     if (page === "bilan" && sec === "st-clubs") page = "sac";
@@ -132,6 +183,7 @@
     allerOnglet(page, !sec);
     if (sec) allerSection(sec);
     var cible = sec && document.getElementById(sec);
+    if (cible && sec === "c-historique") cible.querySelector("details").open = true;
     var f = cible ? cible.querySelector("h2 button, h2, button") : app.querySelector("h1");
     if (f) { if (!f.hasAttribute("tabindex") && f.tagName !== "BUTTON") f.setAttribute("tabindex", "-1"); f.focus({ preventScroll: true }); }
   }
